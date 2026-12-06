@@ -120,6 +120,9 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] `docs/RELEASING.md`: keystore, the four secrets, `v1.0.0` tag, verifying the signed AAB
 - [x] README fresh-machine setup checklist with expected timings
 
+## Release readiness
+- [x] Play listing draft: descriptions, permission rationale, data safety answers, screenshot slots (`docs/STORE.md`)
+
 ## Deferred
 Found by the final review's fix reviewers and judged not release-blocking; each is a known limitation for v1.0.0.
 - [ ] Ring queue: if storing the queue fails, the queued ring can be offered again (a repeat, never a silent drop)
