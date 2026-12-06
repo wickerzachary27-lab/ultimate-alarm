@@ -8,6 +8,12 @@ class RescheduleReceiverActionsTest {
     fun handlesTheReArmAfterRestoreAction() {
         // Regression: alarms restored by Auto Backup / device transfer were never armed, because none of the
         // handled broadcasts follows an install-time restore.
-        assertThat(RescheduleReceiver.HANDLED).contains("com.ultimatealarm.app.action.REARM")
+        assertThat(RearmReceiver.HANDLED).contains("com.ultimatealarm.app.action.REARM")
+    }
+
+    @Test
+    fun theExportedReceiverHandlesOnlySystemBroadcasts() {
+        // Regression: the exported receiver also took the app's own re-arm action, which any app can send.
+        assertThat(RescheduleReceiver.HANDLED.filter { it.startsWith("com.ultimatealarm") }).isEmpty()
     }
 }
