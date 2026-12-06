@@ -384,3 +384,19 @@ small PR each, each with a regression test.
   apart from one that already rang. A ring missed more than 6 h ago is dropped. A
   force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
   come days later, when the user opens it, and must not start a days-old alarm then.
+
+## ADR-028 — Working the deferred list
+
+Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
+or kept as a known limitation with the reason written here.
+
+- **Slow pumping counted as reps, and `HandShakeClassifier` false positives: kept until
+  real traces exist, made ready to retune.** Both are threshold questions, and the
+  traces are synthetic (ADR-017). A synthetic "slow pumping" trace would only teach the
+  detectors to reject the generator's own waveform, and lowering the shake classifier's
+  sensitivity on synthetic jumping jacks risks letting real hand shaking through (the
+  worse failure). Every threshold now lives in `MotionTuning`, and the detectors take
+  their defaults from it, so a retune is one file that `TraceTest` re-checks against
+  every trace. The classifier's 20 % flag rate on jumping jacks is pinned by a ratchet
+  test (below 0.25), so a retune cannot make it worse. docs/TRACES.md says which real
+  traces to record first.

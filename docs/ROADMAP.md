@@ -127,8 +127,8 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [ ] Dismiss-time reload may ring up to 10 s longer while the next queued alarm loads
 - [ ] The wake-up check (R-403) is not scheduled for a dismissal that was deferred until first unlock
 - [ ] Re-arm after an Auto Backup restore uses an inexact alarm, which the NEVER standby bucket may delay until the app is opened
-- [ ] Slow, deliberate pumping of the phone can still count as squats or jumping jacks (cadence veto covers only shaking/bouncing)
-- [ ] `HandShakeClassifier` flags about 20 % of windows of the synthetic jumping-jack trace; retune on real traces (docs/TRACES.md)
+- [x] Slow, deliberate pumping of the phone can still count as squats or jumping jacks (cadence veto covers only shaking/bouncing) — kept until real traces; thresholds in `MotionTuning` (ADR-028)
+- [x] `HandShakeClassifier` flags about 20 % of windows of the synthetic jumping-jack trace — kept until real traces; pinned by a ratchet test (ADR-028)
 - [ ] R-307: with more than two Easy hunts a day, colours can repeat within 7 days (14-colour palette)
 - [ ] R-309: Color Hunt anti-cheat strength is fixed per difficulty, not separately configurable
 - [ ] Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings
