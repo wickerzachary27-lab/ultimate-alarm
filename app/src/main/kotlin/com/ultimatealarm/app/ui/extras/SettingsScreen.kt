@@ -73,7 +73,7 @@ fun SettingsScreen(
                     runCatching {
                         val text = vm.exportJson()
                         withContext(Dispatchers.IO) {
-                            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(text.toByteArray()) }
+                            checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { it.write(text.toByteArray()) }
                         }
                     }.onFailure { LocalLog.e("BACKUP_EXPORT_FAIL", t = it) }.isSuccess
                 vm.reportExport(ok)
@@ -86,7 +86,7 @@ fun SettingsScreen(
                 val text =
                     withContext(Dispatchers.IO) {
                         runCatching {
-                            context.contentResolver.openInputStream(uri)!!.use { s ->
+                            checkNotNull(context.contentResolver.openInputStream(uri)).use { s ->
                                 s.readNBytesCompat(MAX_BACKUP_BYTES).decodeToString()
                             }
                         }.getOrNull()

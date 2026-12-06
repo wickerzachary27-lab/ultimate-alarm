@@ -244,7 +244,7 @@ private fun ColorHuntContent(
                 modifier =
                     Modifier.semantics {
                         if (accessible) liveRegion = LiveRegionMode.Polite
-                        contentDescription = "Match $pct percent" + (near?.let { ", close to $it" } ?: "")
+                        contentDescription = "Match $pct percent" + near?.let { ", close to $it" }.orEmpty()
                     },
             )
             FilledTonalIconToggleButton(

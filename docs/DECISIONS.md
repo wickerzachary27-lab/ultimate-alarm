@@ -397,13 +397,15 @@ Every item under "Deferred" in ROADMAP was either fixed (test first, one small P
 or kept as a known limitation with the reason written here.
 
 - **detekt on src/debug: fixed.** The plain `detekt` task skips `src/debug` (the trace
-  recorder and the debug control receiver). `:app:detektDebug` now depends on
-  `kspDebugKotlin` (its classpath includes KSP output) and has main's compiled classes on
-  its classpath, so calls into main resolve; it is limited to `src/debug` and runs in CI
-  next to `detekt`. Run over main too, its type-resolved rules reported 35
-  findings that plain detekt cannot see. They were triaged and none is a bug: the `!!`
-  calls sit inside `runCatching` or behind `enabled = c != null`; the rest is style
-  (`orEmpty`, shadowed `it`, a 13-parameter screen) plus `InjectDispatcher`.
-  `InjectDispatcher` is turned off: framework-created receivers, activities and
-  services have nothing to inject into. Type-resolved analysis of main can be adopted
-  after 1.0 as a cleanup.
+  recorder and the debug control receiver). `:app:detektDebug` now runs in CI next to
+  `detekt`, after `kspDebugKotlin` (its classpath includes KSP output). It analyses main
+  and debug together with type resolution: limited to `src/debug`, main's types did not
+  resolve and calls into main were misreported. Its rules found 16 issues in main that
+  plain detekt cannot see. One was a small display bug: the escape countdown formatted
+  seconds with the default locale but minutes without, mixing digit scripts in some
+  locales (now `Locale.ROOT`). The rest were safe as written: `!!` inside `runCatching` or behind
+  `enabled = c != null` (now `checkNotNull` and explicit null checks), `?: ""` (now
+  `orEmpty()`) and a shadowed `it`. Like
+  `LongMethod`, `LongParameterList` now ignores composables, which take one callback per
+  action. `InjectDispatcher` is off: framework-created receivers, activities and services
+  have nothing to inject a dispatcher into.
