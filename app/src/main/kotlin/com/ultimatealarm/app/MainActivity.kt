@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                     composable("permissions") {
                         PermissionsScreen(onBack = { nav.popBackStack() }, onDone = { nav.popBackStack() }, onTest = ::test)
                     }
-                    composable("list") {
+                    composable("list") { _ ->
                         var showNap by remember { mutableStateOf(false) }
                         val missing = Permissions.critical.filterNot { Permissions.isGranted(this@MainActivity, it) }.map { it.title }
                         AlarmListScreen(

@@ -4,6 +4,8 @@ import android.content.Context
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 /** A scheduled event mirrored into device-protected storage (R-122). */
@@ -36,6 +38,7 @@ class DirectBootStore(
     private val json = Json { ignoreUnknownKeys = true }
     private val pendingSerializer = ListSerializer(PendingDismiss.serializer())
     private val ringingListSerializer = ListSerializer(RingingRecord.serializer())
+    private val wakeChecksSerializer = MapSerializer(Long.serializer(), Int.serializer())
 
     fun write(events: List<MirroredEvent>) = mutate { events }
 
@@ -49,7 +52,7 @@ class DirectBootStore(
         }
 
     fun read(): List<MirroredEvent> =
-        prefs.getString(KEY, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() } ?: emptyList()
+        prefs.getString(KEY, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
 
     fun upsert(event: MirroredEvent) {
         mutate { events -> events.filterNot { it.alarmId == event.alarmId && it.kind == event.kind } + event }
@@ -87,6 +90,16 @@ class DirectBootStore(
             edit.commit()
         }
 
+    /** Each alarm's wake-up check delay in minutes ([wakeCheckMinutes]), readable before first unlock (R-403). */
+    var wakeCheckMinutes: Map<Long, Int>
+        get() = prefs.getString(KEY_WAKE_CHECKS, null)?.let { decodeWakeChecks(it) } ?: emptyMap()
+        set(value) {
+            prefs.edit().putString(KEY_WAKE_CHECKS, json.encodeToString(wakeChecksSerializer, value)).commit()
+        }
+
+    private fun decodeWakeChecks(text: String): Map<Long, Int>? =
+        runCatching { json.decodeFromString(wakeChecksSerializer, text) }.getOrNull()
+
     private fun decodeRinging(text: String): RingingRecord? =
         runCatching { json.decodeFromString(RingingRecord.serializer(), text) }.getOrNull()
 
@@ -116,7 +129,7 @@ class DirectBootStore(
     private fun <T> readList(
         key: String,
         serializer: KSerializer<List<T>>,
-    ): List<T> = prefs.getString(key, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() } ?: emptyList()
+    ): List<T> = prefs.getString(key, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
 
     private fun <T> mutateList(
         key: String,
@@ -136,6 +149,7 @@ class DirectBootStore(
         const val KEY_PENDING_DISMISS = "pending_dismiss"
         const val KEY_QUEUED = "queued_rings"
         const val KEY_LAST_BOOT = "last_boot"
+        const val KEY_WAKE_CHECKS = "wake_checks"
         val LOCK = Any()
     }
 }
@@ -145,3 +159,12 @@ fun enqueueRing(
     queue: List<RingingRecord>,
     record: RingingRecord,
 ): List<RingingRecord> = if (queue.any { it.alarmId == record.alarmId }) queue else queue + record
+
+/**
+ * The ring to start after [finishedId]'s ring ends: the oldest queued one of another alarm. A queue entry of the
+ * alarm that just rang is left over from a claim that was not stored; ringing it again would only repeat it.
+ */
+fun nextQueuedRing(
+    queue: List<RingingRecord>,
+    finishedId: Long?,
+): RingingRecord? = queue.firstOrNull { it.alarmId != finishedId }

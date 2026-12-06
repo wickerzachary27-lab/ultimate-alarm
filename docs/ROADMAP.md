@@ -113,6 +113,16 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Easy Color Hunt palette 14 colors: no repeat within 7 days at two hunts a day (R-307)
 - [x] Color Hunt result card shows ΔE (R-306)
 
+## Final review on main (ADR-027)
+Independent multi-angle review of `main` after every phase merge: reliability and never silent, challenges
+vs SPEC, lifecycle and permissions on API 26–37, privacy, backup/restore, accessibility. Each finding was
+checked by a verifier that tried to refute it. Two findings were refuted: R-308's whole-frame darkness check
+showed no failing case, and the PreAlarmService stop/start ordering cannot happen with serial manifest
+broadcasts. The confirmed ones:
+- [x] Snoozing a wake-up-check re-ring of a dismissed one-shot arms the snooze (#22)
+- [x] Alarms missed at boot ring when the user is already unlocked; an unlock within the grace no longer replaces them (#23)
+- [x] Color Hunt relaxed preset for switch access; the palette follows the preset tier (#24)
+
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist
 - [x] `scripts/screenshot.sh`: captures into `docs/screenshots/` with the checklist's names; `--check` keeps both in sync
@@ -125,17 +135,17 @@ Requirement IDs refer to `docs/SPEC.md`.
 
 ## Deferred
 Found by the final review's fix reviewers and judged not release-blocking; each is a known limitation for v1.0.0.
-- [ ] Ring queue: if storing the queue fails, the queued ring can be offered again (a repeat, never a silent drop)
-- [ ] An alarm deleted while queued behind another ring still rings once (with Math), then is gone
-- [ ] Dismiss-time reload may ring up to 10 s longer while the next queued alarm loads
-- [ ] The wake-up check (R-403) is not scheduled for a dismissal that was deferred until first unlock
-- [ ] Re-arm after an Auto Backup restore uses an inexact alarm, which the NEVER standby bucket may delay until the app is opened
-- [ ] Slow, deliberate pumping of the phone can still count as squats or jumping jacks (cadence veto covers only shaking/bouncing)
-- [ ] `HandShakeClassifier` flags about 20 % of windows of the synthetic jumping-jack trace; retune on real traces (docs/TRACES.md)
-- [ ] R-307: with more than two Easy hunts a day, colours can repeat within 7 days (14-colour palette)
-- [ ] R-309: Color Hunt anti-cheat strength is fixed per difficulty, not separately configurable
-- [ ] Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings
-- [ ] detekt does not analyse `src/debug` (`:app:detektDebug` needs a `kspDebugKotlin` task dependency)
+- [x] ~~Ring queue: if storing the queue fails, the queued ring can be offered again~~ reduced: an ended ring drops its own leftover entry; a remaining repeat is kept by design (ADR-028)
+- [x] ~~An alarm deleted while queued behind another ring still rings once (with Math), then is gone~~ fixed: deletion drops its queued ring (ADR-028)
+- [x] Dismiss-time reload may ring up to 10 s longer while the next queued alarm loads — kept: errs toward sound (ADR-028)
+- [x] ~~The wake-up check (R-403) is not scheduled for a dismissal that was deferred until first unlock~~ fixed: delays mirrored in device-protected storage (ADR-028)
+- [x] ~~Re-arm after an Auto Backup restore uses an inexact alarm, which the NEVER standby bucket may delay until the app is opened~~ fixed: alarm clock when exact alarms are allowed; inexact fallback documented (ADR-028)
+- [x] Slow, deliberate pumping of the phone can still count as squats or jumping jacks (cadence veto covers only shaking/bouncing) — kept until real traces; thresholds in `MotionTuning` (ADR-028)
+- [x] `HandShakeClassifier` flags about 20 % of windows of the synthetic jumping-jack trace — kept until real traces; pinned by a ratchet test (ADR-028)
+- [x] R-307: with more than two Easy hunts a day, colours can repeat within 7 days (14-colour palette) — SPEC amended: best effort with least-recently-used fallback, tested (ADR-028)
+- [x] R-309: Color Hunt anti-cheat strength is fixed per difficulty, not separately configurable — SPEC amended: configured through difficulty (ADR-028)
+- [x] ~~Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings~~ fixed: says "Open settings" (ADR-028)
+- [x] ~~detekt does not analyse `src/debug`~~ fixed: `:app:detektDebug` (after `kspDebugKotlin`, limited to src/debug) runs in CI (ADR-028)
 - [ ] iOS (Phase 8), see above
 
 ## Needs a human

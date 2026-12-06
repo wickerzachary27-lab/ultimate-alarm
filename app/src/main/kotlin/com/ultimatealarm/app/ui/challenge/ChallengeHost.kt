@@ -58,7 +58,7 @@ fun ChallengeHost(
         }
         when (type) {
             ChallengeType.COLOR_HUNT ->
-                ColorHuntUi(difficulty, onInteract, onSuccess) { reason ->
+                ColorHuntUi(difficulty, assistive, onInteract, onSuccess) { reason ->
                     LocalLog.i("CHALLENGE_FALLBACK", "COLOR_HUNT -> backup ($reason)")
                     fallback = true
                 }

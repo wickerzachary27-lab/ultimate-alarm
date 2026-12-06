@@ -133,11 +133,11 @@ fun RingingScreen(
         }
         val stacked = RingingControlsLayout.stacked(LocalDensity.current.fontScale)
         val controls: @Composable (Modifier) -> Unit = { cell ->
-            if (snoozeAllowed && !snoozeMode) {
+            if (snoozeAllowed && !snoozeMode && alarm != null) {
                 OutlinedButton(
                     onClick = {
                         onInteract()
-                        if (alarm!!.snooze.challengeToSnooze) {
+                        if (alarm.snooze.challengeToSnooze) {
                             snoozeMode = true
                             run.snoozeMode = true
                         } else {
@@ -146,7 +146,7 @@ fun RingingScreen(
                     },
                     modifier = cell.heightIn(min = RingingControlsLayout.MIN_HEIGHT_DP.dp),
                 ) {
-                    val len = alarm!!.snooze.nextLength(alarm.snoozeCount)?.toMinutes()
+                    val len = alarm.snooze.nextLength(alarm.snoozeCount)?.toMinutes()
                     Text(
                         if (alarm.snooze.challengeToSnooze) "Snooze ($len min, challenge)" else "Snooze $len min",
                         textAlign = TextAlign.Center,
@@ -226,7 +226,7 @@ private fun EscapeButton(
             if (!timeOk) {
                 val left = escape.remaining(startedAt, now)
                 Text(
-                    "or tap in ${left.toMinutes()}:${"%02d".format(left.seconds % 60)}",
+                    "or tap in ${RingingControlsLayout.countdown(left)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

@@ -35,4 +35,11 @@ class PermissionFlowTest {
         assertThat(PermissionAction.REQUEST.label).isEqualTo("Allow")
         assertThat(PermissionAction.OPEN_SETTINGS.label).isEqualTo("Open settings")
     }
+
+    @Test
+    fun aPermanentlyDeniedCameraButtonSaysOpenSettings() {
+        // Regression: the scan registration dialog said "Allow camera" also when its button opened Settings.
+        assertThat(PermissionAction.REQUEST.labelFor("camera")).isEqualTo("Allow camera")
+        assertThat(PermissionAction.OPEN_SETTINGS.labelFor("camera")).isEqualTo("Open settings")
+    }
 }

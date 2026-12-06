@@ -52,11 +52,19 @@ fun ScanRegistrationDialog(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    var granted by remember { mutableStateOf(Capabilities.granted(context, Manifest.permission.CAMERA)) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    val camera = Manifest.permission.CAMERA
+    var granted by remember { mutableStateOf(Capabilities.granted(context, camera)) }
+    // State, so a denial that becomes permanent turns the button into "Open settings" at once.
+    var action by remember { mutableStateOf(buttonAction(context, camera)) }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            granted = it
+            action = buttonAction(context, camera)
+        }
     LifecycleResumeEffect(Unit) {
         // Back from the settings page: pick up a grant made there.
-        granted = Capabilities.granted(context, Manifest.permission.CAMERA)
+        granted = Capabilities.granted(context, camera)
+        action = buttonAction(context, camera)
         onPauseOrDispose { }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -82,14 +90,13 @@ fun ScanRegistrationDialog(
                 when {
                     !granted ->
                         Button(onClick = {
-                            val camera = Manifest.permission.CAMERA
-                            if (buttonAction(context, camera) == PermissionAction.REQUEST) {
+                            if (action == PermissionAction.REQUEST) {
                                 PermissionFlow.markAsked(context, camera)
                                 launcher.launch(camera)
                             } else {
                                 context.startActivity(Permissions.settingsIntent(context, AppPermission.CAMERA))
                             }
-                        }) { Text("Allow camera") }
+                        }) { Text(action.labelFor("camera")) }
                     kind == ScanKind.TEXT -> TextRegistration(onText, onDismiss)
                     else -> CodeRegistration(onCode, onDismiss)
                 }
@@ -121,8 +128,10 @@ private fun TextRegistration(
     Text(c?.let { "Reading: “$it”" } ?: "No text in the middle yet.", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     Button(
         onClick = {
-            onText(c!!)
-            onDismiss()
+            if (c != null) {
+                onText(c)
+                onDismiss()
+            }
         },
         enabled = c != null,
         modifier = Modifier.fillMaxWidth(),
@@ -151,8 +160,10 @@ private fun CodeRegistration(
     )
     Button(
         onClick = {
-            onCode(RegisteredCode(c!!.value, c.format))
-            onDismiss()
+            if (c != null) {
+                onCode(RegisteredCode(c.value, c.format))
+                onDismiss()
+            }
         },
         enabled = c != null,
         modifier = Modifier.fillMaxWidth(),
