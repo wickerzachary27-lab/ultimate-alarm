@@ -215,6 +215,36 @@ only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 
+## ADR-023 — Ring bookkeeping before unlock, overlapping rings, failed snoozes
+- **Deferred dismissal.** A ring that ends without its alarm loaded (before first
+  unlock, or the 2 s load timed out and a 10 s retry at dismiss also failed) stores a
+  `PendingDismiss(alarmId, dismissedAt)` in device-protected storage
+  (`RingFinishPlan.DEFER`). A failed save of a loaded alarm's dismissal is stored the
+  same way. The next unlocked `rescheduleAll` applies `RingTransitions.onDismissed`
+  first, so a dismissed one-shot is disabled instead of re-armed for tomorrow
+  (R-101). A failure there is logged and retried by the next reschedule; it never
+  blocks re-arming. The wake-up check is not armed for a deferred dismissal.
+  A ring that started locked but ends after the user unlocked mid-ring is treated
+  as unlocked (`ringEndsLocked`): the unlock's reschedule already re-armed the
+  alarm, so the dismissal is applied and rescheduled at once. A user's own save of
+  an alarm drops its pending dismissal (`supersededDismissals`), so an older
+  dismissal never disables what the user just set.
+- **Locked rings consume their event.** With no reschedule before unlock, a dismiss
+  drops the past mirrored event that rang (`consumeFired`). `rescheduleFromMirror`
+  rings past events as missed only after a boot; on a clock or zone change a past
+  event has already rung, so it is not re-armed (`mirrorRearm`).
+- **Overlapping rings are queued, not dropped.** A ring for another alarm that fires
+  while one rings is queued in device-protected storage (`MergedRingPlan.QUEUE`);
+  the ringing alarm's own events and rescues still merge. When the ring ends
+  (dismiss or snooze) the head of the queue is armed as a RESCUE of that alarm 2 s
+  later and its rescue is kept through the stop. When it rings, the queue entry
+  is claimed and the ring takes its original kind, with its own challenge, stats row
+  and dismissal.
+- **Snooze never silences on a storage failure** (`SnoozeOutcome`). If the snoozed
+  alarm cannot be saved, the snooze is refused and the alarm keeps ringing. If it was
+  saved but the reschedule failed, the SNOOZE event is armed directly; if that also
+  fails, it keeps ringing.
+
 ## ADR-024 — Never silent when the ringing path breaks
 - **Service start fails** (e.g. `ForegroundServiceStartNotAllowedException`). The
   receiver now posts the fallback on its own channel (`ringing_fallback`), which has

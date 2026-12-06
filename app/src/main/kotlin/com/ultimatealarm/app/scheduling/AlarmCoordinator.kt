@@ -28,6 +28,8 @@ class AlarmCoordinator(
 
     suspend fun save(alarm: Alarm): Long {
         val id = repository.save(alarm)
+        runCatching { mirror.removePendingDismissals(supersededDismissals(mirror.pendingDismissals(), id)) }
+            .onFailure { LocalLog.e("PENDING_DISMISS_CLEAR_FAIL", t = it) }
         rescheduleAll("save")
         return id
     }
@@ -43,6 +45,7 @@ class AlarmCoordinator(
         mutex.withLock {
             val now = Instant.now(clock)
             val zone = clock.zone
+            runCatching { applyPendingDismissals() }.onFailure { LocalLog.e("PENDING_DISMISS_FAIL", t = it) }
             val alarms = repository.all()
             val events = mutableListOf<MirroredEvent>()
             for (alarm in alarms) {
@@ -72,16 +75,43 @@ class AlarmCoordinator(
             LocalLog.i("RESCHEDULE", "reason=$reason alarms=${alarms.size} events=${events.size} zone=$zone")
         }
 
-    /** Re-arms events from the device-protected mirror (LOCKED_BOOT_COMPLETED, before unlock). */
-    fun rescheduleFromMirror(reason: String) {
+    /**
+     * Applies dismissals that could not update their alarm when they happened (a ring before first unlock, or an
+     * alarm that did not load in time), so a dismissed one-shot is disabled rather than re-armed (R-101).
+     * A failure leaves them pending for the next reschedule.
+     */
+    private suspend fun applyPendingDismissals() {
+        val pending = mirror.pendingDismissals()
+        if (pending.isEmpty()) return
+        pendingDismissUpdates(repository.all(), pending).forEach { repository.save(it) }
+        mirror.removePendingDismissals(pending)
+        LocalLog.i("PENDING_DISMISS_APPLIED", "count=${pending.size}")
+    }
+
+    /**
+     * Re-arms events from the device-protected mirror (before unlock). [ringMissed]: after a boot, a past ringing
+     * event was missed while powered off and rings right away rather than never (an alarm is never silently lost).
+     */
+    fun rescheduleFromMirror(
+        reason: String,
+        ringMissed: Boolean,
+    ) {
         val now = Instant.now(clock).toEpochMilli()
         val events = mirror.read()
-        events.forEach { ev ->
-            // Missed while powered off: ring right away rather than never (an alarm is never silently lost).
-            val at = if (ev.atMillis > now) ev.atMillis else now + MISSED_GRACE_MS
-            if (ev.kind.rings || ev.atMillis > now) scheduler.schedule(ev.alarmId, ev.kind, Instant.ofEpochMilli(at))
+        mirrorRearm(events, now, ringMissed, MISSED_GRACE_MS).forEach { (ev, at) ->
+            scheduler.schedule(ev.alarmId, ev.kind, Instant.ofEpochMilli(at))
         }
-        LocalLog.i("RESCHEDULE_MIRROR", "reason=$reason events=${events.size}")
+        LocalLog.i("RESCHEDULE_MIRROR", "reason=$reason events=${events.size} ringMissed=$ringMissed")
+    }
+
+    /** A ring ended before first unlock (no reschedule possible): drop the event that rang from the mirror. */
+    fun consumeFired(
+        alarmId: Long,
+        kind: AlarmEventKind,
+    ) {
+        val now = Instant.now(clock).toEpochMilli()
+        mirror.locked { mirror.mutate { consumeFired(it, alarmId, kind, now) } }
+        onChanged()
     }
 
     fun scheduleOneOff(
@@ -119,11 +149,15 @@ class AlarmCoordinator(
         BedtimePlanner.reminderAt(next, sleep, now)?.let { scheduler.schedule(Bedtime.ID, AlarmEventKind.BEDTIME, it) }
     }
 
-    /** Clears every rescue event, whichever alarm armed it, so a finished ring leaves nothing to re-ring. */
-    fun cancelAllRescues() {
+    /**
+     * Clears every rescue event, whichever alarm armed it, so a finished ring leaves nothing to re-ring.
+     * [keep]: the alarm whose rescue was just armed to ring a queued alarm next.
+     */
+    fun cancelAllRescues(keep: Long? = null) {
         mirror.locked {
-            mirror.read().filter { it.kind == AlarmEventKind.RESCUE }.forEach { scheduler.cancel(it.alarmId, it.kind) }
-            mirror.mutate { events -> events.filterNot { it.kind == AlarmEventKind.RESCUE } }
+            val drop: (MirroredEvent) -> Boolean = { it.kind == AlarmEventKind.RESCUE && it.alarmId != keep }
+            mirror.read().filter(drop).forEach { scheduler.cancel(it.alarmId, it.kind) }
+            mirror.mutate { events -> events.filterNot(drop) }
         }
         onChanged()
     }

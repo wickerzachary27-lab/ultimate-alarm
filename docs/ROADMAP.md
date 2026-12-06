@@ -92,6 +92,11 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Registered OCR text needs ≥ 4 letters/digits
 
 ## Final review fixes
+- [x] A one-shot dismissed before first unlock (or when its load timed out) is disabled at the next unlocked reschedule
+- [x] A locked ring's event is consumed on dismiss; clock/zone changes no longer re-ring past mirrored events
+- [x] An alarm that fires during another ring is queued and rings next with its own challenge
+- [x] A snooze that cannot be stored or armed keeps the alarm ringing
+- [x] A locked ring dismissed after a mid-ring unlock is applied at once; a user's save supersedes a pending dismissal
 - [x] Service start failure: audible insistent fallback notification and a RESCUE re-ring 30 s later; the fallback screen starts the ring instead of closing (`RingRecoveryTest`, `RingFallbackTest`)
 - [x] Total audio failure still vibrates and never throws; the tone is retried (`AlarmOutputChainTest`)
 - [x] A pre-alarm never plays over, or cancels the vibration of, a ringing alarm (`PreAlarmPolicyTest`)
