@@ -201,5 +201,6 @@ tasks.register("prefetchConnectedTestDependencies") {
 // classpath includes KSP's generated sources (Hilt, Room), so it runs after KSP. CI runs it with `detekt`.
 tasks.matching { it.name == "detektDebug" }.configureEach {
     dependsOn("kspDebugKotlin")
-    (this as SourceTask).setSource(files("src/debug/kotlin"))
+    // A filter, not setSource: the plugin assigns the variant's sources after this block runs.
+    (this as SourceTask).exclude { !it.file.invariantSeparatorsPath.contains("/src/debug/") }
 }
