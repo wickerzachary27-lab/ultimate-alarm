@@ -90,3 +90,9 @@ and `ACCESS_NETWORK_STATE` into the app manifest. The app manifest removes both
 with `tools:node="remove"` (R-004), and `:app:verify<Variant>NoNetworkPermission`
 fails the build if any network permission reappears in a merged manifest. CI runs
 it for debug and release.
+
+## ADR-022 — CI runs once per change
+Every check used to run twice: on push to `claude/**` and on the pull request.
+Push now triggers CI and emulator tests only for `main` and `v*` tags; branches
+are tested through their pull request. A concurrency group per ref cancels a
+superseded run, so a new push to a pull request replaces its running checks.
