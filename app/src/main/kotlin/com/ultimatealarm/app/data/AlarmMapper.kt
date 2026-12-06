@@ -21,6 +21,8 @@ object AlarmMapper {
         Json {
             ignoreUnknownKeys = true
             encodeDefaults = true
+            // Not "type": ChallengePlan.Single has a property of that name (see AlarmMapperTest).
+            classDiscriminator = "kind"
         }
 
     fun toDomain(e: AlarmEntity): Alarm =

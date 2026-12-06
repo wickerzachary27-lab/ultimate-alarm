@@ -48,6 +48,22 @@ class AlarmMapperTest {
         assertThat(AlarmMapper.toDomain(AlarmMapper.toEntity(a))).isEqualTo(a)
     }
 
+    /** Regression: Single's `type` property clashed with the JSON class discriminator, so no alarm could be saved. */
+    @Test
+    fun everyPlanKindRoundTrips() {
+        val plans =
+            listOf(
+                ChallengePlan.Single(ChallengeType.MATH),
+                ChallengePlan.Single(ChallengeType.COLOR_HUNT),
+                ChallengePlan.Chain(listOf(ChallengeType.OCR, ChallengeType.MATH)),
+                ChallengePlan.RandomOf(setOf(ChallengeType.SHAKE, ChallengeType.MEMORY)),
+            )
+        plans.forEach { plan ->
+            val alarm = Alarm(schedule = AlarmSchedule(LocalTime.of(6, 30)), plan = plan)
+            assertThat(AlarmMapper.toDomain(AlarmMapper.toEntity(alarm)).plan).isEqualTo(plan)
+        }
+    }
+
     @Test
     fun corruptValuesDegradeSafely() {
         val e =

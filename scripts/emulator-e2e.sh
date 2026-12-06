@@ -40,7 +40,12 @@ set_tz() { # `cmd alarm set-timezone` is missing on older APIs and may exit 0 an
   adb shell cmd alarm set-timezone "$tz" >/dev/null 2>&1 || true
   sleep 2
   if [ "$(current_tz)" != "$tz" ]; then
-    adb shell service call alarm 3 s16 "$tz" >/dev/null || true   # IAlarmManager.setTimeZone
+    echo "service call: $(adb shell service call alarm 3 s16 "$tz" 2>&1 | tr -d '\r')"   # IAlarmManager.setTimeZone
+    sleep 2
+  fi
+  if [ "$(current_tz)" != "$tz" ]; then
+    # Non-Play images (our API 26 target) allow su; the system broadcasts TIMEZONE_CHANGED as for a user change.
+    echo "su service call: $(adb shell su 0 service call alarm 3 s16 "$tz" 2>&1 | tr -d '\r')"
     sleep 2
   fi
   echo "timezone now: $(current_tz)"
