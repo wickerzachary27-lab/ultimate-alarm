@@ -158,3 +158,9 @@ alarm is skipped and counted rather than failing the whole import, and alarms th
 already exist (same time, days, label, challenges, difficulty) are not duplicated.
 Registered OCR text and QR payloads are included because the user chose to export
 them; the file only goes where the user saves it (no network, R-004).
+
+## ADR-022 — CI runs once per change
+Every check used to run twice: on push to `claude/**` and on the pull request.
+Push now triggers CI and emulator tests only for `main` and `v*` tags; branches
+are tested through their pull request. A concurrency group per ref cancels a
+superseded run, so a new push to a pull request replaces its running checks.
