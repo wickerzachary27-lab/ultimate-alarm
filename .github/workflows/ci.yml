@@ -31,7 +31,7 @@ jobs:
           packages: "platforms;android-37.2 build-tools;36.0.0 platform-tools"
       - uses: gradle/actions/setup-gradle@v4
       - name: ktlint + detekt
-        run: ./gradlew ktlintCheck detekt --stacktrace
+        run: ./gradlew ktlintCheck detekt :app:detektDebug --stacktrace
       - name: Unit tests + coverage gate (domain >= 90%)
         run: ./gradlew :domain:test :domain:koverVerify :domain:koverXmlReport :app:testDebugUnitTest --stacktrace
       - name: Android lint

@@ -195,3 +195,7 @@ tasks.register("prefetchConnectedTestDependencies") {
     inputs.files(configurations.matching { it.name.startsWith("unified-test-platform") }).withPropertyName("testPlatform")
     doLast { logger.lifecycle("connected-test dependencies resolved") }
 }
+
+// detekt's debug-variant task analyses src/debug (with type resolution), which the plain `detekt` task skips. Its
+// classpath includes KSP's generated sources (Hilt, Room), so it must run after KSP. CI runs it with `detekt`.
+tasks.matching { it.name == "detektDebug" }.configureEach { dependsOn("kspDebugKotlin") }
