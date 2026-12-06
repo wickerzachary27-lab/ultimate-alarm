@@ -121,8 +121,10 @@ private fun TextRegistration(
     Text(c?.let { "Reading: “$it”" } ?: "No text in the middle yet.", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     Button(
         onClick = {
-            onText(c!!)
-            onDismiss()
+            if (c != null) {
+                onText(c)
+                onDismiss()
+            }
         },
         enabled = c != null,
         modifier = Modifier.fillMaxWidth(),
@@ -151,8 +153,10 @@ private fun CodeRegistration(
     )
     Button(
         onClick = {
-            onCode(RegisteredCode(c!!.value, c.format))
-            onDismiss()
+            if (c != null) {
+                onCode(RegisteredCode(c.value, c.format))
+                onDismiss()
+            }
         },
         enabled = c != null,
         modifier = Modifier.fillMaxWidth(),

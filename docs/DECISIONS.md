@@ -384,12 +384,42 @@ small PR each, each with a regression test.
   apart from one that already rang. A ring missed more than 6 h ago is dropped. A
   force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
   come days later, when the user opens it, and must not start a days-old alarm then.
+- **Color Hunt's relaxed mode follows any assistive tech (R-200, R-207).** Color Hunt
+  checked only touch exploration, so switch-access users got the full preset even though
+  `assistiveTechOn` counts them. It now receives ChallengeHost's `assistive` flag and asks
+  `AccessibleAlternatives.colorParams`. Spoken feedback stays screen-reader-only. The
+  preset's `tier` was never read, so the accessible preset (tier 1) still drew Normal or
+  Hard targets. `ColorParams.paletteDifficulty` now chooses the palette.
 
 ## ADR-028 — Working the deferred list
 
 Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
 or kept as a known limitation with the reason written here.
 
+- **detekt on src/debug: fixed.** The plain `detekt` task skips `src/debug` (the trace
+  recorder and the debug control receiver). `:app:detektDebug` now runs in CI next to
+  `detekt`, after `kspDebugKotlin` (its classpath includes KSP output). It analyses main
+  and debug together with type resolution: limited to `src/debug`, main's types did not
+  resolve and calls into main were misreported. Its rules found 16 issues in main that
+  plain detekt cannot see. One was a small display bug: the escape countdown formatted
+  seconds with the default locale but minutes without, mixing digit scripts in some
+  locales (now `Locale.ROOT`). The rest were safe as written: `!!` inside `runCatching`
+  or behind `enabled = c != null` (now `checkNotNull` and explicit null checks),
+  `?: ""` (now `orEmpty()`) and a shadowed `it`. Like `LongMethod`, `LongParameterList`
+  now ignores composables, which take one callback per action. `InjectDispatcher` is
+  off: framework-created receivers, activities and services have nothing to inject a
+  dispatcher into.
+- **Wake-up check after a dismissal before first unlock (R-403): fixed.** A ring that
+  ends before the first unlock cannot read its alarm from the credential-encrypted
+  database, so `applyDismiss` never ran and no "Are you up?" was armed: exactly the
+  sleepy, still-locked user the check exists for. Every reschedule now mirrors each
+  alarm's wake-up check delay into device-protected storage (`wakeCheckMinutes`), and a
+  dismissal whose alarm was not loaded arms `WAKE_CHECK` from it
+  (`deferredWakeCheckAt`). The WAKE_CHECK and deadline paths already worked from the
+  mirror alone. A test ring never arms it; a corrupt stored delay is clamped to
+  1–60 minutes rather than thrown. An alarm whose delay was never mirrored (the first
+  locked ring after updating to this version) still gets no check until its next
+  reschedule.
 - **Ring queue: a deleted alarm no longer rings from the queue: fixed.**
   `AlarmCoordinator.delete` now also removes the alarm's queued ring (its rescue was
   already cancelled with every other event kind), so an alarm deleted while it waits
