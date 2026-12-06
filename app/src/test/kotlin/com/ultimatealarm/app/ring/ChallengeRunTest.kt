@@ -81,7 +81,8 @@ class ChallengeRunTest {
         // Regression: rotating the phone during Color Hunt picked a new target, so a user could rotate until an easy
         // colour came up (and every roll used up a slot of the 7-day no-repeat history, R-307).
         RingingSession.begin(ring(1))
-        val run = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.COLOR_HUNT), ResolvedChallenge(ChallengeType.COLOR_HUNT)) }
+        val hunt = ResolvedChallenge(ChallengeType.COLOR_HUNT)
+        val run = RingingSession.challengeRun { listOf(hunt, hunt) }
         val (first, second) = Palette.colors
         assertThat(run.colorTarget(0)).isNull()
         assertThat(run.keepColorTarget(0, first)).isEqualTo(first)
