@@ -53,6 +53,8 @@ set_tz() { # `cmd alarm set-timezone` is missing on older APIs and may exit 0 an
 }
 
 grant
+ORIG_TZ=$(current_tz)
+echo "original timezone: ${ORIG_TZ:-<unset>}"
 ctl clear
 adb shell am start -W -n $PKG/.MainActivity >/dev/null   # bring process up once so the log exists
 sleep 2
@@ -97,16 +99,21 @@ echo "alarm wall-clock $want, next local after change $got in $zone"
 [ "$zone" = "America/New_York" ] || { echo "FAIL timezone: zone $zone"; exit 1; }
 adb shell dumpsys alarm | grep -A3 "$PKG" | grep -i -m3 "alarmclock\|RTC_WAKEUP" || true
 echo "PASS timezone"
+# Restore the zone: the emulator resets it to the host zone on reboot, which would move step 4's
+# wall-clock alarm by hours (correct per ADR-005, but not what step 4 is testing).
+if [ -n "$ORIG_TZ" ]; then set_tz "$ORIG_TZ"; fi
 
 echo "== 4. reboot: re-armed and fires"
 ctl clear
 ctl alarm --ei minutes 3
 sleep 3
 before=$(count "RING_START")
+echo "timezone before reboot: $(current_tz)"
 adb reboot
 adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
 grant
+echo "timezone after reboot: $(current_tz)"
 wait_for "RESCHEDULE_TRIGGER action=android.intent.action.BOOT_COMPLETED" 1 120
 echo "re-armed after boot:"; log | grep -E "RESCHEDULE|SCHEDULE " | tail -5
 wait_for "RING_START" $((before + 1)) 300
