@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.media.AudioAttributes
 import android.os.Build
+import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
@@ -46,6 +47,12 @@ class RingFallbackTest {
         listOf(-21L, -23L, -24L, -25L).forEach { mirror.claimQueuedRing(it) }
     }
 
+    /** Posting is asynchronous (slow on API 26 emulators): wait for the system to list it. */
+    private fun postedFallback(): StatusBarNotification? {
+        waitUntil(10_000) { nm.activeNotifications.any { it.id == Notifications.ID_FALLBACK } }
+        return nm.activeNotifications.firstOrNull { it.id == Notifications.ID_FALLBACK }
+    }
+
     private fun waitUntil(
         timeoutMs: Long,
         condition: () -> Boolean,
@@ -67,7 +74,7 @@ class RingFallbackTest {
         assertThat(channel.sound).isNotNull()
         assertThat(channel.audioAttributes.usage).isEqualTo(AudioAttributes.USAGE_ALARM)
         assertThat(channel.shouldVibrate()).isTrue()
-        val posted = nm.activeNotifications.firstOrNull { it.id == Notifications.ID_FALLBACK }
+        val posted = postedFallback()
         assertThat(posted).isNotNull()
         assertThat(posted!!.notification.flags and Notification.FLAG_INSISTENT).isNotEqualTo(0)
         assertThat(DirectBootStore(context).read().any { it.alarmId == -21L && it.kind == AlarmEventKind.RESCUE }).isTrue()
@@ -114,8 +121,9 @@ class RingFallbackTest {
         // Regression: the fallback's full-screen intent opened a ringing screen that finished at once, silently.
         assertThat(RingingSession.isRinging).isFalse()
         Notifications.postFallbackFullScreen(context, "Alarm", -22, AlarmEventKind.TEST)
-        val posted = nm.activeNotifications.first { it.id == Notifications.ID_FALLBACK }
-        posted.notification.contentIntent.send()
+        val posted = postedFallback()
+        assertThat(posted).isNotNull()
+        posted!!.notification.contentIntent.send()
         assertThat(waitUntil(30_000) { RingingSession.isRinging }).isTrue()
         assertThat(RingingSession.state.value!!.alarmId).isEqualTo(-22L)
     }
