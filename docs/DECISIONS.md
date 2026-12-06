@@ -83,6 +83,9 @@ another logged it 1 s after boot), so the reboot step accepts either boot
 trigger within 4 minutes and sets its alarm 6 minutes out. On any failure the
 script prints the crash buffer, the app's processes, pending boot broadcasts and
 filtered logcat, so a failure shows its cause instead of only the app log.
+The kill-while-ringing step looks the pid up and kills it inside one device
+shell (root where the image allows it), then checks that every old pid is gone,
+because a pid read in one `adb` call and killed in the next can go stale.
 
 ## ADR-013 — The receiver does no I/O before starting the ringing service
 `AlarmReceiver` is not Hilt-injected and does not touch Room: it acquires the wake

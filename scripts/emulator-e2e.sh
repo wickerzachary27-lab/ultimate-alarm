@@ -31,6 +31,24 @@ wait_for() { # pattern, min count, timeout seconds
   echo "TIMEOUT waiting for '$pat' x$want"; log | tail -40; return 1
 }
 stop_ring() { ctl stop; sleep 3; }
+pids() { adb shell pidof $PKG 2>/dev/null | tr -d '\r' || true; }
+kill_app() { # SIGKILL, like a low-memory kill. Look up and kill in one device shell so the pid cannot go stale
+  # between two adb calls (an API 31 run failed with "kill: unknown pid"); root where the image allows it.
+  local old now p i
+  old=$(pids)
+  echo "app pids before kill: ${old:-none}"
+  [ -n "$old" ] || { echo "FAIL kill: app not running while ringing"; return 1; }
+  for i in 1 2 3; do
+    adb shell "su 0 sh -c 'kill -9 \$(pidof $PKG)'" 2>/dev/null ||
+      adb shell "run-as $PKG sh -c 'kill -9 \$(pidof $PKG)'" || true
+    sleep 1
+    now=" $(pids) "
+    for p in $old; do case "$now" in *" $p "*) continue 2 ;; esac; done
+    echo "killed; app pids now:${now% }"
+    return 0
+  done
+  echo "FAIL kill: still running as $(pids)"; return 1
+}
 
 grant() {
   if [ "$API" -ge 33 ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true; fi
@@ -135,9 +153,7 @@ before=$(count "RING_START")
 ctl test --ei seconds 10
 wait_for "RING_START" $((before + 1)) 60
 sleep 3
-pid=$(adb shell pidof $PKG | tr -d '\r' | awk '{print $1}')
-echo "killing pid $pid"
-adb shell run-as $PKG kill -9 "$pid"
+kill_app
 sleep 2
 wait_for "RING_START" $((before + 2)) 180
 log | grep -E "RING_START|FIRE" | tail -4
