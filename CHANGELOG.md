@@ -2,7 +2,9 @@
 
 All notable changes. Versions come from git tags (`vX.Y.Z`); see docs/RELEASING.md.
 
-## Unreleased
+## 1.0.0 — to be tagged by the owner (docs/RELEASING.md)
+First release. Android 8.0 (API 26) through API 37; offline, no accounts, no analytics.
+
 ### Added
 - Reliable alarm core: `setAlarmClock` scheduling, repeats, skip, snooze rules, DST/time-zone handling,
   rescheduling on boot, locked boot, time/zone change, app update and exact-alarm regrant.
@@ -14,3 +16,29 @@ All notable changes. Versions come from git tags (`vX.Y.Z`); see docs/RELEASING.
 - Wake-up system: pre-alarm, sunrise screen, wake-up check, emergency escape.
 - Extras: statistics with streaks, nap timer, bedtime reminder, home-screen widget, Quick Settings tile,
   JSON backup/restore.
+- Accessible alternative for every challenge (R-200): with a screen reader or switch access, Shake and Activity
+  become Math; large font scales keep Snooze and Emergency stop usable.
+- Debug-only sensor trace recorder and owner documentation: DEMO.md, TRACES.md, RELEASING.md, PLAY_POLICY.md,
+  a fresh-machine setup checklist.
+
+### Reliability (final review)
+- An alarm that fires while another rings is queued and rings next with its own challenge.
+- Alarms dismissed before the first unlock are applied (one-shots disabled) at the next unlock; clock or zone
+  changes no longer re-ring them.
+- A snooze that cannot be stored or armed keeps the alarm ringing.
+- If the ringing service cannot start, an insistent fallback notification plays the bundled tone and a rescue
+  re-rings 30 s later; total audio failure still vibrates.
+- A pre-alarm never plays over, or silences the vibration of, a ringing alarm; the sunrise screen opens through
+  a full-screen intent.
+- Rotating the ringing screen keeps chain progress.
+- Alarms are re-armed after an Auto Backup restore and on every app start; opening the app during a ring goes to
+  the ringing screen.
+- Locked-boot reschedule no longer crashes reading credential-encrypted settings.
+
+### Challenges (final review)
+- Camera activity no longer counts as engagement, so the volume keeps rising until someone interacts.
+- Squat and jumping-jack reps are vetoed while the phone is shaken or bounced.
+- Easy Color Hunt palette has 14 colours; the result card shows ΔE.
+
+### Known limitations
+See "Deferred" in docs/ROADMAP.md.

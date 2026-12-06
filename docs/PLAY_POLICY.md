@@ -10,6 +10,10 @@ the system's next-alarm indicator.
 Used only to show the ringing alarm over the lock screen, which is the permitted
 use ("alarm clock and calling apps"). On Android 14+ we check
 `canUseFullScreenIntent()` and guide the user to settings if it was revoked.
+The same permission opens the optional sunrise (gentle-wake) screen a few minutes
+before an alarm the user configured with a pre-alarm; it is part of the alarm.
+If the full-screen intent is unavailable, the alarm still rings (notification
+with sound, and the app routes to the ringing screen when opened).
 
 ## Camera (`CAMERA`)
 Used only while a camera challenge runs (Color Hunt, OCR, QR/Barcode) and to
@@ -26,4 +30,8 @@ The alarm sound is played by a foreground service so it keeps sounding while the
 user completes a challenge. The service runs only while an alarm rings.
 
 ## Data safety form
-No data collected, no data shared. No network permission.
+No data collected, no data shared. No network permission (CI verifies the merged
+manifests of debug and release builds contain no `INTERNET`). Camera frames are
+processed in memory and never stored, logged or transmitted. Android Auto Backup
+may copy alarms and settings to the user's own Google backup; this is user-controlled
+and is not collection by the developer. Diagnostic logs are excluded from backup.
