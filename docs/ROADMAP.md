@@ -91,6 +91,12 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Streaks skip days without a ring; missed wake-up checks recorded
 - [x] Registered OCR text needs ≥ 4 letters/digits
 
+## Final review fixes
+- [x] Camera activity (hold progress, auto lock-in, OCR text, QR in view) no longer counts as engagement (R-203)
+- [x] Squat/jumping-jack reps vetoed while shaking or bouncing; pocket walking no longer counts as squats (R-343)
+- [x] Easy Color Hunt palette 14 colors: no repeat within 7 days at two hunts a day (R-307)
+- [x] Color Hunt result card shows ΔE (R-306)
+
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist
 - [x] `scripts/screenshot.sh`: captures into `docs/screenshots/` with the checklist's names; `--check` keeps both in sync

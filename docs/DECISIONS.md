@@ -214,3 +214,25 @@ connected-test runtime (`:app:prefetchConnectedTestDependencies`), retrying
 only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
+
+## ADR-NEXT — Challenge review fixes: engagement, rep anti-cheat, Easy palette, ΔE
+- **Engagement is user input only (R-203).** `ChallengeInput` in `:domain` lists what
+  happens on a challenge screen and whether it counts as engagement. Taps, "Lock in"
+  and the torch do; steady-hold progress, auto lock-ins, recognized OCR text and a QR
+  code in view do not. A phone lying still with the camera on a static scene used to
+  keep the alarm at 30 % volume forever. Hands-free aiming without a tap now returns
+  to full volume after 30 s, which is what R-203 asks for.
+- **Rep anti-cheat (R-343).** `RepCounter` runs `HandShakeClassifier` and vetoes a
+  candidate squat or jumping jack while it reports shaking or fast bouncing. A squat
+  also needs ≥ 350 ms from dip to rise, and a quicker cycle is discarded. Walking in a
+  pocket no longer earns squats. Walking with the phone flat in the hand can still
+  earn a few (≤ 3 in 40 steps on the synthetic trace). Minimum rep intervals
+  (450 ms jacks, 1 s squats) already cap the rep rate, so no separate cadence guard
+  was added.
+- **Easy palette has 14 colors (R-307).** With 7, two Easy hunts a day ran out of fresh
+  targets by day 4. Seven findable household colors were added, each ΔE2000 ≥ 12 from
+  every other entry. More than two Easy hunts a day can still repeat a target inside
+  7 days (least-recently-used fallback). Targets stay recorded per screen, including
+  abandoned ones, so a re-ring shows a different color.
+- **Result card shows ΔE (R-306).** `ColorHuntText` formats the result message,
+  e.g. "Match 62 % · ΔE 7.4 — need 70 %", with a locale-independent decimal point.
