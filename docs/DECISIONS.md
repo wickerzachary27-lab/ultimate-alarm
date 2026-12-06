@@ -448,3 +448,8 @@ or kept as a known limitation with the reason written here.
   app start, which reschedules everything and shows the exact-alarm banner, is the
   recovery. A force-stopped or never-opened app also gets no `BOOT_COMPLETED`, so a
   reboot before the re-arm runs leaves the alarms unarmed until the app is opened.
+- **Scan registration dialog label: fixed.** The camera button already opened the
+  app's settings once the permission was permanently denied, but still said "Allow
+  camera". It now uses `PermissionAction.labelFor` ("Allow camera" / "Open settings"),
+  and the action is kept in state, recomputed after each permission result and on
+  resume, so the label changes as soon as a denial becomes permanent.
