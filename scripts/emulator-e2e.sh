@@ -31,6 +31,20 @@ wait_for() { # pattern, min count, timeout seconds
   echo "TIMEOUT waiting for '$pat' x$want"; log | tail -40; return 1
 }
 stop_ring() { ctl stop; sleep 3; }
+boot_id() { timeout 10 adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true; }
+wait_boot() { # old boot id, timeout seconds. Bounded: adb can lose an emulator across a reboot, and the unbounded
+  # wait-for-device it replaces hung an API 26 run until the job timed out. A new boot id proves the reboot happened.
+  local old=$1 timeout=$2 t=0 id
+  while [ "$t" -lt "$timeout" ]; do
+    id=$(boot_id)
+    if [ -n "$id" ] && [ "$id" != "$old" ] &&
+      [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; then return 0; fi
+    # A stale connection stays "offline" after the reboot; reconnecting it is what adb itself suggests.
+    if [ "$t" -ge 60 ] && [ $((t % 30)) -eq 0 ]; then timeout 10 adb reconnect offline >/dev/null 2>&1 || true; fi
+    sleep 5; t=$((t + 5))
+  done
+  echo "TIMEOUT waiting ${timeout}s for the emulator to finish booting"; adb devices -l || true; return 1
+}
 pids() { adb shell pidof $PKG 2>/dev/null | tr -d '\r' || true; }
 kill_app() { # SIGKILL, like a low-memory kill. As root where the image allows it: on API 31 a run-as kill of the
   # app always failed ("kill: unknown pid") while it worked on API 37. Pid lookup and kill share one device shell.
@@ -136,9 +150,9 @@ ctl alarm --ei minutes 6
 sleep 3
 before=$(count "RING_START")
 echo "timezone before reboot: $(current_tz)"
-adb reboot
-adb wait-for-device
-until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
+old_boot=$(boot_id)
+timeout 60 adb reboot || true
+wait_boot "$old_boot" 300
 grant
 echo "timezone after reboot: $(current_tz)"
 # Either boot broadcast re-arms (LOCKED_BOOT from the device-protected mirror, BOOT from Room).
