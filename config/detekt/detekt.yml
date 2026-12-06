@@ -16,6 +16,10 @@ complexity:
   NestedBlockDepth:
     allowedDepth: 5
 style:
+  MaxLineLength:
+    maxLineLength: 140
+  LoopWithTooManyJumpStatements:
+    maxJumpCount: 3
   MagicNumber:
     active: false
   ReturnCount:

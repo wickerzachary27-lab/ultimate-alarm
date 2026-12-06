@@ -11,9 +11,10 @@ plugins {
 android {
     namespace = "com.ultimatealarm.app"
     compileSdk {
-        version = release(37) {
-            minorApiLevel = 2
-        }
+        version =
+            release(37) {
+                minorApiLevel = 2
+            }
     }
 
     defaultConfig {

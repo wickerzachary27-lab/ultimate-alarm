@@ -16,7 +16,6 @@ subprojects {
     apply(plugin = "dev.detekt")
 
     extensions.configure<org.jlleitschuh.gradle.ktlint.KtlintExtension> {
-        android.set(true)
         filter {
             exclude { it.file.path.contains("/build/") }
         }

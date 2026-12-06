@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Auto Backup (API <= 30): only the alarms DB + app prefs; never logs (R-503, ADR-008). -->
+<full-backup-content>
+    <include domain="database" path="ultimate-alarm.db" />
+    <include domain="sharedpref" path="app.xml" />
+</full-backup-content>

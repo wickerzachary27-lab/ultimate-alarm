@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# End-to-end alarm reliability checks on a running emulator (R-601):
+#   1. alarm fires          2. fires in Doze          3. survives a time-zone change
+#   4. survives a reboot (re-armed by BOOT/LOCKED_BOOT receivers and fires)
+# Requires a debug build installed (it contains the debug-only control receiver).
+set -euo pipefail
+
+PKG=com.ultimatealarm.app
+LOG=/data/user_de/0/$PKG/files/logs/ultimate-alarm.log
+API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+echo "API level: $API"
+
+ctl() { adb shell am broadcast -a $PKG.debug.CONTROL -p $PKG --es cmd "$@" >/dev/null; }
+log() { adb shell run-as $PKG cat "$LOG" 2>/dev/null | tr -d '\r' || true; }
+count() { log | grep -c "$1" || true; }
+wait_for() { # pattern, min count, timeout seconds
+  local pat=$1 want=$2 timeout=$3 t=0
+  while [ "$t" -lt "$timeout" ]; do
+    if [ "$(count "$pat")" -ge "$want" ]; then return 0; fi
+    sleep 5; t=$((t + 5))
+  done
+  echo "TIMEOUT waiting for '$pat' x$want"; log | tail -40; return 1
+}
+stop_ring() { ctl stop; sleep 3; }
+
+grant() {
+  if [ "$API" -ge 33 ]; then adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true; fi
+  if [ "$API" -ge 31 ]; then adb shell appops set $PKG SCHEDULE_EXACT_ALARM allow || true; fi
+  if [ "$API" -ge 34 ]; then adb shell appops set $PKG USE_FULL_SCREEN_INTENT allow || true; fi
+  adb shell pm grant $PKG android.permission.CAMERA || true
+  adb shell dumpsys deviceidle whitelist -$PKG >/dev/null 2>&1 || true   # make sure we are NOT exempt from Doze
+}
+
+set_tz() {
+  local tz=$1
+  adb shell cmd alarm set-timezone "$tz" 2>/dev/null \
+    || adb shell service call alarm 3 s16 "$tz" >/dev/null
+  sleep 3
+  echo "timezone now: $(adb shell getprop persist.sys.timezone | tr -d '\r')"
+}
+
+grant
+ctl clear
+adb shell am start -W -n $PKG/.MainActivity >/dev/null   # bring process up once so the log exists
+sleep 2
+
+echo "== 1. alarm fires"
+before=$(count "RING_START")
+ctl test --ei seconds 15
+wait_for "RING_START" $((before + 1)) 90
+stop_ring
+echo "PASS fires"
+
+echo "== 2. fires in Doze"
+adb shell input keyevent KEYCODE_SLEEP || true
+adb shell dumpsys battery unplug
+adb shell dumpsys deviceidle force-idle
+adb shell dumpsys deviceidle get deep | tr -d '\r'
+before=$(count "RING_START")
+ctl test --ei seconds 30
+wait_for "RING_START" $((before + 1)) 120
+adb shell dumpsys deviceidle unforce
+adb shell dumpsys battery reset
+adb shell input keyevent KEYCODE_WAKEUP || true
+stop_ring
+echo "PASS doze"
+
+echo "== 3. time-zone change keeps wall-clock time"
+set_tz Europe/Berlin
+ctl clear
+ctl alarm --ei minutes 120 --ez repeat true
+sleep 3
+ctl dump; sleep 2
+want=$(log | grep "DEBUG_ALARM_SAVED" | tail -1 | sed -E 's/.*time=([0-9:]+).*/\1/')
+before=$(count "RESCHEDULE reason=TIMEZONE_CHANGED")
+set_tz America/New_York
+wait_for "RESCHEDULE reason=TIMEZONE_CHANGED" $((before + 1)) 60
+ctl dump; sleep 2
+got=$(log | grep "DUMP" | tail -1 | sed -E 's/.*next_local=([0-9:]+).*/\1/')
+zone=$(log | grep "DUMP" | tail -1 | sed -E 's/.*zone=(.*)$/\1/')
+echo "alarm wall-clock $want, next local after change $got in $zone"
+[ "$want" = "$got" ] || { echo "FAIL timezone: $want != $got"; exit 1; }
+[ "$zone" = "America/New_York" ] || { echo "FAIL timezone: zone $zone"; exit 1; }
+adb shell dumpsys alarm | grep -A3 "$PKG" | grep -i -m3 "alarmclock\|RTC_WAKEUP" || true
+echo "PASS timezone"
+
+echo "== 4. reboot: re-armed and fires"
+ctl clear
+ctl alarm --ei minutes 3
+sleep 3
+before=$(count "RING_START")
+adb reboot
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
+grant
+wait_for "RESCHEDULE_TRIGGER action=android.intent.action.BOOT_COMPLETED" 1 120
+echo "re-armed after boot:"; log | grep -E "RESCHEDULE|SCHEDULE " | tail -5
+wait_for "RING_START" $((before + 1)) 300
+stop_ring
+echo "PASS reboot"
+
+echo "ALL E2E CHECKS PASSED (API $API)"
