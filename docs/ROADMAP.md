@@ -91,6 +91,12 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Streaks skip days without a ring; missed wake-up checks recorded
 - [x] Registered OCR text needs ≥ 4 letters/digits
 
+## Final review fixes
+- [x] A one-shot dismissed before first unlock (or when its load timed out) is disabled at the next unlocked reschedule
+- [x] A locked ring's event is consumed on dismiss; clock/zone changes no longer re-ring past mirrored events
+- [x] An alarm that fires during another ring is queued and rings next with its own challenge
+- [x] A snooze that cannot be stored or armed keeps the alarm ringing
+
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist
 - [x] `scripts/screenshot.sh`: captures into `docs/screenshots/` with the checklist's names; `--check` keeps both in sync

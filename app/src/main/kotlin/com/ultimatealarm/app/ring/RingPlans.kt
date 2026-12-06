@@ -1,0 +1,71 @@
+package com.ultimatealarm.app.ring
+
+import com.ultimatealarm.app.scheduling.AlarmEventKind
+
+/** What a finishing ring does to its stored alarm (R-101). */
+enum class RingFinishPlan {
+    /** The ring belongs to no stored alarm (test, nap). */
+    NONE,
+
+    /** Apply the dismissal to the loaded alarm now. */
+    APPLY,
+
+    /** The alarm is not loaded (locked storage, slow load): record the dismissal for the next unlocked reschedule. */
+    DEFER,
+    ;
+
+    companion object {
+        fun of(
+            alarmId: Long,
+            loaded: Boolean,
+        ): RingFinishPlan =
+            when {
+                loaded -> APPLY
+                alarmId < 0 -> NONE
+                else -> DEFER
+            }
+    }
+}
+
+/** What a ring that fires while another one is ringing does. */
+enum class MergedRingPlan {
+    /** Covered by the current ring: its own alarm firing again, or a rescue (which only exists to keep a ring going). */
+    MERGE,
+
+    /** Another alarm: ring it, with its own challenge, once the current ring ends. */
+    QUEUE,
+    ;
+
+    companion object {
+        fun of(
+            currentAlarmId: Long,
+            incomingAlarmId: Long,
+            incomingKind: AlarmEventKind,
+        ): MergedRingPlan = if (incomingAlarmId == currentAlarmId || incomingKind == AlarmEventKind.RESCUE) MERGE else QUEUE
+    }
+}
+
+/** How a snooze ends, given whether storing it and re-arming worked. Never silence without a snooze armed (R-104, R-144). */
+enum class SnoozeOutcome {
+    /** Stored and re-armed: stop ringing. */
+    STOP,
+
+    /** Stored, but the reschedule failed: arm the snooze event directly, then stop. */
+    ARM_DIRECT,
+
+    /** Not stored: a later reschedule would drop the snooze, so refuse it and keep ringing. */
+    KEEP_RINGING,
+    ;
+
+    companion object {
+        fun of(
+            saved: Boolean,
+            rescheduled: Boolean,
+        ): SnoozeOutcome =
+            when {
+                !saved -> KEEP_RINGING
+                !rescheduled -> ARM_DIRECT
+                else -> STOP
+            }
+    }
+}
