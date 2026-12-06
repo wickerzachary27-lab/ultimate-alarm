@@ -22,7 +22,7 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Emergency escape (time limit or long-press + sum), logged (R-206)
 - [x] Snooze rules, wake-up check, pre-alarm + sunrise plumbing (domain + app; full polish in phase 5)
 - [~] Emulator tests: fires, reboot, Doze, timezone on API 26/31/34/37 (R-601) — workflow added, verifying in CI
-- [ ] Phase 1 review pass
+- [x] Phase 1 review pass: fixed request-code stride, one-offs dropped from / left in the mirror, e2e zone across reboot; added ringing rescue watchdog (ADR-018, ADR-020)
 
 ## Phase 2 — Color Hunt (R-300…R-310)
 - [x] sRGB → XYZ (D65) → CIELAB, CIEDE2000; all 34 Sharma pairs to 4 decimals (R-303, R-304)

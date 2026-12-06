@@ -15,6 +15,7 @@ import com.ultimatealarm.app.scheduling.AlarmCoordinator
 import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.scheduling.AndroidAlarmScheduler
 import com.ultimatealarm.app.scheduling.DirectBootStore
+import com.ultimatealarm.app.scheduling.MirroredEvent
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.schedule.AlarmSchedule
@@ -120,6 +121,16 @@ class AlarmFiresTest {
         RingingService.dismiss(context, DismissReason.TEST)
         assertThat(waitUntil(20_000) { !RingingSession.isRinging }).isTrue()
         assertThat(waitUntil(5_000) { rescue() == null }).isTrue()
+    }
+
+    @Test
+    fun firedOneOffIsClearedFromTheMirror() {
+        // Regression: a one-off that rang while locked stayed mirrored and re-rang at the next locked boot.
+        val mirror = DirectBootStore(context)
+        mirror.upsert(MirroredEvent(-13, Instant.now().plusSeconds(5).toEpochMilli(), AlarmEventKind.TEST))
+        scheduler.schedule(-13, AlarmEventKind.TEST, Instant.now().plusSeconds(5))
+        assertThat(waitUntil(60_000) { RingingSession.isRinging }).isTrue()
+        assertThat(waitUntil(10_000) { mirror.read().none { it.alarmId == -13L && it.kind == AlarmEventKind.TEST } }).isTrue()
     }
 
     @Test

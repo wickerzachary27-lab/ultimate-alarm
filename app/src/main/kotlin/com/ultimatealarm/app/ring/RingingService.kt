@@ -100,6 +100,8 @@ class RingingService : Service() {
         }
         RingingSession.begin(RingState(alarmId, kind, now, alarm = null, locked = locked))
         LocalLog.i("RING_START", "id=$alarmId kind=$kind locked=$locked")
+        // A fired one-off must not stay mirrored, or the next locked boot would ring it again as "missed".
+        if (kind.isOneOff) runCatching { coordinator.cancelOneOff(alarmId, kind) }.onFailure { LocalLog.e("ONE_OFF_CLEAR_FAIL", t = it) }
         watchdog(alarmId)
         scope.launch {
             val alarm = if (locked || alarmId < 0) null else loadAlarm(alarmId)
