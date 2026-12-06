@@ -27,7 +27,10 @@ data class ColorParams(
     val passPercent: Int,
     val antiCheat: Boolean,
     val tier: Int,
-)
+) {
+    /** The palette targets are drawn from: tier 1 is the Easy palette, 3 the Hard one (R-307). */
+    val paletteDifficulty: Difficulty get() = Difficulty.entries[(tier - 1).coerceIn(0, Difficulty.entries.lastIndex)]
+}
 
 data class OcrParams(
     val similarity: Double,

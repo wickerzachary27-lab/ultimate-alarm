@@ -384,12 +384,75 @@ small PR each, each with a regression test.
   apart from one that already rang. A ring missed more than 6 h ago is dropped. A
   force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
   come days later, when the user opens it, and must not start a days-old alarm then.
+- **Color Hunt's relaxed mode follows any assistive tech (R-200, R-207).** Color Hunt
+  checked only touch exploration, so switch-access users got the full preset even though
+  `assistiveTechOn` counts them. It now receives ChallengeHost's `assistive` flag and asks
+  `AccessibleAlternatives.colorParams`. Spoken feedback stays screen-reader-only. The
+  preset's `tier` was never read, so the accessible preset (tier 1) still drew Normal or
+  Hard targets. `ColorParams.paletteDifficulty` now chooses the palette.
 
 ## ADR-028 — Working the deferred list
 
 Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
 or kept as a known limitation with the reason written here.
 
+- **detekt on src/debug: fixed.** The plain `detekt` task skips `src/debug` (the trace
+  recorder and the debug control receiver). `:app:detektDebug` now runs in CI next to
+  `detekt`, after `kspDebugKotlin` (its classpath includes KSP output). It analyses main
+  and debug together with type resolution: limited to `src/debug`, main's types did not
+  resolve and calls into main were misreported. Its rules found 16 issues in main that
+  plain detekt cannot see. One was a small display bug: the escape countdown formatted
+  seconds with the default locale but minutes without, mixing digit scripts in some
+  locales (now `Locale.ROOT`). The rest were safe as written: `!!` inside `runCatching`
+  or behind `enabled = c != null` (now `checkNotNull` and explicit null checks),
+  `?: ""` (now `orEmpty()`) and a shadowed `it`. Like `LongMethod`, `LongParameterList`
+  now ignores composables, which take one callback per action. `InjectDispatcher` is
+  off: framework-created receivers, activities and services have nothing to inject a
+  dispatcher into.
+- **Wake-up check after a dismissal before first unlock (R-403): fixed.** A ring that
+  ends before the first unlock cannot read its alarm from the credential-encrypted
+  database, so `applyDismiss` never ran and no "Are you up?" was armed: exactly the
+  sleepy, still-locked user the check exists for. Every reschedule now mirrors each
+  alarm's wake-up check delay into device-protected storage (`wakeCheckMinutes`), and a
+  dismissal whose alarm was not loaded arms `WAKE_CHECK` from it
+  (`deferredWakeCheckAt`). The WAKE_CHECK and deadline paths already worked from the
+  mirror alone. A test ring never arms it; a corrupt stored delay is clamped to
+  1–60 minutes rather than thrown. An alarm whose delay was never mirrored (the first
+  locked ring after updating to this version) still gets no check until its next
+  reschedule.
+- **Ring queue: a deleted alarm no longer rings from the queue: fixed.**
+  `AlarmCoordinator.delete` now also removes the alarm's queued ring (its rescue was
+  already cancelled with every other event kind), so an alarm deleted while it waits
+  behind another ring does not ring once more with a fallback challenge.
+- **Ring queue: a claim that is not stored: reduced, the remaining repeat is kept.**
+  A queued ring is claimed when it starts ringing. If that write is lost (the process
+  dies before SharedPreferences reaches disk), the entry used to come back when the ring
+  ended and the alarm rang a second time. The ring's end now drops the finished alarm's
+  own entry and never picks it as the next ring (`nextQueuedRing`). If even that is
+  lost, the alarm rings again: a repeat is the safe failure, a silently dropped ring
+  is not (R-144), so no path removes a queued ring that has not rung.
+- **Dismiss-time reload may ring up to 10 s longer: kept.** This only happens when the
+  alarm did not load within 2 s at ring start and the database is still slow at
+  dismissal. Stopping the sound before the dismissal is applied would add a "silent
+  but still ringing" state that a hung write could leave behind. The delay is bounded
+  by `RELOAD_TIMEOUT_MS` and errs toward sound.
+- **Re-arm after a restore: fixed, with a documented limit.** A restored app has never
+  been opened, so it starts in the NEVER standby bucket, which may hold back an inexact
+  alarm until the app is opened, possibly after the restored alarms were due.
+  `RestoreRearm.request` now uses `setAlarmClock` 5 s ahead, which standby never defers,
+  whenever exact alarms are allowed (always below API 31; `USE_EXACT_ALARM` on 33+).
+  This is a re-arm trigger, not an alarm: it briefly shows as the next alarm clock and
+  then reschedules every alarm with `setAlarmClock` as usual. Only when exact alarms are
+  denied (API 31–32 with `SCHEDULE_EXACT_ALARM` revoked) does it fall back to the
+  inexact alarm. In that case the alarms themselves cannot be armed either, and the first
+  app start, which reschedules everything and shows the exact-alarm banner, is the
+  recovery. A force-stopped or never-opened app also gets no `BOOT_COMPLETED`, so a
+  reboot before the re-arm runs leaves the alarms unarmed until the app is opened.
+- **Scan registration dialog label: fixed.** The camera button already opened the
+  app's settings once the permission was permanently denied, but still said "Allow
+  camera". It now uses `PermissionAction.labelFor` ("Allow camera" / "Open settings"),
+  and the action is kept in state, recomputed after each permission result and on
+  resume, so the label changes as soon as a denial becomes permanent.
 - **R-307 no-repeat window: SPEC amended to best effort.** No finite palette avoids
   every repeat within 7 days at any hunt rate (the Easy tier has 14 colours, enough for
   two hunts a day). A wider Easy palette only moves the limit and adds colours that are
