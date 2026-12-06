@@ -254,8 +254,9 @@ class RingingService : Service() {
         scope.launch {
             val now = Instant.now()
             withContext(Dispatchers.IO) {
-                // The ring may have started before the alarm loaded (slow first open): try again, the ring is over.
-                val alarm = s.alarm ?: if (s.locked || s.alarmId < 0) null else reloadAlarm(s.alarmId)
+                val locked = ringEndsLocked(s.locked, isUnlocked())
+                // The ring may have started before the alarm loaded (locked, slow first open): try again, the ring is over.
+                val alarm = s.alarm ?: if (locked || s.alarmId < 0) null else reloadAlarm(s.alarmId)
                 val applied =
                     when (RingFinishPlan.of(s.alarmId, alarm != null)) {
                         RingFinishPlan.APPLY -> alarm != null && applyDismiss(alarm, now, reason)
@@ -268,7 +269,7 @@ class RingingService : Service() {
                         .onFailure { LocalLog.e("PENDING_DISMISS_STORE_FAIL", t = it) }
                 }
                 runCatching { s.eventId?.let { stats.ringEnded(it, now, reason, s.startedAt) } }
-                if (s.locked) {
+                if (locked) {
                     // No reschedule before unlock: drop the event that rang, or a locked boot or clock change re-rings it.
                     runCatching { coordinator.consumeFired(s.alarmId, s.kind) }.onFailure { LocalLog.e("CONSUME_FIRED_FAIL", t = it) }
                 } else {

@@ -39,4 +39,15 @@ class PendingDismissTest {
     fun aDismissalForADeletedAlarmChangesNothing() {
         assertThat(pendingDismissUpdates(listOf(daily), listOf(PendingDismiss(99, dismissedAt.toEpochMilli())))).isEmpty()
     }
+
+    @Test
+    fun aUsersSaveSupersedesAPendingDismissalOfThatAlarm() {
+        // Regression: a dismissal left pending (its apply failed at unlock) later disabled a one-shot the user had
+        // just set again, silencing it.
+        val mine = PendingDismiss(7, dismissedAt.toEpochMilli())
+        val other = PendingDismiss(8, dismissedAt.toEpochMilli())
+        val superseded = supersededDismissals(listOf(mine, other), savedId = 7)
+        assertThat(superseded).containsExactly(mine)
+        assertThat(pendingDismissUpdates(listOf(oneShot), listOf(mine, other) - superseded.toSet())).isEmpty()
+    }
 }

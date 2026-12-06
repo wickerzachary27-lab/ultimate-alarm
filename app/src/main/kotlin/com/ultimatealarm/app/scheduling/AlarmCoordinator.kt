@@ -28,6 +28,8 @@ class AlarmCoordinator(
 
     suspend fun save(alarm: Alarm): Long {
         val id = repository.save(alarm)
+        runCatching { mirror.removePendingDismissals(supersededDismissals(mirror.pendingDismissals(), id)) }
+            .onFailure { LocalLog.e("PENDING_DISMISS_CLEAR_FAIL", t = it) }
         rescheduleAll("save")
         return id
     }

@@ -96,6 +96,7 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] A locked ring's event is consumed on dismiss; clock/zone changes no longer re-ring past mirrored events
 - [x] An alarm that fires during another ring is queued and rings next with its own challenge
 - [x] A snooze that cannot be stored or armed keeps the alarm ringing
+- [x] A locked ring dismissed after a mid-ring unlock is applied at once; a user's save supersedes a pending dismissal
 
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist

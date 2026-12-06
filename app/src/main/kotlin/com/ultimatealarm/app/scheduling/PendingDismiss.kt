@@ -23,3 +23,12 @@ fun pendingDismissUpdates(
     pending.mapNotNull { p ->
         alarms.firstOrNull { it.id == p.alarmId }?.let { RingTransitions.onDismissed(it, Instant.ofEpochMilli(p.dismissedAtMillis)) }
     }
+
+/**
+ * The pending dismissals a user's save of [savedId] supersedes: what they just set must not be disabled by an
+ * older dismissal applied afterwards (an alarm is never silenced behind the user's back).
+ */
+fun supersededDismissals(
+    pending: List<PendingDismiss>,
+    savedId: Long,
+): List<PendingDismiss> = pending.filter { it.alarmId == savedId }

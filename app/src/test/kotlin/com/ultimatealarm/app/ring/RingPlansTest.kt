@@ -46,4 +46,13 @@ class RingPlansTest {
         assertThat(SnoozeOutcome.of(saved = true, rescheduled = false)).isEqualTo(SnoozeOutcome.ARM_DIRECT)
         assertThat(SnoozeOutcome.of(saved = true, rescheduled = true)).isEqualTo(SnoozeOutcome.STOP)
     }
+
+    @Test
+    fun aLockedRingDismissedAfterAnUnlockIsAppliedNow() {
+        // Regression: the user unlocked mid-ring, the unlock reschedule re-armed the one-shot for tomorrow, and the
+        // dismissal was only deferred, so it stayed armed until it rang again.
+        assertThat(ringEndsLocked(startedLocked = true, unlockedNow = true)).isFalse()
+        assertThat(ringEndsLocked(startedLocked = true, unlockedNow = false)).isTrue()
+        assertThat(ringEndsLocked(startedLocked = false, unlockedNow = true)).isFalse()
+    }
 }

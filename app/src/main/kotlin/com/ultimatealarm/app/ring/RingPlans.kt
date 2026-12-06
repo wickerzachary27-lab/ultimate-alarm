@@ -69,3 +69,13 @@ enum class SnoozeOutcome {
             }
     }
 }
+
+/**
+ * Whether a ring ends before first unlock. A ring that started locked can end after the user unlocked mid-ring;
+ * the unlock's reschedule then already re-armed the still-enabled alarm, so the dismissal must be applied now,
+ * not left for a later reschedule (which might only come when that alarm fires again).
+ */
+fun ringEndsLocked(
+    startedLocked: Boolean,
+    unlockedNow: Boolean,
+): Boolean = startedLocked && !unlockedNow

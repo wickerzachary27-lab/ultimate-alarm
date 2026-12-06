@@ -224,6 +224,11 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
   first, so a dismissed one-shot is disabled instead of re-armed for tomorrow
   (R-101). A failure there is logged and retried by the next reschedule; it never
   blocks re-arming. The wake-up check is not armed for a deferred dismissal.
+  A ring that started locked but ends after the user unlocked mid-ring is treated
+  as unlocked (`ringEndsLocked`): the unlock's reschedule already re-armed the
+  alarm, so the dismissal is applied and rescheduled at once. A user's own save of
+  an alarm drops its pending dismissal (`supersededDismissals`), so an older
+  dismissal never disables what the user just set.
 - **Locked rings consume their event.** With no reschedule before unlock, a dismiss
   drops the past mirrored event that rang (`consumeFired`). `rescheduleFromMirror`
   rings past events as missed only after a boot; on a clock or zone change a past
