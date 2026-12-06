@@ -215,7 +215,7 @@ only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 
-## ADR-NEXT — Platform and accessibility review fixes
+## ADR-025 — Platform and accessibility review fixes
 - **Permanently denied permissions.** A runtime permission asked before that has
   no rationale to show is permanently denied: the system answers "denied" with no
   dialog. `PermissionFlow.action` then turns the button into "Open settings"
