@@ -64,3 +64,12 @@ class NextAlarmTest {
         assertThat(nextRinging(events, 9_000)).isNull()
     }
 }
+
+class RescueKindTest {
+    @Test
+    fun rescueRingsAndSurvivesReschedules() {
+        assertThat(AlarmEventKind.RESCUE.rings).isTrue()
+        assertThat(AlarmEventKind.RESCUE.isAlarmClock).isTrue()
+        assertThat(retainedOneOffs(listOf(MirroredEvent(1, 9_000, AlarmEventKind.RESCUE)), 1_000)).hasSize(1)
+    }
+}

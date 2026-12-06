@@ -46,6 +46,14 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // Release code after R8, debug-signed, plus the debug control receiver: the emulator e2e suite runs
+        // against it so shrinking/obfuscation bugs (serialization, Hilt, receivers) fail CI, not users.
+        create("r8Test") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isDebuggable = true // run-as is needed to read the local log
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {
@@ -60,6 +68,11 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+    }
+
+    sourceSets.getByName("r8Test") {
+        kotlin.directories.add("src/debug/kotlin")
+        manifest.srcFile("src/debug/AndroidManifest.xml")
     }
 
     // Exported Room schemas, for MigrationTestHelper in instrumented tests.

@@ -33,6 +33,7 @@ jobs:
           - api: 34
             image: "34"
             target: google_apis
+            r8: "1"
           - api: 37
             image: "37.0"
             target: google_apis
@@ -58,7 +59,7 @@ jobs:
           set -o pipefail
           for attempt in 1 2 3 4; do
             if ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:prefetchConnectedTestDependencies \
-                --stacktrace 2>&1 | tee build.log; then exit 0; fi
+                ${{ matrix.r8 == '1' && ':app:assembleR8Test' || '' }} --stacktrace 2>&1 | tee build.log; then exit 0; fi
             grep -q "status code 429" build.log || exit 1
             echo "Maven Central rate limit (attempt $attempt); retrying in $((attempt * 30)) s"; sleep $((attempt * 30))
           done
@@ -73,7 +74,7 @@ jobs:
           force-avd-creation: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: ./scripts/emulator-ci.sh
+          script: R8_E2E=${{ matrix.r8 || '0' }} ./scripts/emulator-ci.sh
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

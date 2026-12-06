@@ -28,4 +28,12 @@ fi
 
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk
 ./scripts/emulator-e2e.sh || status=1
+
+# Same end-to-end checks on the R8-minified build (ADR-020), where the job asks for it.
+if [ "${R8_E2E:-0}" = "1" ]; then
+  echo "::group::End-to-end on the R8 (minified) build"
+  adb uninstall com.ultimatealarm.app >/dev/null 2>&1 || true
+  adb install -r -g app/build/outputs/apk/r8Test/app-r8Test.apk && ./scripts/emulator-e2e.sh || status=1
+  echo "::endgroup::"
+fi
 exit $status

@@ -10,16 +10,23 @@ enum class AlarmEventKind {
     TEST,
     NAP,
     BEDTIME,
+    RESCUE,
     ;
 
     /** Whether this event starts the full ringing flow with a challenge. */
-    val rings: Boolean get() = this == MAIN || this == SNOOZE || this == WAKE_CHECK_DEADLINE || this == TEST || this == NAP
+    val rings: Boolean get() =
+        this == MAIN ||
+            this == SNOOZE ||
+            this == WAKE_CHECK_DEADLINE ||
+            this == TEST ||
+            this == NAP ||
+            this == RESCUE
 
     /** Scheduled with setAlarmClock (ADR-003). Reminders are not alarms and must not show as the next alarm. */
     val isAlarmClock: Boolean get() = this != BEDTIME
 
     /** Scheduled outside [AlarmCoordinator.rescheduleAll]'s per-alarm pass, so the mirror must keep them. */
-    val isOneOff: Boolean get() = this == WAKE_CHECK || this == WAKE_CHECK_DEADLINE || this == TEST || this == NAP
+    val isOneOff: Boolean get() = this == WAKE_CHECK || this == WAKE_CHECK_DEADLINE || this == TEST || this == NAP || this == RESCUE
 
     companion object {
         /** Fixed so that appending a kind never changes existing request codes. */
@@ -54,5 +61,5 @@ fun nextRinging(
 ): MirroredEvent? =
     mirror
         .filter {
-            it.kind.rings && it.kind != AlarmEventKind.WAKE_CHECK_DEADLINE && it.atMillis > nowMillis
+            it.kind.rings && it.kind != AlarmEventKind.WAKE_CHECK_DEADLINE && it.kind != AlarmEventKind.RESCUE && it.atMillis > nowMillis
         }.minByOrNull { it.atMillis }

@@ -22,7 +22,7 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Emergency escape (time limit or long-press + sum), logged (R-206)
 - [x] Snooze rules, wake-up check, pre-alarm + sunrise plumbing (domain + app; full polish in phase 5)
 - [~] Emulator tests: fires, reboot, Doze, timezone on API 26/31/34/37 (R-601) — workflow added, verifying in CI
-- [ ] Phase 1 review pass
+- [x] Phase 1 review pass: fixed request-code stride, one-offs dropped from / left in the mirror, e2e zone across reboot; added ringing rescue watchdog (ADR-018, ADR-020)
 
 ## Phase 2 — Color Hunt (R-300…R-310)
 - [x] sRGB → XYZ (D65) → CIELAB, CIEDE2000; all 34 Sharma pairs to 4 decimals (R-303, R-304)
@@ -71,7 +71,14 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Fixed: request codes now use a fixed stride; one-off events (nap/test) are no longer dropped from the mirror on reschedule (regression tests in `AlarmEventKindTest`)
 - [ ] Real-device demo + screenshots (needs a human)
 ## Phase 7 — Release hardening
+- [x] R8 release build in PR CI; minified `r8Test` build runs the full emulator e2e suite on API 34 (ADR-020)
+- [x] Crash safety: rescue alarm-clock event re-armed every 60 s while ringing; e2e kills the process mid-ring (ADR-020)
+- [x] Release workflow also runs app unit tests and the release no-network check before signing
+- [x] Privacy policy (`PRIVACY.md`), Play policy notes (`docs/PLAY_POLICY.md`), CHANGELOG
+- [ ] First signed tag build (needs the keystore secrets — human)
 ## Phase 8 — (Optional) iOS via AlarmKit
+- [x] Design notes: `docs/IOS.md` (re-arm loop instead of blocking Stop, KMP `:domain`, platform mapping)
+- [ ] Implementation (optional; not started)
 
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR

@@ -40,7 +40,7 @@ jobs:
           echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
       - name: Tests before release
-        run: ./gradlew ktlintCheck detekt :domain:test :domain:koverVerify --stacktrace
+        run: ./gradlew ktlintCheck detekt :domain:test :domain:koverVerify :app:testDebugUnitTest :app:verifyReleaseNoNetworkPermission --stacktrace
       - name: Build signed AAB (R8)
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
