@@ -61,4 +61,17 @@ class ChallengeRunTest {
         assertThat(again.failures).isEqualTo(1)
         assertThat(RingingSession.runGeneration.value).isGreaterThan(generation)
     }
+
+    @Test
+    fun aFailedSnoozeKeepsDismissProgress() {
+        // Regression: a failed no-challenge snooze restarted the dismiss chain the user was halfway through.
+        RingingSession.begin(ring(1))
+        val run = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.MATH), ResolvedChallenge(ChallengeType.SHAKE)) }
+        run.chain.advance()
+        val generation = RingingSession.runGeneration.value
+        RingingSession.restartChallenges()
+        assertThat(RingingSession.challengeRun { emptyList() }).isSameInstanceAs(run)
+        assertThat(run.chain.index).isEqualTo(1)
+        assertThat(RingingSession.runGeneration.value).isEqualTo(generation)
+    }
 }
