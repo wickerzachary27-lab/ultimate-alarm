@@ -197,16 +197,18 @@ tasks.register("prefetchConnectedTestDependencies") {
 }
 
 // The plain `detekt` task skips src/debug (trace recorder, debug control receiver). detekt's debug-variant task
-// analyses it with type resolution, limited to src/debug since main is already covered by `detekt` (a filter, not
-// setSource: the plugin assigns the variant's sources after this block runs). Main's compiled classes and KSP's
-// generated sources go on its classpath so calls into main resolve (else e.g. `suspend` calls look redundant).
-// CI runs it with `detekt`.
-tasks.withType<dev.detekt.gradle.Detekt>().matching { it.name == "detektDebug" }.configureEach {
-    dependsOn("kspDebugKotlin")
-    classpath.from(
+// analyses it with type resolution, limited to src/debug since main is already covered by `detekt`. Main's compiled
+// classes go on its classpath so calls into main resolve (else e.g. a call to a suspend function in main looks like a
+// redundant `suspend`). The plugin assigns the variant's source and classpath late, so this runs after it and filters
+// rather than replaces. CI runs it with `detekt`.
+afterEvaluate {
+    val mainClasses =
         tasks
             .named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileDebugKotlin")
-            .flatMap { it.destinationDirectory },
-    )
-    exclude { !it.file.invariantSeparatorsPath.contains("/src/debug/") }
+            .flatMap { it.destinationDirectory }
+    tasks.withType<dev.detekt.gradle.Detekt>().matching { it.name == "detektDebug" }.configureEach {
+        dependsOn("kspDebugKotlin", "compileDebugKotlin")
+        classpath.from(mainClasses)
+        exclude { !it.file.invariantSeparatorsPath.contains("/src/debug/") }
+    }
 }
