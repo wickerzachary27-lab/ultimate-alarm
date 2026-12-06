@@ -66,4 +66,22 @@ class AccessibleAlternativeTest {
         ).isFalse()
         assertThat(AccessibleAlternatives.assistiveTechOn(touchExploration = false, enabledServiceIds = emptyList())).isFalse()
     }
+
+    @Test
+    fun switchAccessGetsTheRelaxedColorHunt() {
+        // Regression: Color Hunt checked only touch exploration, so switch-access users got the full preset.
+        val switchAccess = listOf("com.google.android.accessibility.switchaccess/.SwitchAccessService")
+        val assistive = AccessibleAlternatives.assistiveTechOn(touchExploration = false, enabledServiceIds = switchAccess)
+        Difficulty.entries.forEach { d ->
+            assertThat(AccessibleAlternatives.colorParams(d, assistive)).isEqualTo(DifficultyPresets.accessibleColor())
+            assertThat(AccessibleAlternatives.colorParams(d, assistive = false)).isEqualTo(DifficultyPresets.color(d))
+        }
+    }
+
+    @Test
+    fun theColorTierChoosesThePalette() {
+        // Regression: tier was never read, so the accessible preset (tier 1) still drew Hard colors.
+        assertThat(DifficultyPresets.accessibleColor().paletteDifficulty).isEqualTo(Difficulty.EASY)
+        Difficulty.entries.forEach { d -> assertThat(DifficultyPresets.color(d).paletteDifficulty).isEqualTo(d) }
+    }
 }

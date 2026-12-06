@@ -40,7 +40,16 @@ First release. Android 8.0 (API 26) through API 37; offline, no accounts, no ana
 - Squat and jumping-jack reps are vetoed while the phone is shaken or bounced.
 - Easy Color Hunt palette has 14 colours; the result card shows ΔE.
 
+### Final review on main (ADR-027)
+- Snoozing an alarm that its wake-up check rang again, after a one-shot was dismissed, now arms the snooze
+  instead of going silent.
+- An alarm missed while the phone was off, or a ring cut off by a reboot, rings after the boot whether or not the
+  user is already unlocked (once per boot; misses older than 6 h are dropped).
+- Color Hunt's relaxed preset applies with switch access too, and draws its target from the Easy palette.
+
 ### Deferred items fixed (ADR-028)
+- The wake-up check is armed also for an alarm dismissed before the first unlock.
+- Deleting an alarm that waits behind another ring removes its queued ring; a ring that ends is never queued again.
 - After a backup restore the re-arm uses an alarm clock, which standby buckets do not delay.
 
 ### Known limitations
