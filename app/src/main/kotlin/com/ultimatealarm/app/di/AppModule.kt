@@ -11,6 +11,7 @@ import com.ultimatealarm.app.data.StatsRecorder
 import com.ultimatealarm.app.scheduling.AlarmCoordinator
 import com.ultimatealarm.app.scheduling.AlarmScheduler
 import com.ultimatealarm.app.scheduling.AndroidAlarmScheduler
+import com.ultimatealarm.app.scheduling.BootId
 import com.ultimatealarm.app.scheduling.DirectBootStore
 import com.ultimatealarm.app.surfaces.NextAlarmSurfaces
 import dagger.Module
@@ -70,6 +71,7 @@ object AppModule {
             clockProvider = { clock.get() },
             bedtimeSleepMinutes = { settings.get().bedtimeSleepMinutesOrNull() },
             onChanged = { NextAlarmSurfaces.refresh(context) },
+            bootId = { BootId.current(context) },
         )
 
     @Provides @Singleton

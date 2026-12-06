@@ -261,6 +261,87 @@ class AlarmFiresTest {
         assertThat(mirror.read().none { it.alarmId == -19L }).isTrue()
     }
 
+    /** Runs [block] with a coordinator whose boot id the test controls; restores the mirror's boot record after. */
+    private fun withBoots(block: suspend (AlarmCoordinator, DirectBootStore, (Long) -> Unit) -> Unit) =
+        runBlocking {
+            val mirror = DirectBootStore(context)
+            // The mirror is shared device state: start these tests from an empty one, and put it back after.
+            val savedBoot = mirror.lastBoot
+            val savedEvents = mirror.read()
+            val savedRinging = mirror.ringing
+            val savedQueue = mirror.queuedRings()
+
+            fun clearMirror() {
+                mirror.write(emptyList())
+                mirror.ringing = null
+                mirror.queuedRings().forEach { mirror.claimQueuedRing(it.alarmId) }
+            }
+            clearMirror()
+            mirror.lastBoot = null // the first reschedule only records the test's boot
+            var boot = Long.MIN_VALUE
+            val coordinator =
+                AlarmCoordinator(
+                    AlarmRepository(db.alarmDao()),
+                    scheduler,
+                    mirror,
+                    clockProvider = { Clock.systemDefaultZone() },
+                    bootId = { boot },
+                )
+            try {
+                block(coordinator, mirror) { boot = it }
+            } finally {
+                coordinator.cancelAllRescues()
+                listOf(-26L, -27L).forEach { scheduler.cancel(it, AlarmEventKind.MAIN) }
+                clearMirror()
+                mirror.write(savedEvents)
+                mirror.ringing = savedRinging
+                savedQueue.forEach { mirror.enqueueRing(it) }
+                mirror.lastBoot = savedBoot
+            }
+        }
+
+    private fun rescueArmed(id: Long): Boolean =
+        AndroidAlarmScheduler.operationIntent(context, id, AlarmEventKind.RESCUE, android.app.PendingIntent.FLAG_NO_CREATE) != null &&
+            DirectBootStore(context).read().any { it.alarmId == id && it.kind == AlarmEventKind.RESCUE }
+
+    @Test
+    fun anAlarmMissedWhileOffRingsAfterAnUnlockedBoot() =
+        withBoots { coordinator, mirror, bootIs ->
+            // Regression: with the user already unlocked at boot, rescheduleAll re-armed only future events and
+            // rewrote the mirror, so an alarm missed while the phone was off never rang.
+            bootIs(1)
+            coordinator.rescheduleAll("app_start")
+            mirror.upsert(MirroredEvent(-26, Instant.now().minusSeconds(600).toEpochMilli(), AlarmEventKind.MAIN))
+            bootIs(2)
+            coordinator.rescheduleAll("BOOT_COMPLETED")
+            assertThat(rescueArmed(-26)).isTrue()
+            assertThat(mirror.queuedRings().map { it.alarmId to it.kind }).contains(-26L to AlarmEventKind.MAIN)
+            // Once per boot: an event that rang normally in this boot, still past in the mirror, is not rung again
+            // by a later reschedule of the same boot.
+            coordinator.cancelAllRescues()
+            mirror.claimQueuedRing(-26)
+            mirror.upsert(MirroredEvent(-26, Instant.now().minusSeconds(60).toEpochMilli(), AlarmEventKind.MAIN))
+            coordinator.rescheduleFromMirror("time", ringMissed = false)
+            coordinator.rescheduleAll("time")
+            assertThat(rescueArmed(-26)).isFalse()
+            assertThat(mirror.queuedRings().none { it.alarmId == -26L }).isTrue()
+        }
+
+    @Test
+    fun aMissedRingArmedBeforeUnlockSurvivesTheUnlockReschedule() =
+        withBoots { coordinator, mirror, bootIs ->
+            // Regression: LOCKED_BOOT re-armed the missed MAIN at now + 5 s; an unlock within that grace ran
+            // rescheduleAll, which re-armed the same MAIN PendingIntent for the next occurrence.
+            bootIs(1)
+            coordinator.rescheduleFromMirror("record", ringMissed = false)
+            mirror.upsert(MirroredEvent(-27, Instant.now().minusSeconds(600).toEpochMilli(), AlarmEventKind.MAIN))
+            bootIs(2)
+            coordinator.rescheduleFromMirror("LOCKED_BOOT_COMPLETED", ringMissed = true)
+            coordinator.rescheduleAll("BOOT_COMPLETED")
+            assertThat(rescueArmed(-27)).isTrue()
+            assertThat(mirror.queuedRings().map { it.alarmId }).contains(-27L)
+        }
+
     @Test
     fun anAlarmFiringDuringARingRingsAfterIt() {
         // Regression: a second alarm firing while one rang was dropped, skipping its challenge.
