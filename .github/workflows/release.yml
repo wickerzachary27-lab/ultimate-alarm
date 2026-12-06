@@ -4,6 +4,13 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  # A change to the release pipeline is proven on its pull request: always a debug-signed dry run (below).
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "app/build.gradle.kts"
+      - "app/proguard-rules.pro"
+      - "gradle/libs.versions.toml"
 
 permissions:
   contents: write
@@ -27,10 +34,18 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::RELEASE_KEYSTORE_BASE64 secret is not set. See docs/RELEASING.md."
-            exit 1
+          if [ -z "$KEYSTORE_BASE64" ] || [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              echo "::error::RELEASE_KEYSTORE_BASE64 secret is not set. See docs/RELEASING.md."
+              exit 1
+            fi
+            # Dry run (a pull request, or a manual run without secrets): the same pipeline, debug-signed, never released.
+            echo "::warning::Dry run: the AAB is debug-signed and must not be uploaded to Play."
+            echo "RELEASE_DEBUG_SIGNED_DRY_RUN=true" >> "$GITHUB_ENV"
+            echo "AAB_ARTIFACT=app-release-aab-debug-signed-dry-run" >> "$GITHUB_ENV"
+            exit 0
           fi
+          echo "AAB_ARTIFACT=app-release-aab" >> "$GITHUB_ENV"
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
           echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       - name: Version from tag
@@ -48,15 +63,21 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:bundleRelease --stacktrace
       - name: Verify signature
-        run: jarsigner -verify -verbose:summary app/build/outputs/bundle/release/app-release.aab | tail -3
+        run: |
+          AAB=app/build/outputs/bundle/release/app-release.aab
+          test -s "$AAB"
+          jarsigner -verify "$AAB" | tee "$RUNNER_TEMP/verify.txt"
+          grep -q "jar verified" "$RUNNER_TEMP/verify.txt"
+          jarsigner -verify -verbose:summary "$AAB" | tail -3
       - uses: actions/upload-artifact@v4
         with:
-          name: app-release-aab
+          name: ${{ env.AAB_ARTIFACT }}
           path: |
             app/build/outputs/bundle/release/app-release.aab
             app/build/outputs/mapping/release/mapping.txt
       - name: Attach to GitHub release
-        if: github.ref_type == 'tag'
+        # Only a tag build, which always has the real keystore (the dry-run fallback refuses tags).
+        if: github.ref_type == 'tag' && env.RELEASE_DEBUG_SIGNED_DRY_RUN != 'true'
         uses: softprops/action-gh-release@v2
         with:
           files: app/build/outputs/bundle/release/app-release.aab
