@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -130,7 +131,8 @@ fun RingingScreen(
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val stacked = RingingControlsLayout.stacked(LocalDensity.current.fontScale)
+        val controls: @Composable (Modifier) -> Unit = { cell ->
             if (snoozeAllowed && !snoozeMode) {
                 OutlinedButton(
                     onClick = {
@@ -142,14 +144,27 @@ fun RingingScreen(
                             onSnoozeNoChallenge()
                         }
                     },
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = cell.heightIn(min = RingingControlsLayout.MIN_HEIGHT_DP.dp),
                 ) {
                     val len = alarm!!.snooze.nextLength(alarm.snoozeCount)?.toMinutes()
-                    Text(if (alarm.snooze.challengeToSnooze) "Snooze ($len min, challenge)" else "Snooze $len min")
+                    Text(
+                        if (alarm.snooze.challengeToSnooze) "Snooze ($len min, challenge)" else "Snooze $len min",
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
-            EscapeButton(escape, state.startedAt, now, Modifier.weight(1f), onTimeEscape = { onEscape(DismissReason.ESCAPE_TIMEOUT) }) {
+            EscapeButton(escape, state.startedAt, now, cell, onTimeEscape = { onEscape(DismissReason.ESCAPE_TIMEOUT) }) {
                 showEscapeMath = true
+            }
+        }
+        // R-207: at large font scales the two controls stack so their labels, countdown and progress all fit.
+        if (stacked) {
+            Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                controls(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                controls(Modifier.weight(1f))
             }
         }
     }
@@ -170,7 +185,7 @@ private fun EscapeButton(
     val label = if (timeOk) "Emergency stop" else "Hold 3 s for emergency stop"
     Box(
         modifier
-            .height(56.dp)
+            .heightIn(min = RingingControlsLayout.MIN_HEIGHT_DP.dp)
             .background(MaterialTheme.colorScheme.surface)
             .semantics {
                 contentDescription = label
@@ -206,7 +221,7 @@ private fun EscapeButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
             if (!timeOk) {
                 val left = escape.remaining(startedAt, now)

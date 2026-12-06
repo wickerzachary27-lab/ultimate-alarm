@@ -102,6 +102,11 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] A pre-alarm never plays over, or cancels the vibration of, a ringing alarm (`PreAlarmPolicyTest`)
 - [x] Sunrise screen opened through a full-screen intent, not a blocked background start (`RingFallbackTest`)
 - [x] Rotating the ringing screen keeps the resolved challenges and chain progress (`ChallengeRunTest`)
+- [x] Permanently denied runtime permission: the button becomes "Open settings" (permissions screen and scan dialog)
+- [x] Opening the app while an alarm rings goes to the ringing screen (no notification permission, no full-screen intent)
+- [x] Alarms re-armed after an Auto Backup / device-transfer restore (`RestoreBackupAgent`) and on every app start
+- [x] R-200 `accessibleAlternative()` for every challenge; Shake/Activity become Math with a screen reader or switch access
+- [x] Ringing screen Snooze/Emergency stop grow with the text and stack at large font scales (R-207)
 
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist

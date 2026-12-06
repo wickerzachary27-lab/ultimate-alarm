@@ -12,7 +12,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Re-arms alarms after boot, locked boot, clock/zone change, app update, exact-alarm regrant (R-121, R-122). */
+/**
+ * Re-arms alarms after boot, locked boot, clock/zone change, app update, exact-alarm regrant (R-121, R-122), and
+ * after an Auto Backup / device-transfer restore ([ACTION_REARM], sent by [RestoreBackupAgent], R-503).
+ */
 @AndroidEntryPoint
 class RescheduleReceiver : BroadcastReceiver() {
     @Inject lateinit var coordinator: AlarmCoordinator
@@ -45,6 +48,9 @@ class RescheduleReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        /** Explicit re-arm request (no intent filter). A re-arm is idempotent, so another sender can do no harm. */
+        const val ACTION_REARM = "com.ultimatealarm.app.action.REARM"
+
         private val BOOTS: Set<String> = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_LOCKED_BOOT_COMPLETED)
 
         val HANDLED: Set<String> =
@@ -55,6 +61,7 @@ class RescheduleReceiver : BroadcastReceiver() {
                 Intent.ACTION_TIMEZONE_CHANGED,
                 Intent.ACTION_MY_PACKAGE_REPLACED,
                 AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
+                ACTION_REARM,
             )
     }
 }
