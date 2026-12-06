@@ -23,6 +23,8 @@ object Capabilities {
             ChallengeType.QR_BARCODE,
             ChallengeType.ACTIVITY,
             ChallengeType.SHAKE,
+            ChallengeType.PHRASE,
+            ChallengeType.MEMORY,
         )
 
     fun available(
