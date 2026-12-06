@@ -55,10 +55,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.ultimatealarm.app.camera.ColorCamera
 import com.ultimatealarm.app.core.LocalLog
+import com.ultimatealarm.domain.challenge.AccessibleAlternatives
 import com.ultimatealarm.domain.challenge.CameraWatchdog
 import com.ultimatealarm.domain.challenge.ChallengeInput
 import com.ultimatealarm.domain.challenge.Difficulty
-import com.ultimatealarm.domain.challenge.DifficultyPresets
 import com.ultimatealarm.domain.color.ColorHuntEngine
 import com.ultimatealarm.domain.color.ColorHuntText
 import com.ultimatealarm.domain.color.ColorReading
@@ -83,28 +83,30 @@ import java.time.Instant
 @Composable
 fun ColorHuntUi(
     difficulty: Difficulty,
+    assistive: Boolean,
     onInteract: () -> Unit,
     onSuccess: (failures: Int) -> Unit,
     onUnavailable: (reason: String) -> Unit,
 ) {
     val context = LocalContext.current
     val services = LocalChallengeServices.current
-    val accessible =
+    // Spoken feedback is for screen readers; the relaxed parameters are for any assistive tech (R-207).
+    val spoken =
         remember {
             context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
         }
-    val params = remember { if (accessible) DifficultyPresets.accessibleColor() else DifficultyPresets.color(difficulty) }
+    val params = remember { AccessibleAlternatives.colorParams(difficulty, assistive) }
     var target by remember { mutableStateOf<NamedColor?>(null) }
     LaunchedEffect(Unit) {
         val history = withContext(Dispatchers.IO) { runCatching { services.colorHistory() }.getOrDefault(emptyMap()) }
-        target = PaletteSelector.pick(difficulty, history, Instant.now())
+        target = PaletteSelector.pick(params.paletteDifficulty, history, Instant.now())
     }
     val t = target
     if (t == null) {
         Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
-    ColorHuntContent(t, params.passPercent, params.antiCheat, accessible, onInteract, onSuccess, onUnavailable)
+    ColorHuntContent(t, params.passPercent, params.antiCheat, spoken, onInteract, onSuccess, onUnavailable)
 }
 
 @Suppress("LongMethod", "CyclomaticComplexMethod", "LongParameterList")
@@ -242,7 +244,7 @@ private fun ColorHuntContent(
                 modifier =
                     Modifier.semantics {
                         if (accessible) liveRegion = LiveRegionMode.Polite
-                        contentDescription = "Match $pct percent" + (near?.let { ", close to $it" } ?: "")
+                        contentDescription = "Match $pct percent" + near?.let { ", close to $it" }.orEmpty()
                     },
             )
             FilledTonalIconToggleButton(

@@ -247,6 +247,27 @@ class AlarmFiresTest {
         }
 
     @Test
+    fun deletingAnAlarmQueuedBehindAnotherRingDropsItsQueuedRing() =
+        runBlocking {
+            // Regression: an alarm deleted while it waited behind another ring still rang once, then was gone.
+            val mirror = DirectBootStore(context)
+            val repository = AlarmRepository(db.alarmDao())
+            val coordinator = AlarmCoordinator(repository, scheduler, mirror, clockProvider = { Clock.systemDefaultZone() })
+            val time =
+                LocalTime
+                    .now()
+                    .plusHours(3)
+                    .withSecond(0)
+                    .withNano(0)
+            val id = repository.save(Alarm(schedule = AlarmSchedule(time)))
+            mirror.enqueueRing(RingingRecord(id, AlarmEventKind.MAIN, System.currentTimeMillis()))
+            coordinator.scheduleOneOff(id, AlarmEventKind.RESCUE, Instant.now().plusSeconds(3_600))
+            coordinator.delete(id)
+            assertThat(mirror.queuedRings().none { it.alarmId == id }).isTrue()
+            assertThat(rescueArmed(id)).isFalse()
+        }
+
+    @Test
     fun aClockChangeWhileLockedDoesNotReRingAPastEvent() {
         // Regression: a MAIN that already rang before unlock was re-armed at now + 5 s by every TIME_SET.
         val mirror = DirectBootStore(context)

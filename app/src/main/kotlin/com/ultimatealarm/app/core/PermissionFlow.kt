@@ -10,6 +10,10 @@ enum class PermissionAction(
 ) {
     REQUEST("Allow"),
     OPEN_SETTINGS("Open settings"),
+    ;
+
+    /** The button text for [what] (e.g. "camera"): it names the settings page when that is where it goes. */
+    fun labelFor(what: String): String = if (this == REQUEST) "$label $what" else label
 }
 
 object PermissionFlow {
