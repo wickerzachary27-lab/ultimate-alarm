@@ -12,6 +12,7 @@ import com.ultimatealarm.domain.challenge.DifficultyPresets
 import com.ultimatealarm.domain.challenge.MathChallenge
 import com.ultimatealarm.domain.challenge.ResolvedChallenge
 import com.ultimatealarm.domain.model.Alarm
+import com.ultimatealarm.domain.model.OcrMode
 
 /**
  * Renders the UI for one resolved challenge. A challenge that becomes unusable mid-ring (camera error, too dark)
@@ -32,6 +33,16 @@ fun ChallengeHost(
         ChallengeType.COLOR_HUNT ->
             ColorHuntUi(difficulty, onInteract, onSuccess) { reason ->
                 LocalLog.i("CHALLENGE_FALLBACK", "COLOR_HUNT -> backup ($reason)")
+                fallback = true
+            }
+        ChallengeType.OCR ->
+            OcrUi(alarm?.ocrMode ?: OcrMode.WORD_HUNT, alarm?.registeredText, difficulty, onInteract, onSuccess) { reason ->
+                LocalLog.i("CHALLENGE_FALLBACK", "OCR -> backup ($reason)")
+                fallback = true
+            }
+        ChallengeType.QR_BARCODE ->
+            CodeUi(alarm?.registeredCode, onInteract, onSuccess) { reason ->
+                LocalLog.i("CHALLENGE_FALLBACK", "QR_BARCODE -> backup ($reason)")
                 fallback = true
             }
         else -> {

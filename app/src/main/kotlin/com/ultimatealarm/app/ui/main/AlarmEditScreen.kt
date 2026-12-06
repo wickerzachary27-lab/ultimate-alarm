@@ -42,7 +42,6 @@ import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.Difficulty
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.model.OcrMode
-import com.ultimatealarm.domain.model.RegisteredCode
 import com.ultimatealarm.domain.model.VibrationPattern
 import com.ultimatealarm.domain.schedule.AlarmSchedule
 import com.ultimatealarm.domain.schedule.SnoozePolicy
@@ -56,18 +55,12 @@ private enum class PlanMode { SINGLE, CHAIN, RANDOM }
 private val snoozePresets = listOf(listOf(10, 7, 5), listOf(5), listOf(10), listOf(15))
 
 /** Registration actions provided by the host (camera screens live elsewhere). */
-class RegistrationActions(
-    val registerText: ((String) -> Unit) -> Unit = {},
-    val registerCode: ((RegisteredCode) -> Unit) -> Unit = {},
-)
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun AlarmEditScreen(
     initial: Alarm?,
     onSave: (Alarm) -> Unit,
     onBack: () -> Unit,
-    registration: RegistrationActions = RegistrationActions(),
 ) {
     val base =
         initial
@@ -76,6 +69,7 @@ fun AlarmEditScreen(
     val locale = LocalConfiguration.current.locales[0]
     var days by remember { mutableStateOf(base.schedule.repeatDays) }
     var label by remember { mutableStateOf(base.label) }
+    var scanning by remember { mutableStateOf<ScanKind?>(null) }
     var difficulty by remember { mutableStateOf(base.difficulty) }
     val initialMode =
         when (base.plan) {
@@ -217,14 +211,14 @@ fun AlarmEditScreen(
                 if (ocrMode == OcrMode.REGISTERED_TEXT) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(registeredText?.let { "Registered: “$it”" } ?: "No text registered", Modifier.weight(1f))
-                        Button(onClick = { registration.registerText { registeredText = it } }) { Text("Scan text") }
+                        Button(onClick = { scanning = ScanKind.TEXT }) { Text("Scan text") }
                     }
                 }
             }
             if (ChallengeType.QR_BARCODE in types) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(registeredCode?.let { "Registered code: ${it.value.take(24)}" } ?: "No code registered", Modifier.weight(1f))
-                    Button(onClick = { registration.registerCode { registeredCode = it } }) { Text("Scan code") }
+                    Button(onClick = { scanning = ScanKind.CODE }) { Text("Scan code") }
                 }
             }
 
@@ -249,6 +243,9 @@ fun AlarmEditScreen(
             Toggle("Ask “Are you up?” after dismissing", wakeCheck) { wakeCheck = it }
             if (wakeCheck) Choice(listOf(3, 5, 10, 15), wakeDelay, { "$it min later" }) { wakeDelay = it }
 
+            scanning?.let { kind ->
+                ScanRegistrationDialog(kind, { registeredText = it }, { registeredCode = it }) { scanning = null }
+            }
             HorizontalDivider()
             Button(onClick = { onSave(build()) }, modifier = Modifier.fillMaxWidth()) { Text("Save") }
         }
