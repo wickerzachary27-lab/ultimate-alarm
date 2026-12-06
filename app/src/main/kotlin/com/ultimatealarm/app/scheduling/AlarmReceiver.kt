@@ -96,6 +96,9 @@ class AlarmReceiver : BroadcastReceiver() {
                     AndroidAlarmScheduler(context).schedule(alarmId, AlarmEventKind.RESCUE, at)
                     mirror.upsert(MirroredEvent(alarmId, at.toEpochMilli(), AlarmEventKind.RESCUE))
                 }
+                // Queued as what fired: the rescue then rings as that kind (so a locked dismiss consumes the right
+                // event), and if another ring is on when it arrives, this alarm still rings after it (ADR-024).
+                mirror.enqueueRing(RingingRecord(alarmId, kind, now.toEpochMilli()))
                 LocalLog.i("FALLBACK_RESCUE_ARMED", "id=$alarmId at=$at")
             } catch (e: Exception) {
                 LocalLog.e("RESCUE_ARM_FAIL", "id=$alarmId", e)

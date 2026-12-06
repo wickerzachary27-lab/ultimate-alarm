@@ -40,4 +40,25 @@ class ChallengeRunTest {
         assertThat(next.steps.map { it.type }).containsExactly(ChallengeType.PHRASE)
         assertThat(next.chain.index).isEqualTo(0)
     }
+
+    @Test
+    fun aFailedSnoozeGivesTheSameChallengesBackToSolve() {
+        // Regression: a challenge-to-snooze whose snooze could not be stored kept ringing with the chain complete
+        // and the Snooze button hidden, and re-creating the screen restored that same dead state.
+        RingingSession.begin(ring(1))
+        val run = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.MATH), ResolvedChallenge(ChallengeType.SHAKE)) }
+        val generation = RingingSession.runGeneration.value
+        run.snoozeMode = true
+        run.failures = 1
+        run.chain.advance()
+        run.chain.advance()
+        assertThat(run.chain.isComplete).isTrue()
+        RingingSession.restartChallenges()
+        val again = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.PHRASE)) }
+        assertThat(again.steps.map { it.type }).containsExactly(ChallengeType.MATH, ChallengeType.SHAKE).inOrder()
+        assertThat(again.chain.index).isEqualTo(0)
+        assertThat(again.snoozeMode).isFalse()
+        assertThat(again.failures).isEqualTo(1)
+        assertThat(RingingSession.runGeneration.value).isGreaterThan(generation)
+    }
 }
