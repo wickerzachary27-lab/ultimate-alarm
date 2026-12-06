@@ -140,3 +140,8 @@ Every check used to run twice: on push to `claude/**` and on the pull request.
 Push now triggers CI and emulator tests only for `main` and `v*` tags; branches
 are tested through their pull request. A concurrency group per ref cancels a
 superseded run, so a new push to a pull request replaces its running checks.
+The emulator job downloads everything in its build step, including the
+connected-test runtime (`:app:prefetchConnectedTestDependencies`), retrying
+only on a Maven Central HTTP 429. The emulator step then runs Gradle
+`--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
+resolved JUnit Platform from Maven Central mid-run and got 429 three times.
