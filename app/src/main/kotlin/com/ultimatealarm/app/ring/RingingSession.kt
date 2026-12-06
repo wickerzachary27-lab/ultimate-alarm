@@ -38,7 +38,11 @@ class ChallengeRun(
 object RingingSession {
     private val _state = MutableStateFlow<RingState?>(null)
     private var run: ChallengeRun? = null
+    private val _runGeneration = MutableStateFlow(0)
     val state: StateFlow<RingState?> = _state.asStateFlow()
+
+    /** Bumped when the ring's challenges start over, so the ringing screen picks up the new [ChallengeRun]. */
+    val runGeneration: StateFlow<Int> = _runGeneration.asStateFlow()
 
     val isRinging: Boolean get() = _state.value != null
 
@@ -51,6 +55,17 @@ object RingingSession {
     /** The current ring's challenges; [resolve] picks them once per ring. */
     @Synchronized
     fun challengeRun(resolve: () -> List<ResolvedChallenge>): ChallengeRun = run ?: ChallengeRun(resolve()).also { run = it }
+
+    /**
+     * The ring goes on but its finished chain did not end it (a snooze that could not be stored): the same
+     * challenges start over, with the Snooze button back, so the user can still end the ring by solving (R-201).
+     */
+    @Synchronized
+    fun restartChallenges() {
+        val old = run ?: return
+        run = ChallengeRun(old.steps).also { it.failures = old.failures }
+        _runGeneration.value++
+    }
 
     fun update(transform: (RingState) -> RingState) {
         _state.value = _state.value?.let(transform)
