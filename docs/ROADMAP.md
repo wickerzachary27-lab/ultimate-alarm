@@ -91,6 +91,15 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Streaks skip days without a ring; missed wake-up checks recorded
 - [x] Registered OCR text needs ≥ 4 letters/digits
 
+## Owner kit
+- [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist
+- [x] `scripts/screenshot.sh`: captures into `docs/screenshots/` with the checklist's names; `--check` keeps both in sync
+- [x] Debug-only sensor trace recorder (`TraceRecorderActivity`) writing fixture-format CSV; `docs/TRACES.md`
+- [x] `docs/RELEASING.md`: keystore, the four secrets, `v1.0.0` tag, verifying the signed AAB
+- [x] README fresh-machine setup checklist with expected timings
+
 ## Needs a human
-- [ ] Real-device demos of every challenge + wake-up check, screenshots in PR
-- [ ] Release keystore created and its secrets added to the repo (see docs/RELEASING.md)
+- [ ] Real-device demos of every challenge + wake-up check, screenshots in PR (follow `docs/DEMO.md`)
+- [ ] Release keystore created and its secrets added to the repo, then tag `v1.0.0` (see docs/RELEASING.md)
+- [ ] Time the README fresh-machine checklist on a clean machine
+- [ ] Record real walking/shaking/squat traces and retune thresholds (see docs/TRACES.md)

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Debug builds only: lets scripts/emulator-e2e.sh drive alarms over adb. Not present in release. -->
+<!-- Debug builds only: lets scripts/emulator-e2e.sh drive alarms over adb, and the sensor trace recorder. Not present in release. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <receiver
@@ -10,5 +10,13 @@
                 <action android:name="com.ultimatealarm.app.debug.CONTROL" />
             </intent-filter>
         </receiver>
+        <!-- Real sensor traces for the motion detector tests (docs/TRACES.md, ADR-017). Exported only so
+             `adb shell am start -n com.ultimatealarm.app/.debug.TraceRecorderActivity` works; DUMP is held by
+             the adb shell and the system, not by other apps. -->
+        <activity
+            android:name=".debug.TraceRecorderActivity"
+            android:exported="true"
+            android:label="Trace recorder"
+            android:permission="android.permission.DUMP" />
     </application>
 </manifest>
