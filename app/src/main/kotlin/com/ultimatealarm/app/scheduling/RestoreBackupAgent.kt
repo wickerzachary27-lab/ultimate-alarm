@@ -7,10 +7,10 @@ import android.app.backup.BackupDataInput
 import android.app.backup.BackupDataOutput
 import android.content.Context
 import android.content.Intent
-import com.ultimatealarm.app.core.LocalLog
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import com.ultimatealarm.app.core.LocalLog
 
 /**
  * Auto Backup stays a full-data backup (fullBackupOnly, same include rules); this agent only adds a hook after a
