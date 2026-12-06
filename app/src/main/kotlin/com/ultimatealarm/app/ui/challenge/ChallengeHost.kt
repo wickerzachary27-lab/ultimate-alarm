@@ -1,7 +1,11 @@
 package com.ultimatealarm.app.ui.challenge
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.ultimatealarm.app.core.LocalLog
 import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.Difficulty
 import com.ultimatealarm.domain.challenge.DifficultyPresets
@@ -9,7 +13,10 @@ import com.ultimatealarm.domain.challenge.MathChallenge
 import com.ultimatealarm.domain.challenge.ResolvedChallenge
 import com.ultimatealarm.domain.model.Alarm
 
-/** Renders the UI for one resolved challenge. [key] changes force a fresh instance. */
+/**
+ * Renders the UI for one resolved challenge. A challenge that becomes unusable mid-ring (camera error, too dark)
+ * is replaced in place by the alarm's backup, so the alarm is never left without a way to be solved (R-205).
+ */
 @Composable
 fun ChallengeHost(
     step: ResolvedChallenge,
@@ -19,15 +26,21 @@ fun ChallengeHost(
     onSuccess: (failures: Int) -> Unit,
 ) {
     val difficulty = alarm?.difficulty ?: Difficulty.NORMAL
-    when (step.type) {
-        ChallengeType.MATH -> {
-            val c = remember(stepIndex) { MathChallenge(DifficultyPresets.math(difficulty)) }
-            MathChallengeUi(c, onInteract, onSuccess)
-        }
+    var fallback by remember(stepIndex) { mutableStateOf(false) }
+    val type = if (fallback) (alarm?.backup ?: ChallengeType.MATH).takeIf { it in BACKUP_SAFE } ?: ChallengeType.MATH else step.type
+    when (type) {
+        ChallengeType.COLOR_HUNT ->
+            ColorHuntUi(difficulty, onInteract, onSuccess) { reason ->
+                LocalLog.i("CHALLENGE_FALLBACK", "COLOR_HUNT -> backup ($reason)")
+                fallback = true
+            }
         else -> {
-            // Not reachable: the resolver substitutes unsupported types (see Capabilities.implemented).
-            val c = remember(stepIndex) { MathChallenge(DifficultyPresets.math(difficulty)) }
+            // MATH, and any type the resolver could not have produced (it substitutes unsupported types).
+            val c = remember(stepIndex, fallback) { MathChallenge(DifficultyPresets.math(difficulty)) }
             MathChallengeUi(c, onInteract, onSuccess)
         }
     }
 }
+
+/** Backups that need no camera or sensor, so switching to them cannot fail the same way. */
+private val BACKUP_SAFE = setOf(ChallengeType.MATH)

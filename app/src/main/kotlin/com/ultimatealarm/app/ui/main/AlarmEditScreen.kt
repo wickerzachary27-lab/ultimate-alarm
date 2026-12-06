@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import com.ultimatealarm.app.core.Capabilities
 import com.ultimatealarm.domain.challenge.ChallengePlan
 import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.Difficulty
@@ -186,7 +187,7 @@ fun AlarmEditScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ChallengeType.entries.forEach { t ->
+                ChallengeType.entries.filter { it in Capabilities.implemented }.forEach { t ->
                     val idx = types.indexOf(t)
                     FilterChip(
                         selected = idx >= 0,
@@ -205,7 +206,11 @@ fun AlarmEditScreen(
             Text("Difficulty")
             Choice(Difficulty.entries, difficulty, { it.name.lowercase().replaceFirstChar(Char::uppercase) }) { difficulty = it }
             Text("Backup if a challenge can't run (no camera, too dark, …)")
-            Choice(listOf(ChallengeType.MATH, ChallengeType.MEMORY, ChallengeType.PHRASE), backup, Format::type) { backup = it }
+            Choice(
+                listOf(ChallengeType.MATH, ChallengeType.MEMORY, ChallengeType.PHRASE).filter { it in Capabilities.implemented },
+                backup,
+                Format::type,
+            ) { backup = it }
             if (ChallengeType.OCR in types) {
                 Text("OCR mode")
                 Choice(OcrMode.entries, ocrMode, { if (it == OcrMode.WORD_HUNT) "Word hunt" else "Registered text" }) { ocrMode = it }

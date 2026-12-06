@@ -90,3 +90,23 @@ and `ACCESS_NETWORK_STATE` into the app manifest. The app manifest removes both
 with `tools:node="remove"` (R-004), and `:app:verify<Variant>NoNetworkPermission`
 fails the build if any network permission reappears in a merged manifest. CI runs
 it for debug and release.
+## ADR-015 — Color Hunt anti-cheat heuristics
+Hard mode must resist pointing the camera at another phone showing the target or
+grading the bedside table. All checks run on the in-memory analysis frame:
+- **Emissive:** patch luminance ≥ 2.5× the *surround* (outer 15 % border band)
+  with saturation > 0.25. The surround, not the whole-frame mean, is used because
+  a screen held to the lens fills most of the frame and would hide its own glow.
+- **Moiré:** mean |Laplacian| / mean luma around the reticle > 0.18 (pixel grid).
+- **Flicker:** over 12 frames, ≥ 2/3 of successive luminance differences change
+  sign and their mean magnitude exceeds 6 % of the mean (PWM dimming).
+- **Scene change:** the 8×8 L* thumbnail at lock-in differs from the one taken
+  after AE/AWB lock by ≥ 8 L* on average.
+A rejection only shows a message; the alarm keeps ringing and the user retries
+(R-204). Thresholds are conservative and documented in `AntiCheat`; real-device
+tuning is part of the device demo.
+
+## ADR-016 — Reticle geometry
+The analysis stream is 320×240 in sensor orientation. In portrait the square
+preview (`FILL_CENTER`) shows the 240 px side across its width, so the 24 px
+sampled patch is drawn as exactly 10 % of the preview width, centred. What the
+user aims at is what gets graded (R-301).

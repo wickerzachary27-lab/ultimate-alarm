@@ -50,4 +50,11 @@ class StatsRecorder(
     }
 
     suspend fun color(entry: ColorHistoryEntity) = dao.insertColor(entry)
+
+    /** Last time each target hex was used (R-307). */
+    suspend fun colorLastUsed(): Map<String, Instant> =
+        dao
+            .colors()
+            .groupBy { it.targetHex }
+            .mapValues { (_, rows) -> Instant.ofEpochMilli(rows.maxOf { it.atMillis }) }
 }
