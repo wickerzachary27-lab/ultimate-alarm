@@ -83,3 +83,10 @@ is also covered by instrumented tests in `app/src/androidTest`.
 lock and starts `RingingService`, which starts the default sound *before* loading
 the alarm (with a 2 s timeout). Storage problems can therefore delay the custom
 sound/challenge but never the noise itself (R-143, R-144).
+
+## ADR-014 — Network permissions stripped from the merged manifest
+ML Kit's bundled models still depend on `datatransport`, which merges `INTERNET`
+and `ACCESS_NETWORK_STATE` into the app manifest. The app manifest removes both
+with `tools:node="remove"` (R-004), and `:app:verify<Variant>NoNetworkPermission`
+fails the build if any network permission reappears in a merged manifest. CI runs
+it for debug and release.

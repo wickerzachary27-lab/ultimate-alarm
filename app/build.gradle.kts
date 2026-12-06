@@ -130,3 +130,39 @@ dependencies {
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
 }
+
+/**
+ * R-004: the app is offline. Transitive dependencies (ML Kit's datatransport) merge INTERNET and
+ * ACCESS_NETWORK_STATE into the manifest; the app manifest removes them and this check keeps it that way.
+ */
+abstract class VerifyNoNetworkPermissionTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val manifest: RegularFileProperty
+
+    @TaskAction
+    fun verify() {
+        val text = manifest.get().asFile.readText()
+        val forbidden =
+            listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.ACCESS_WIFI_STATE")
+                .filter { Regex("<uses-permission[^>]*android:name=\"${Regex.escape(it)}\"").containsMatchIn(text) }
+        if (forbidden.isNotEmpty()) {
+            throw GradleException(
+                "Merged manifest requests network permissions $forbidden (R-004). Remove them with tools:node=\"remove\".",
+            )
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val name = "verify${variant.name.replaceFirstChar(Char::uppercase)}NoNetworkPermission"
+        val verify =
+            tasks.register<VerifyNoNetworkPermissionTask>(name) {
+                group = "verification"
+                description = "Fails if the merged ${variant.name} manifest requests network permissions."
+                manifest.set(variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST))
+            }
+        tasks.named("check") { dependsOn(verify) }
+    }
+}
