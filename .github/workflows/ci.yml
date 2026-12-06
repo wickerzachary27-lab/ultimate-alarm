@@ -30,6 +30,8 @@ jobs:
         with:
           packages: "platforms;android-37.2 build-tools;36.0.0 platform-tools"
       - uses: gradle/actions/setup-gradle@v6
+      - name: Emulator script tests
+        run: bash scripts/test/adb-wait-test.sh
       - name: ktlint + detekt
         run: ./gradlew ktlintCheck detekt --stacktrace
       - name: Unit tests + coverage gate (domain >= 90%)

@@ -6,6 +6,11 @@
 # Requires a debug build installed (it contains the debug-only control receiver).
 set -euo pipefail
 
+# shellcheck source-path=SCRIPTDIR
+source "$(dirname "$0")/lib/adb-wait.sh"
+# Bound every adb call (see lib/adb-wait.sh): a lost device fails the step with a diagnosis instead of hanging.
+adb() { timeout "$ADB_CALL_TIMEOUT" adb "$@"; }
+
 PKG=com.ultimatealarm.app
 LOG=/data/user_de/0/$PKG/files/logs/ultimate-alarm.log
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
@@ -137,8 +142,7 @@ sleep 3
 before=$(count "RING_START")
 echo "timezone before reboot: $(current_tz)"
 adb reboot
-adb wait-for-device
-until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
+wait_boot 300
 grant
 echo "timezone after reboot: $(current_tz)"
 # Either boot broadcast re-arms (LOCKED_BOOT from the device-protected mirror, BOOT from Room).

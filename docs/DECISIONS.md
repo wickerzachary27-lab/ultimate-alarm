@@ -215,6 +215,17 @@ only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 
+Emulator waits are bounded. On `main` at bfb5f9c the API 26 job printed nothing
+for 55 minutes after the e2e reboot step's emulator boot, until GitHub cancelled it
+at the job limit. The reboot step then waited with `adb wait-for-device` and an
+unbounded `sys.boot_completed` poll, so a lost device ("device offline") hung the
+job without a diagnosis. `scripts/lib/adb-wait.sh` now polls for boot against a
+deadline, runs `adb reconnect offline` when the shell fails, and prints `adb
+devices` on timeout. The e2e script bounds every adb call (`ADB_CALL_TIMEOUT`, 20 s),
+and `emulator-ci.sh` gives each e2e run 25 minutes, so a hang fails its step and
+the job still reports. `scripts/test/adb-wait-test.sh` checks this against a fake
+adb in the CI job.
+
 ## ADR-023 — Ring bookkeeping before unlock, overlapping rings, failed snoozes
 - **Deferred dismissal.** A ring that ends without its alarm loaded (before first
   unlock, or the 2 s load timed out and a 10 s retry at dismiss also failed) stores a
