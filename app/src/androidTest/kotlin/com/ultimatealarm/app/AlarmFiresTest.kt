@@ -265,7 +265,18 @@ class AlarmFiresTest {
     private fun withBoots(block: suspend (AlarmCoordinator, DirectBootStore, (Long) -> Unit) -> Unit) =
         runBlocking {
             val mirror = DirectBootStore(context)
+            // The mirror is shared device state: start these tests from an empty one, and put it back after.
             val savedBoot = mirror.lastBoot
+            val savedEvents = mirror.read()
+            val savedRinging = mirror.ringing
+            val savedQueue = mirror.queuedRings()
+
+            fun clearMirror() {
+                mirror.write(emptyList())
+                mirror.ringing = null
+                mirror.queuedRings().forEach { mirror.claimQueuedRing(it.alarmId) }
+            }
+            clearMirror()
             mirror.lastBoot = null // the first reschedule only records the test's boot
             var boot = Long.MIN_VALUE
             val coordinator =
@@ -280,7 +291,11 @@ class AlarmFiresTest {
                 block(coordinator, mirror) { boot = it }
             } finally {
                 coordinator.cancelAllRescues()
-                listOf(-26L, -27L).forEach { mirror.claimQueuedRing(it) }
+                listOf(-26L, -27L).forEach { scheduler.cancel(it, AlarmEventKind.MAIN) }
+                clearMirror()
+                mirror.write(savedEvents)
+                mirror.ringing = savedRinging
+                savedQueue.forEach { mirror.enqueueRing(it) }
                 mirror.lastBoot = savedBoot
             }
         }
@@ -301,11 +316,15 @@ class AlarmFiresTest {
             coordinator.rescheduleAll("BOOT_COMPLETED")
             assertThat(rescueArmed(-26)).isTrue()
             assertThat(mirror.queuedRings().map { it.alarmId to it.kind }).contains(-26L to AlarmEventKind.MAIN)
-            // Once per boot: a later reschedule in the same boot does not ring it again.
+            // Once per boot: an event that rang normally in this boot, still past in the mirror, is not rung again
+            // by a later reschedule of the same boot.
             coordinator.cancelAllRescues()
             mirror.claimQueuedRing(-26)
+            mirror.upsert(MirroredEvent(-26, Instant.now().minusSeconds(60).toEpochMilli(), AlarmEventKind.MAIN))
+            coordinator.rescheduleFromMirror("time", ringMissed = false)
             coordinator.rescheduleAll("time")
             assertThat(rescueArmed(-26)).isFalse()
+            assertThat(mirror.queuedRings().none { it.alarmId == -26L }).isTrue()
         }
 
     @Test

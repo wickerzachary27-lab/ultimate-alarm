@@ -131,7 +131,7 @@ class AlarmCoordinator(
 
     private fun ringMissed() {
         val now = Instant.now(clock).toEpochMilli()
-        val plan = missedRings(mirror.read(), runCatching { mirror.ringing }.getOrNull(), now) ?: return
+        val plan = missedRings(mirror.read(), runCatching { mirror.ringing }.getOrNull(), now, MISSED_MAX_AGE_MS) ?: return
         plan.queued.forEach { mirror.enqueueRing(it) }
         val at = now + MISSED_GRACE_MS
         scheduler.schedule(plan.rescueFor, AlarmEventKind.RESCUE, Instant.ofEpochMilli(at))
@@ -205,5 +205,8 @@ class AlarmCoordinator(
 
     private companion object {
         const val MISSED_GRACE_MS = 5_000L
+
+        /** Older missed rings are dropped (see [missedRings]): a phone off all night still rings a morning alarm. */
+        const val MISSED_MAX_AGE_MS = 6 * 60 * 60 * 1_000L
     }
 }

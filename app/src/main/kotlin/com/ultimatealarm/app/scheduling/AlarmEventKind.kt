@@ -103,16 +103,22 @@ data class MissedRings(
 /**
  * Rings missed while the phone was off or rebooting: past ringing events in the mirror, and the ring a reboot cut
  * off ([ringing], resumed first by its rescue, see RingStart.carriedOn). Null when nothing was missed.
- * One ring per alarm; an alarm's real kind wins over its rescue's.
+ * One ring per alarm; an alarm's real kind wins over its rescue's. A ring missed more than [maxAgeMillis] ago is
+ * dropped, not rung: a force-stopped app gets no boot broadcast, so its first reschedule after a reboot can come
+ * days later, when the user next opens it.
  */
 fun missedRings(
     mirror: List<MirroredEvent>,
     ringing: RingingRecord?,
     nowMillis: Long,
+    maxAgeMillis: Long,
 ): MissedRings? {
     val past = mirror.filter { it.kind.rings && it.atMillis <= nowMillis }
+    val oldest = nowMillis - maxAgeMillis
+    val interrupted = ringing?.takeIf { it.startedAtMillis >= oldest }
     val records =
         past
+            .filter { it.atMillis >= oldest }
             .groupBy { it.alarmId }
             .map { (id, events) ->
                 val first = events.minBy { it.atMillis }
@@ -120,6 +126,6 @@ fun missedRings(
                 first.atMillis to RingingRecord(id, kind, nowMillis)
             }.sortedBy { it.first }
             .map { it.second }
-    val rescueFor = ringing?.alarmId ?: records.firstOrNull()?.alarmId ?: return null
-    return MissedRings(rescueFor, records.filterNot { it.alarmId == ringing?.alarmId }, mirror - past.toSet())
+    val rescueFor = interrupted?.alarmId ?: records.firstOrNull()?.alarmId ?: return null
+    return MissedRings(rescueFor, records.filterNot { it.alarmId == interrupted?.alarmId }, mirror - past.toSet())
 }

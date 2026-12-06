@@ -381,4 +381,6 @@ small PR each, each with a regression test.
   already queued or rescued survive every later reschedule, each alarm rings once, oldest
   first, and a ring cut off by the reboot resumes first (`RingStart.carriedOn`). The first
   run of this version only records the boot: at that point nothing tells a past event
-  apart from one that already rang.
+  apart from one that already rang. A ring missed more than 6 h ago is dropped. A
+  force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
+  come days later, when the user opens it, and must not start a days-old alarm then.
