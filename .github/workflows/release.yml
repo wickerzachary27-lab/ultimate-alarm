@@ -78,7 +78,7 @@ jobs:
       - name: Attach to GitHub release
         # Only a tag build, which always has the real keystore (the dry-run fallback refuses tags).
         if: github.ref_type == 'tag' && env.RELEASE_DEBUG_SIGNED_DRY_RUN != 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: app/build/outputs/bundle/release/app-release.aab
           generate_release_notes: true
