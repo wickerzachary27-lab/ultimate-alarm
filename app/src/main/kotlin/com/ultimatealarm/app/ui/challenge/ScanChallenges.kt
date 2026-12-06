@@ -27,7 +27,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.ultimatealarm.app.camera.CodeFrameScanner
 import com.ultimatealarm.app.camera.CodeScan
 import com.ultimatealarm.app.camera.FrameScanner
@@ -90,15 +92,19 @@ fun rememberScanPreview(
             (scanner as? CodeFrameScanner)?.close()
         }
     }
-    LaunchedEffect(handle) {
-        while (true) {
-            delay(CameraWatchdog.CHECK_INTERVAL_MS)
-            val now = System.currentTimeMillis()
-            handle.offerBackup = watchdog.offerBackup(now)
-            if (watchdog.check(now, handle.camera.lastFrameAt) == CameraWatchdog.Status.STALLED) {
-                LocalLog.w("SCAN_CAMERA", "stalled: no frames or repeated recognizer failures")
-                onError(IllegalStateException("camera stalled"))
-                break
+    LaunchedEffect(handle, owner) {
+        // Only while started: with the screen off CameraX delivers nothing, and that is not a broken camera.
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val stall = CameraWatchdog(System.currentTimeMillis())
+            while (true) {
+                delay(CameraWatchdog.CHECK_INTERVAL_MS)
+                val now = System.currentTimeMillis()
+                handle.offerBackup = handle.offerBackup || watchdog.offerBackup(now)
+                if (watchdog.isFailing() || stall.check(now, handle.camera.lastFrameAt) == CameraWatchdog.Status.STALLED) {
+                    LocalLog.w("SCAN_CAMERA", "stalled: no frames or repeated recognizer failures")
+                    onError(IllegalStateException("camera stalled"))
+                    break
+                }
             }
         }
     }

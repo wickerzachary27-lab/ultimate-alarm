@@ -16,6 +16,9 @@ sealed interface LockResult {
 
     data object TooDark : LockResult
 
+    /** The hunt was already passed; nothing more is graded. */
+    data object Finished : LockResult
+
     data class Rejected(
         val verdict: CheatVerdict,
     ) : LockResult
@@ -66,7 +69,7 @@ class ColorHuntEngine(
                 hold.update(timeMillis, ColorConvert.toLab(sample))
             }
         // Lock in here, atomically with the frame that completed the hold, so it happens exactly once.
-        val autoLock = if (progress >= 1.0) lockIn() else null
+        val autoLock = if (progress >= 1.0 && !session.passed) lockIn() else null
         return ColorReading(sample, session.preview(sample), tooDark, progress, autoLock)
     }
 
@@ -76,6 +79,7 @@ class ColorHuntEngine(
     }
 
     fun lockIn(): LockResult {
+        if (session.passed) return LockResult.Finished
         val frame = lastFrame
         val sample = lastSample
         hold.reset()

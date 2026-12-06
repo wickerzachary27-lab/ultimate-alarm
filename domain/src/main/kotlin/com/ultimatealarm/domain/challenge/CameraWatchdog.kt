@@ -24,13 +24,18 @@ class CameraWatchdog(
         now: Long,
         lastFrameAt: Long,
     ): Status {
-        val since = if (lastFrameAt > 0) lastFrameAt else startedAt
+        // Frames from before this watchdog started (e.g. before the screen went off) say nothing about now.
+        val since = maxOf(lastFrameAt, startedAt)
         return when {
             consecutiveFailures >= MAX_CONSECUTIVE_FAILURES -> Status.STALLED
             now - since > STALL_MS -> Status.STALLED
             else -> Status.OK
         }
     }
+
+    /** True once the recognizer has failed too many times in a row. */
+    @Synchronized
+    fun isFailing(): Boolean = consecutiveFailures >= MAX_CONSECUTIVE_FAILURES
 
     fun offerBackup(now: Long): Boolean = now - startedAt >= OFFER_BACKUP_AFTER_MS
 

@@ -14,6 +14,15 @@ data class MirroredEvent(
     val label: String = "",
 )
 
+/** The ring in progress, kept so a restarted service can resume it (ADR-021). */
+@Serializable
+data class RingingRecord(
+    val alarmId: Long,
+    val kind: AlarmEventKind,
+    val startedAtMillis: Long,
+    val eventId: Long? = null,
+)
+
 /**
  * Device-protected mirror of upcoming events so they can be re-armed on LOCKED_BOOT_COMPLETED,
  * before the credential-encrypted Room database is available.
@@ -54,24 +63,23 @@ class DirectBootStore(
      * The event that is ringing right now, if any. A sticky restart of the ringing service gets a null intent;
      * this record lets it ring the right alarm (and later disable a one-shot) instead of an anonymous one.
      */
-    var ringing: MirroredEvent?
-        get() =
-            prefs
-                .getString(
-                    KEY_RINGING,
-                    null,
-                )?.let { runCatching { json.decodeFromString(MirroredEvent.serializer(), it) }.getOrNull() }
+    var ringing: RingingRecord?
+        get() = prefs.getString(KEY_RINGING, null)?.let { decodeRinging(it) }
         set(value) {
             val edit = prefs.edit()
-            if (value ==
-                null
-            ) {
+            if (value == null) {
                 edit.remove(KEY_RINGING)
             } else {
-                edit.putString(KEY_RINGING, json.encodeToString(MirroredEvent.serializer(), value))
+                edit.putString(KEY_RINGING, json.encodeToString(RingingRecord.serializer(), value))
             }
             edit.commit()
         }
+
+    private fun decodeRinging(text: String): RingingRecord? =
+        runCatching { json.decodeFromString(RingingRecord.serializer(), text) }.getOrNull()
+
+    /** Runs [block] under the mirror's process-wide lock, so a cancel and a reschedule's re-arm cannot interleave. */
+    fun <T> locked(block: () -> T): T = synchronized(LOCK, block)
 
     private companion object {
         const val PREFS = "direct_boot_mirror"

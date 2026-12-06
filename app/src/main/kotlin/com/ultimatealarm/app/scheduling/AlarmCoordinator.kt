@@ -60,10 +60,14 @@ class AlarmCoordinator(
                 }
             }
             scheduleBedtime(events, now)
-            var keep = emptyList<MirroredEvent>()
-            mirror.mutate { current -> (events + retainedOneOffs(current, now.toEpochMilli()).also { keep = it }) }
             // Re-arm one-offs too: after a time change or an exact-alarm regrant the system may have dropped them.
-            keep.forEach { scheduler.schedule(it.alarmId, it.kind, Instant.ofEpochMilli(it.atMillis)) }
+            // Under the mirror lock, which every one-off cancel also takes, so a one-off cancelled meanwhile
+            // (dismiss clearing the rescue, a confirmed wake-up check) is not brought back.
+            mirror.locked {
+                var keep = emptyList<MirroredEvent>()
+                mirror.mutate { current -> (events + retainedOneOffs(current, now.toEpochMilli()).also { keep = it }) }
+                keep.forEach { scheduler.schedule(it.alarmId, it.kind, Instant.ofEpochMilli(it.atMillis)) }
+            }
             onChanged()
             LocalLog.i("RESCHEDULE", "reason=$reason alarms=${alarms.size} events=${events.size} zone=$zone")
         }
@@ -86,8 +90,10 @@ class AlarmCoordinator(
         at: Instant,
         label: String = "",
     ) {
-        scheduler.schedule(alarmId, kind, at)
-        mirror.upsert(MirroredEvent(alarmId, at.toEpochMilli(), kind, label))
+        mirror.locked {
+            scheduler.schedule(alarmId, kind, at)
+            mirror.upsert(MirroredEvent(alarmId, at.toEpochMilli(), kind, label))
+        }
         onChanged()
     }
 
@@ -95,8 +101,10 @@ class AlarmCoordinator(
         alarmId: Long,
         kind: AlarmEventKind,
     ) {
-        scheduler.cancel(alarmId, kind)
-        mirror.remove(alarmId, kind)
+        mirror.locked {
+            scheduler.cancel(alarmId, kind)
+            mirror.remove(alarmId, kind)
+        }
         onChanged()
     }
 
@@ -113,8 +121,10 @@ class AlarmCoordinator(
 
     /** Clears every rescue event, whichever alarm armed it, so a finished ring leaves nothing to re-ring. */
     fun cancelAllRescues() {
-        mirror.read().filter { it.kind == AlarmEventKind.RESCUE }.forEach { scheduler.cancel(it.alarmId, it.kind) }
-        mirror.mutate { events -> events.filterNot { it.kind == AlarmEventKind.RESCUE } }
+        mirror.locked {
+            mirror.read().filter { it.kind == AlarmEventKind.RESCUE }.forEach { scheduler.cancel(it.alarmId, it.kind) }
+            mirror.mutate { events -> events.filterNot { it.kind == AlarmEventKind.RESCUE } }
+        }
         onChanged()
     }
 

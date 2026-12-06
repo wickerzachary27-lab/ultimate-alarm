@@ -94,6 +94,17 @@ class BackupCodecTest {
     }
 
     @Test
+    fun oneBadSettingDoesNotDropTheOthers() {
+        val text =
+            """
+            {"format":"ultimate-alarm-backup","version":1,
+             "settings":{"bedtime_enabled":"true","sleep_minutes":480,"nested":{"a":1},"list":[1]}}
+            """.trimIndent()
+        val r = BackupCodec.decode(text)
+        assertThat(r.settings).containsExactly("bedtime_enabled", "true", "sleep_minutes", "480")
+    }
+
+    @Test
     fun formatIsRequired() {
         // Regression: `{}` decoded as an empty but valid backup because `format` had a default.
         assertThrows(BackupException::class.java) { BackupCodec.decode("{}") }

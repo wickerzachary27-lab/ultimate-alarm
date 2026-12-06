@@ -10,8 +10,14 @@ enum class RingStatsPlan {
     /** A new wake-up event row. */
     NEW_EVENT,
 
-    /** The "Are you up?" deadline passed: mark the last wake-up's check as missed; this re-ring is not a new wake-up. */
+    /**
+     * The "Are you up?" deadline passed: mark the last wake-up's check as missed and attach this re-ring to that
+     * wake-up (an escape or snooze here still counts), rather than adding a new one.
+     */
     WAKE_CHECK_MISSED,
+
+    /** A ring resumed after the process was killed: keep writing to the event it already had. */
+    RESUME,
     ;
 
     companion object {
@@ -19,8 +25,10 @@ enum class RingStatsPlan {
             alarmId: Long,
             kind: AlarmEventKind,
             locked: Boolean,
+            resumedEventId: Long? = null,
         ): RingStatsPlan =
             when {
+                resumedEventId != null -> RESUME
                 locked || alarmId < 0 -> NONE
                 kind == AlarmEventKind.WAKE_CHECK_DEADLINE -> WAKE_CHECK_MISSED
                 else -> NEW_EVENT

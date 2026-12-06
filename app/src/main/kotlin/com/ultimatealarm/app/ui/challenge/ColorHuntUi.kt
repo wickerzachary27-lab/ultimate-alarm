@@ -50,7 +50,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.ultimatealarm.app.camera.ColorCamera
 import com.ultimatealarm.app.core.LocalLog
 import com.ultimatealarm.domain.challenge.CameraWatchdog
@@ -133,6 +135,7 @@ private fun ColorHuntContent(
         when (result) {
             LockResult.NoFrame -> message = "Point the camera at something first."
             LockResult.TooDark -> message = "Too dark to grade. Turn on a light or the flashlight."
+            LockResult.Finished -> Unit
             is LockResult.Rejected ->
                 message =
                     when (result.verdict) {
@@ -147,10 +150,10 @@ private fun ColorHuntContent(
                 if (a.passed && !done) {
                     done = true
                     scope.launch {
-                        val best = engine.session.best ?: a
+                        val best = synchronized(engine) { engine.session.best } ?: a
                         withContext(Dispatchers.IO) { runCatching { services.recordColor(target, best, Instant.now()) } }
                         delay(RESULT_PAUSE_MS)
-                        onSuccess(engine.session.history.count { !it.passed })
+                        onSuccess(synchronized(engine) { engine.session.history }.count { !it.passed })
                     }
                 }
             }
@@ -196,15 +199,18 @@ private fun ColorHuntContent(
             }
         }
     }
-    LaunchedEffect(camera) {
+    LaunchedEffect(camera, owner) {
         // A camera that binds but never (or no longer) delivers frames must not leave a black preview (R-205).
-        val watchdog = CameraWatchdog(System.currentTimeMillis())
-        while (!done) {
-            delay(CameraWatchdog.CHECK_INTERVAL_MS)
-            if (watchdog.check(System.currentTimeMillis(), camera.lastFrameAt) == CameraWatchdog.Status.STALLED) {
-                LocalLog.w("COLOR_HUNT", "camera stalled")
-                onUnavailable("camera stalled")
-                break
+        // Only while started: with the screen off CameraX delivers nothing, and that is not a broken camera.
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val watchdog = CameraWatchdog(System.currentTimeMillis())
+            while (!done) {
+                delay(CameraWatchdog.CHECK_INTERVAL_MS)
+                if (watchdog.check(System.currentTimeMillis(), camera.lastFrameAt) == CameraWatchdog.Status.STALLED) {
+                    LocalLog.w("COLOR_HUNT", "camera stalled")
+                    onUnavailable("camera stalled")
+                    break
+                }
             }
         }
     }
@@ -270,7 +276,7 @@ private fun ColorHuntContent(
                 )
             }
         }
-        val best = engine.session.best
+        val best = synchronized(engine) { engine.session.best }
         Text("Best so far: ${best?.percent?.toInt() ?: 0} % · need $passPercent %", style = MaterialTheme.typography.bodyMedium)
         LinearProgressIndicator(progress = {
             ((best?.percent ?: 0.0) / passPercent).toFloat().coerceIn(0f, 1f)
@@ -281,7 +287,7 @@ private fun ColorHuntContent(
         message?.let {
             ResultCard(
                 target,
-                engine.session.history
+                synchronized(engine) { engine.session.history }
                     .lastOrNull()
                     ?.sample,
                 it,

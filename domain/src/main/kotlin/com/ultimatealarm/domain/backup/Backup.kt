@@ -14,10 +14,9 @@ import com.ultimatealarm.domain.schedule.WakeUpCheckPolicy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -126,12 +125,14 @@ object BackupCodec {
                     )
                 }.getOrNull()
             }
+        // Entry by entry: a hand-edited number is read as text; a nested value is skipped without losing the rest.
         val settings =
-            runCatching { root?.get("settings")?.let { json.decodeFromJsonElement(SETTINGS, it) } }.getOrNull().orEmpty()
+            (root?.get("settings") as? JsonObject)
+                .orEmpty()
+                .mapNotNull { (k, v) -> (v as? JsonPrimitive)?.takeIf { it !is JsonNull }?.let { k to it.content } }
+                .toMap()
         return RestoreResult(restored, settings, alarms.size - restored.size)
     }
-
-    private val SETTINGS = MapSerializer(String.serializer(), String.serializer())
 
     /** Alarms already present (same schedule, label and challenges) are not imported twice. */
     fun newOnly(
