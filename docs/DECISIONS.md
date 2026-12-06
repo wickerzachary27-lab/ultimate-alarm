@@ -453,3 +453,19 @@ or kept as a known limitation with the reason written here.
   camera". It now uses `PermissionAction.labelFor` ("Allow camera" / "Open settings"),
   and the action is kept in state, recomputed after each permission result and on
   resume, so the label changes as soon as a denial becomes permanent.
+- **R-307 no-repeat window: SPEC amended to best effort.** No finite palette avoids
+  every repeat within 7 days at any hunt rate (the Easy tier has 14 colours, enough for
+  two hunts a day). A wider Easy palette only moves the limit and adds colours that are
+  harder to find at home, which Easy exists to avoid. `PaletteSelector` already falls
+  back to the least recently used target. A property test now pins the guarantee: at
+  any rate, a target comes back only after 7 days, or after every other colour of its
+  tier has come up.
+- **R-309 anti-cheat configuration: SPEC amended to "configured through difficulty".**
+  Anti-cheat is on for Hard and off for Easy, Normal and the accessible preset, as
+  `DifficultyPresets.color` defines. Difficulty is already the alarm's strictness
+  setting: Hard also raises the pass threshold and uses the subtle-tint tier, and
+  anti-cheat is what makes that threshold meaningful against a screen. A separate
+  per-alarm switch would need a Room schema version and backup format change just
+  before release, for a combination (anti-cheat with an easier pass) that SPEC does not
+  ask for. It can be added later as a nullable override, the way `activitySteps`
+  overrides the step preset.

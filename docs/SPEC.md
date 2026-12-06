@@ -113,9 +113,9 @@ roadmap (`docs/ROADMAP.md`) refer to.
 | R-304 | Verified against the 34 Sharma, Wu & Dalal (2005) CIEDE2000 reference pairs to 4 decimal places. |
 | R-305 | Capture by tapping **Lock in** or holding the reticle steady (ΔE between successive samples < 2 for 1.5 s). |
 | R-306 | Result card: both swatches, %, ΔE. Pass thresholds: Easy 70 %, Normal 85 %, Hard 93 %. Unlimited retries; best-so-far meter. |
-| R-307 | Targets come from a curated palette of realistically findable colors, each tagged with a difficulty tier; no target repeats within 7 days (history-based). |
+| R-307 | Targets come from a curated palette of realistically findable colors, each tagged with a difficulty tier; no target repeats within 7 days (history-based) while the tier has an unused color (always at up to two Easy hunts a day); beyond that, the least recently used target is chosen, so a target repeats only after every other color of its tier (ADR-028). |
 | R-308 | Camera: after an initial ~1 s metering pass lock AE and AWB (Camera2 interop `CONTROL_AE_LOCK`, `CONTROL_AWB_LOCK`); flashlight toggle; "too dark to grade" warning when sampled luminance Y < threshold, which blocks lock-in. |
-| R-309 | Anti-cheat (configurable; default on for Hard): reject samples that look emissive (very high luminance with saturated chroma), show temporal flicker (frame-to-frame luminance oscillation) or moiré (high-frequency periodic energy in the patch); require a scene change between ring and capture (mean-patch difference vs. the first frame above threshold). |
+| R-309 | Anti-cheat (configured through the alarm's difficulty: on for Hard, off for Easy, Normal and the accessible preset; ADR-028): reject samples that look emissive (very high luminance with saturated chroma), show temporal flicker (frame-to-frame luminance oscillation) or moiré (high-frequency periodic energy in the patch); require a scene change between ring and capture (mean-patch difference vs. the first frame above threshold). |
 | R-310 | History of matched colors (target, sampled, %, time) and a daily streak counter. |
 
 ### 5.2 OCR challenge (ML Kit Text Recognition v2, bundled Latin model)
