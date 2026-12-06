@@ -92,7 +92,7 @@ class DirectBootStore(
 
     /** Each alarm's wake-up check delay in minutes ([wakeCheckMinutes]), readable before first unlock (R-403). */
     var wakeCheckMinutes: Map<Long, Int>
-        get() = prefs.getString(KEY_WAKE_CHECKS, null)?.let { decodeWakeChecks(it) } ?: emptyMap()
+        get() = prefs.getString(KEY_WAKE_CHECKS, null)?.let { decodeWakeChecks(it) }.orEmpty()
         set(value) {
             prefs.edit().putString(KEY_WAKE_CHECKS, json.encodeToString(wakeChecksSerializer, value)).commit()
         }
