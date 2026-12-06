@@ -55,18 +55,15 @@ class RingFallbackTest {
      * granting that right, and hold it (the shell's START_ACTIVITIES_FROM_BACKGROUND), as SystemUI does.
      */
     private fun sendAsSystemUi(intent: PendingIntent) {
+        if (Build.VERSION.SDK_INT < 34) return intent.send()
         val ui = instrumentation.uiAutomation
         ui.adoptShellPermissionIdentity("android.permission.START_ACTIVITIES_FROM_BACKGROUND")
         try {
             val options =
-                if (Build.VERSION.SDK_INT >= 34) {
-                    ActivityOptions
-                        .makeBasic()
-                        .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-                        .toBundle()
-                } else {
-                    null
-                }
+                ActivityOptions
+                    .makeBasic()
+                    .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                    .toBundle()
             intent.send(context, 0, null, null, null, null, options)
         } finally {
             ui.dropShellPermissionIdentity()
