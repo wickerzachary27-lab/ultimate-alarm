@@ -134,3 +134,9 @@ Design choices the traces enforce:
   The classifier also vetoes hardware step-detector events.
 - One shake is a back-and-forth (peak, then an opposing peak), so the count does
   not depend on shaking speed.
+
+## ADR-022 — CI runs once per change
+Every check used to run twice: on push to `claude/**` and on the pull request.
+Push now triggers CI and emulator tests only for `main` and `v*` tags; branches
+are tested through their pull request. A concurrency group per ref cancels a
+superseded run, so a new push to a pull request replaces its running checks.

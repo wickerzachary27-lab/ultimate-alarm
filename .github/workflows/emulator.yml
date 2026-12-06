@@ -1,8 +1,10 @@
 name: Emulator tests
 
 on:
+  # Branches run once, through their pull request; push runs only for main and release tags.
   push:
-    branches: [main, "claude/**", "feature/**"]
+    branches: [main]
+    tags: ["v*"]
   pull_request:
   workflow_dispatch:
 
