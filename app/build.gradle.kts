@@ -30,7 +30,7 @@ android {
     // Release signing comes only from CI secrets (env vars); nothing secret is committed.
     val releaseStoreFile = System.getenv("RELEASE_STORE_FILE")
 
-    // Dry run of the release workflow without the keystore secrets (workflow_dispatch only, never a tag):
+    // Dry run of the release workflow without the keystore secrets (a pull request or a manual run, never a tag):
     // the same R8 release bundle, signed with the debug key so the pipeline can be proven end to end.
     val debugSignedDryRun = releaseStoreFile == null && System.getenv("RELEASE_DEBUG_SIGNED_DRY_RUN") == "true"
     signingConfigs {
