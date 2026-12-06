@@ -56,6 +56,11 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [ ] Add real recorded traces from devices (needs a human: same CSV format)
 - [ ] Real-device demo + screenshots (needs a human)
 ## Phase 5 — Wake-up system + Type-a-phrase + Memory (R-400…R-404, R-361, R-364)
+- [x] Snooze limits / shrinking lengths / no-snooze / challenge-to-snooze, pre-alarm, sunrise, wake-up check, ramp + vibration (landed with the Phase 1 core)
+- [x] Type-a-phrase: length scales with difficulty, case-sensitive on Hard, whitespace-tolerant, paste rejected, live prefix progress (R-361)
+- [x] Memory: 3×3 grid, length 4/6/8, mistake restarts with a new sequence, free "Show again", tiles announced for TalkBack (R-364)
+- [x] Phrase and Memory are offered as backups alongside Math (no hardware needed)
+- [ ] Real-device demo + screenshots (needs a human)
 ## Phase 6 — Extras (R-500…R-504)
 ## Phase 7 — Release hardening
 ## Phase 8 — (Optional) iOS via AlarmKit

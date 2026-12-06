@@ -10,6 +10,8 @@ import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.Difficulty
 import com.ultimatealarm.domain.challenge.DifficultyPresets
 import com.ultimatealarm.domain.challenge.MathChallenge
+import com.ultimatealarm.domain.challenge.MemoryChallenge
+import com.ultimatealarm.domain.challenge.PhraseChallenge
 import com.ultimatealarm.domain.challenge.ResolvedChallenge
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.model.OcrMode
@@ -55,6 +57,14 @@ fun ChallengeHost(
                 LocalLog.i("CHALLENGE_FALLBACK", "QR_BARCODE -> backup ($reason)")
                 fallback = true
             }
+        ChallengeType.PHRASE -> {
+            val c = remember(stepIndex) { PhraseChallenge(DifficultyPresets.phrase(difficulty)) }
+            PhraseUi(c, onInteract, onSuccess)
+        }
+        ChallengeType.MEMORY -> {
+            val c = remember(stepIndex) { MemoryChallenge(DifficultyPresets.memory(difficulty)) }
+            MemoryUi(c, onInteract, onSuccess)
+        }
         else -> {
             // MATH, and any type the resolver could not have produced (it substitutes unsupported types).
             val c = remember(stepIndex, fallback) { MathChallenge(DifficultyPresets.math(difficulty)) }
@@ -64,4 +74,4 @@ fun ChallengeHost(
 }
 
 /** Backups that need no camera or sensor, so switching to them cannot fail the same way. */
-private val BACKUP_SAFE = setOf(ChallengeType.MATH)
+private val BACKUP_SAFE = setOf(ChallengeType.MATH, ChallengeType.PHRASE, ChallengeType.MEMORY)
