@@ -384,3 +384,9 @@ small PR each, each with a regression test.
   apart from one that already rang. A ring missed more than 6 h ago is dropped. A
   force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
   come days later, when the user opens it, and must not start a days-old alarm then.
+- **Color Hunt's relaxed mode follows any assistive tech (R-200, R-207).** Color Hunt
+  checked only touch exploration, so switch-access users got the full preset even though
+  `assistiveTechOn` counts them. It now receives ChallengeHost's `assistive` flag and asks
+  `AccessibleAlternatives.colorParams`. Spoken feedback stays screen-reader-only. The
+  preset's `tier` was never read, so the accessible preset (tier 1) still drew Normal or
+  Hard targets. `ColorParams.paletteDifficulty` now chooses the palette.

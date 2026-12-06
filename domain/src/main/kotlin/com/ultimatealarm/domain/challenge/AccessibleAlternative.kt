@@ -41,6 +41,15 @@ object AccessibleAlternatives {
         return if (assistive && alt is AccessibleAlternative.Substitute) alt.type else type
     }
 
+    /** Color Hunt's parameters: the relaxed alternative whenever assistive tech is on, else the alarm's preset. */
+    fun colorParams(
+        difficulty: Difficulty,
+        assistive: Boolean,
+    ): ColorParams {
+        val alt = ChallengeType.COLOR_HUNT.accessibleAlternative()
+        return if (assistive && alt is AccessibleAlternative.Relaxed) alt.color else DifficultyPresets.color(difficulty)
+    }
+
     /**
      * Whether assistive tech that changes how a challenge can be done is on: touch exploration (TalkBack and other
      * screen readers) or a switch-access service. Other accessibility services (password managers, automation
