@@ -5,13 +5,15 @@ set -uo pipefail
 
 status=0
 
-# Backstop for one end-to-end run (a run takes a few minutes). A hang anywhere in it (an adb call that never
-# returns) fails this script with a message, inside the job's 60-minute limit, instead of cancelling the job.
+# Backstop for one end-to-end run. A run usually takes a few minutes, but emulator-e2e.sh's own bounded waits
+# add up to about 26 minutes, so the cap sits above that: only a real hang (an adb call that never returns)
+# reaches it. It then fails this script with a message inside the job's 60-minute limit, instead of the job
+# being cancelled without saying where.
 e2e() {
-  timeout --kill-after=30s "${E2E_TIMEOUT:-12m}" ./scripts/emulator-e2e.sh
+  timeout --kill-after=30s "${E2E_TIMEOUT:-28m}" ./scripts/emulator-e2e.sh
   local rc=$?
   if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
-    echo "::error::end-to-end run hung: stopped after ${E2E_TIMEOUT:-12m}"
+    echo "::error::end-to-end run hung: stopped after ${E2E_TIMEOUT:-28m}"
     adb devices -l || true
   fi
   return "$rc"
