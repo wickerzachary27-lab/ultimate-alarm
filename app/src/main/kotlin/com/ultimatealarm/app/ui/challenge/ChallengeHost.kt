@@ -2,6 +2,7 @@ package com.ultimatealarm.app.ui.challenge
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,7 +28,8 @@ fun ChallengeHost(
     alarm: Alarm?,
     onInteract: () -> Unit,
     onSuccess: (failures: Int) -> Unit,
-) {
+) = key(stepIndex) {
+    // Each step gets fresh composable state, even when two steps in a chain share a type.
     val difficulty = alarm?.difficulty ?: Difficulty.NORMAL
     var fallback by remember(stepIndex) { mutableStateOf(false) }
     val type = if (fallback) (alarm?.backup ?: ChallengeType.MATH).takeIf { it in BACKUP_SAFE } ?: ChallengeType.MATH else step.type

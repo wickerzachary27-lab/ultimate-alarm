@@ -25,26 +25,58 @@ class DirectBootStore(
     private val serializer = ListSerializer(MirroredEvent.serializer())
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun write(events: List<MirroredEvent>) {
-        prefs.edit().putString(KEY, json.encodeToString(serializer, events)).apply()
-    }
+    fun write(events: List<MirroredEvent>) = mutate { events }
+
+    /**
+     * Atomic read-modify-write. Several components keep their own instance (service, receivers, coordinator),
+     * so the lock is process-wide; without it a concurrent upsert and reschedule could drop each other's events.
+     */
+    fun mutate(transform: (List<MirroredEvent>) -> List<MirroredEvent>) =
+        synchronized(LOCK) {
+            prefs.edit().putString(KEY, json.encodeToString(serializer, transform(read()))).commit()
+        }
 
     fun read(): List<MirroredEvent> =
         prefs.getString(KEY, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() } ?: emptyList()
 
     fun upsert(event: MirroredEvent) {
-        write(read().filterNot { it.alarmId == event.alarmId && it.kind == event.kind } + event)
+        mutate { events -> events.filterNot { it.alarmId == event.alarmId && it.kind == event.kind } + event }
     }
 
     fun remove(
         alarmId: Long,
         kind: AlarmEventKind,
     ) {
-        write(read().filterNot { it.alarmId == alarmId && it.kind == kind })
+        mutate { events -> events.filterNot { it.alarmId == alarmId && it.kind == kind } }
     }
+
+    /**
+     * The event that is ringing right now, if any. A sticky restart of the ringing service gets a null intent;
+     * this record lets it ring the right alarm (and later disable a one-shot) instead of an anonymous one.
+     */
+    var ringing: MirroredEvent?
+        get() =
+            prefs
+                .getString(
+                    KEY_RINGING,
+                    null,
+                )?.let { runCatching { json.decodeFromString(MirroredEvent.serializer(), it) }.getOrNull() }
+        set(value) {
+            val edit = prefs.edit()
+            if (value ==
+                null
+            ) {
+                edit.remove(KEY_RINGING)
+            } else {
+                edit.putString(KEY_RINGING, json.encodeToString(MirroredEvent.serializer(), value))
+            }
+            edit.commit()
+        }
 
     private companion object {
         const val PREFS = "direct_boot_mirror"
         const val KEY = "events"
+        const val KEY_RINGING = "ringing"
+        val LOCK = Any()
     }
 }

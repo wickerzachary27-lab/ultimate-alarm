@@ -61,14 +61,14 @@ object AppModule {
         scheduler: AlarmScheduler,
         mirror: DirectBootStore,
         clock: javax.inject.Provider<Clock>,
-        settings: SettingsStore,
+        settings: javax.inject.Provider<SettingsStore>,
     ): AlarmCoordinator =
         AlarmCoordinator(
             repo,
             scheduler,
             mirror,
             clockProvider = { clock.get() },
-            bedtimeSleepMinutes = { settings.sleepMinutes.takeIf { settings.bedtimeEnabled } },
+            bedtimeSleepMinutes = { settings.get().bedtimeSleepMinutesOrNull() },
             onChanged = { NextAlarmSurfaces.refresh(context) },
         )
 
