@@ -113,6 +113,16 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Easy Color Hunt palette 14 colors: no repeat within 7 days at two hunts a day (R-307)
 - [x] Color Hunt result card shows ΔE (R-306)
 
+## Final review on main (ADR-027)
+Independent multi-angle review of `main` after every phase merge: reliability and never silent, challenges
+vs SPEC, lifecycle and permissions on API 26–37, privacy, backup/restore, accessibility. Each finding was
+checked by a verifier that tried to refute it. Two findings were refuted: R-308's whole-frame darkness check
+showed no failing case, and the PreAlarmService stop/start ordering cannot happen with serial manifest
+broadcasts. The confirmed ones:
+- [x] Snoozing a wake-up-check re-ring of a dismissed one-shot arms the snooze (#22)
+- [x] Alarms missed at boot ring when the user is already unlocked; an unlock within the grace no longer replaces them (#23)
+- [x] Color Hunt relaxed preset for switch access; the palette follows the preset tier (#24)
+
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist
 - [x] `scripts/screenshot.sh`: captures into `docs/screenshots/` with the checklist's names; `--check` keeps both in sync

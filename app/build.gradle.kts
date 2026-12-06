@@ -21,13 +21,18 @@ android {
         applicationId = "com.ultimatealarm.app"
         minSdk = 26
         targetSdk = 37
+        // CI sets both from the tag (docs/RELEASING.md); a local or dry-run build is 1.0.0 with code 1.
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "0.1.0-dev"
+        versionName = System.getenv("VERSION_NAME") ?: "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     // Release signing comes only from CI secrets (env vars); nothing secret is committed.
     val releaseStoreFile = System.getenv("RELEASE_STORE_FILE")
+
+    // Dry run of the release workflow without the keystore secrets (workflow_dispatch only, never a tag):
+    // the same R8 release bundle, signed with the debug key so the pipeline can be proven end to end.
+    val debugSignedDryRun = releaseStoreFile == null && System.getenv("RELEASE_DEBUG_SIGNED_DRY_RUN") == "true"
     signingConfigs {
         if (releaseStoreFile != null) {
             create("release") {
@@ -42,6 +47,7 @@ android {
     buildTypes {
         release {
             if (releaseStoreFile != null) signingConfig = signingConfigs.getByName("release")
+            if (debugSignedDryRun) signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
