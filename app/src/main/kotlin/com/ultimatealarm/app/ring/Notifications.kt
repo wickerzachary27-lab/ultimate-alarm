@@ -231,7 +231,8 @@ object Notifications {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setSilent(true)
+            // Not setSilent(true): it groups the notification with GROUP_ALERT_SUMMARY, which also suppresses the
+            // full-screen intent (API 33+). The sunrise channel itself has no sound and no vibration.
             .setAutoCancel(true)
             .setFullScreenIntent(open, true)
             .setContentIntent(open)

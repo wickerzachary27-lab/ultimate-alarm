@@ -89,5 +89,12 @@ class RingFallbackTest {
         val n = Notifications.sunrise(context, minutes = 10)
         assertThat(n.fullScreenIntent).isNotNull()
         assertThat(nm.getNotificationChannel(n.channelId).importance).isEqualTo(NotificationManager.IMPORTANCE_HIGH)
+        // Regression: NotificationCompat.setSilent(true) put it in a "silent" group with GROUP_ALERT_SUMMARY,
+        // and SystemUI suppresses the full-screen intent of a group-alert-suppressed child (API 33+).
+        assertThat(n.group).isNull()
+        assertThat(n.groupAlertBehavior).isNotEqualTo(Notification.GROUP_ALERT_SUMMARY)
+        // Silence comes from the channel instead.
+        assertThat(nm.getNotificationChannel(n.channelId).sound).isNull()
+        assertThat(nm.getNotificationChannel(n.channelId).shouldVibrate()).isFalse()
     }
 }

@@ -240,7 +240,9 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 - **Sunrise.** A service may not start an activity from the background (API 29+), so
   the sunrise screen is opened through a full-screen intent on a silent,
   high-importance `sunrise` channel; the direct start remains for the foreground case
-  and its failure is logged.
+  and its failure is logged. The notification is silent through its channel only:
+  `NotificationCompat.setSilent(true)` groups it with `GROUP_ALERT_SUMMARY`, and
+  SystemUI (API 33+) suppresses the full-screen intent of such a child.
 - **Re-created ringing screen.** The resolved challenges, chain index, failures and
   challenge-to-snooze mode live in `RingingSession` (`ChallengeRun`), resolved once per
   ring. Rotation no longer restarts a chain or re-rolls a RandomOf. We did not add
