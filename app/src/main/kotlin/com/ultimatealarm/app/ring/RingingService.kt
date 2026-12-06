@@ -1,0 +1,248 @@
+package com.ultimatealarm.app.ring
+
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import android.os.UserManager
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import com.ultimatealarm.app.R
+import com.ultimatealarm.app.core.LocalLog
+import com.ultimatealarm.app.data.AlarmRepository
+import com.ultimatealarm.app.data.StatsRecorder
+import com.ultimatealarm.app.scheduling.AlarmCoordinator
+import com.ultimatealarm.app.scheduling.AlarmEventKind
+import com.ultimatealarm.domain.audio.VolumePolicy
+import com.ultimatealarm.domain.challenge.DismissReason
+import com.ultimatealarm.domain.model.Alarm
+import com.ultimatealarm.domain.model.RingTransitions
+import com.ultimatealarm.domain.model.VibrationPattern
+import com.ultimatealarm.domain.schedule.WakeUpCheckMachine
+import com.ultimatealarm.domain.schedule.WakeUpCheckState
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.time.Duration
+import java.time.Instant
+import javax.inject.Inject
+
+/**
+ * Foreground service that keeps the alarm sounding until a challenge (or the escape) ends it (R-140…R-144).
+ * Every step is wrapped: a failure falls back to a more basic mechanism, never to silence.
+ */
+@AndroidEntryPoint
+class RingingService : Service() {
+    @Inject lateinit var repository: AlarmRepository
+
+    @Inject lateinit var coordinator: AlarmCoordinator
+
+    @Inject lateinit var stats: StatsRecorder
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var player: AlarmPlayer? = null
+    private var volumePolicy = VolumePolicy()
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        val action = intent?.action
+        // Always enter the foreground first: required within seconds of startForegroundService().
+        goForeground(titleFor(RingingSession.state.value?.alarm))
+        when (action) {
+            ACTION_DISMISS -> finish(DismissReason.valueOf(intent.getStringExtra(EXTRA_REASON) ?: DismissReason.CHALLENGE.name))
+            ACTION_SNOOZE -> snooze()
+            else -> startRinging(intent)
+        }
+        return START_STICKY
+    }
+
+    private fun goForeground(title: String) {
+        try {
+            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+            ServiceCompat.startForeground(this, Notifications.ID_RINGING, Notifications.ringing(this, title), type)
+        } catch (e: Exception) {
+            LocalLog.e("FGS_START_FAIL", t = e)
+            Notifications.postFallbackFullScreen(this, title)
+        }
+    }
+
+    private fun startRinging(intent: Intent?) {
+        val alarmId = intent?.getLongExtra(EXTRA_ALARM_ID, NO_ID) ?: NO_ID
+        val kind = intent?.getStringExtra(EXTRA_KIND)?.let { runCatching { AlarmEventKind.valueOf(it) }.getOrNull() } ?: AlarmEventKind.MAIN
+        if (RingingSession.isRinging) {
+            LocalLog.i("RING_MERGED", "id=$alarmId kind=$kind while ringing")
+            return
+        }
+        val now = Instant.now()
+        val locked = !isUnlocked()
+        // Start sound immediately with defaults; never wait on storage before making noise.
+        val p = AlarmPlayer(this).also { player = it }
+        try {
+            p.start(null, VibrationPattern.STANDARD)
+        } catch (e: Exception) {
+            LocalLog.e("PLAYER_START_FAIL", t = e)
+        }
+        RingingSession.begin(RingState(alarmId, kind, now, alarm = null, locked = locked))
+        LocalLog.i("RING_START", "id=$alarmId kind=$kind locked=$locked")
+        scope.launch {
+            val alarm = if (locked || alarmId < 0) null else loadAlarm(alarmId)
+            if (alarm != null) {
+                volumePolicy = VolumePolicy(rampUp = Duration.ofSeconds(alarm.rampSeconds.toLong()))
+                if (alarm.soundUri != null || alarm.vibration != VibrationPattern.STANDARD) {
+                    p.stop()
+                    p.start(alarm.soundUri, alarm.vibration)
+                }
+                goForeground(titleFor(alarm))
+            }
+            val eventId = if (locked || alarmId < 0) null else runCatching { stats.ringStarted(alarmId, now) }.getOrNull()
+            RingingSession.update { it.copy(alarm = alarm, eventId = eventId) }
+            if (!locked) runCatching { coordinator.rescheduleAll("fired") }
+            volumeLoop()
+        }
+        tryLaunchActivity()
+    }
+
+    private suspend fun loadAlarm(id: Long): Alarm? =
+        withTimeoutOrNull(LOAD_TIMEOUT_MS) {
+            withContext(Dispatchers.IO) { runCatching { repository.get(id) }.getOrNull() }
+        }
+
+    private suspend fun volumeLoop() {
+        while (scope.isActive) {
+            val s = RingingSession.state.value ?: return
+            val policy = if (s.activityIdleWindow) VolumePolicy.forActivity(volumePolicy) else volumePolicy
+            player?.setVolume(policy.volume(s.startedAt, Instant.now(), s.lastInteraction))
+            delay(VOLUME_TICK_MS)
+        }
+    }
+
+    private fun tryLaunchActivity() {
+        try {
+            startActivity(
+                Intent(this, RingingActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION),
+            )
+        } catch (e: Exception) {
+            // Background activity starts may be blocked; the full-screen intent covers that case.
+            LocalLog.w("ACTIVITY_LAUNCH_BLOCKED", t = e)
+        }
+    }
+
+    private fun snooze() {
+        val s = RingingSession.state.value ?: return stopEverything()
+        val alarm = s.alarm
+        if (alarm == null) {
+            LocalLog.w("SNOOZE_IGNORED", "no alarm loaded")
+            return
+        }
+        scope.launch {
+            val now = Instant.now()
+            val snoozed = RingTransitions.onSnoozed(alarm, now)
+            if (snoozed == null) {
+                LocalLog.w("SNOOZE_REFUSED", "id=${alarm.id}")
+                return@launch
+            }
+            withContext(Dispatchers.IO) {
+                runCatching { repository.save(snoozed) }
+                runCatching { s.eventId?.let { stats.snoozed(it) } }
+                runCatching { coordinator.rescheduleAll("snooze") }
+            }
+            LocalLog.i("SNOOZED", "id=${alarm.id} until=${snoozed.schedule.snoozedUntil}")
+            stopEverything()
+        }
+    }
+
+    private fun finish(reason: DismissReason) {
+        val s = RingingSession.state.value ?: return stopEverything()
+        scope.launch {
+            val now = Instant.now()
+            withContext(Dispatchers.IO) {
+                val alarm = s.alarm
+                if (alarm != null) {
+                    runCatching { repository.save(RingTransitions.onDismissed(alarm, now)) }
+                    val check = WakeUpCheckMachine.onDismissed(alarm.wakeUpCheck, now)
+                    if (check is WakeUpCheckState.Scheduled && reason != DismissReason.TEST) {
+                        coordinator.scheduleOneOff(alarm.id, AlarmEventKind.WAKE_CHECK, check.at, alarm.label)
+                    }
+                }
+                runCatching { s.eventId?.let { stats.ringEnded(it, now, reason, s.startedAt) } }
+                if (!s.locked) runCatching { coordinator.rescheduleAll("dismissed") }
+            }
+            LocalLog.i("RING_STOP", "id=${s.alarmId} reason=$reason")
+            stopEverything()
+        }
+    }
+
+    private fun stopEverything() {
+        player?.stop()
+        player = null
+        RingingSession.end()
+        getSystemService(NotificationManager::class.java).cancel(Notifications.ID_FALLBACK)
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        WakeLocks.release()
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        // If the system kills us while ringing, START_STICKY restarts us; make sure nothing leaks.
+        player?.stop()
+        scope.cancel()
+        if (RingingSession.isRinging) LocalLog.w("SERVICE_DESTROYED_WHILE_RINGING")
+        super.onDestroy()
+    }
+
+    private fun isUnlocked(): Boolean = getSystemService(UserManager::class.java).isUserUnlocked
+
+    private fun titleFor(alarm: Alarm?): String = alarm?.label?.takeIf { it.isNotBlank() } ?: getString(R.string.ringing_title)
+
+    companion object {
+        const val ACTION_RING = "com.ultimatealarm.app.action.RING"
+        const val ACTION_DISMISS = "com.ultimatealarm.app.action.DISMISS"
+        const val ACTION_SNOOZE = "com.ultimatealarm.app.action.SNOOZE"
+        const val EXTRA_ALARM_ID = "alarm_id"
+        const val EXTRA_KIND = "kind"
+        const val EXTRA_REASON = "reason"
+        const val NO_ID = -1L
+        private const val LOAD_TIMEOUT_MS = 2_000L
+        private const val VOLUME_TICK_MS = 500L
+
+        fun ring(
+            context: Context,
+            alarmId: Long,
+            kind: AlarmEventKind,
+        ) {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, RingingService::class.java)
+                    .setAction(ACTION_RING)
+                    .putExtra(EXTRA_ALARM_ID, alarmId)
+                    .putExtra(EXTRA_KIND, kind.name),
+            )
+        }
+
+        fun dismiss(
+            context: Context,
+            reason: DismissReason,
+        ) {
+            context.startService(Intent(context, RingingService::class.java).setAction(ACTION_DISMISS).putExtra(EXTRA_REASON, reason.name))
+        }
+
+        fun snooze(context: Context) {
+            context.startService(Intent(context, RingingService::class.java).setAction(ACTION_SNOOZE))
+        }
+    }
+}

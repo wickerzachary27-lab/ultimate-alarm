@@ -12,15 +12,16 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] README, CLAUDE.md, DECISIONS, ROADMAP, LICENSE, PRIVACY, PLAY_POLICY
 
 ## Phase 1 — Reliable alarm core + Math + challenge framework
-- [ ] Next-fire computation incl. DST/timezone/leap day, property tests (R-100…R-109)
-- [ ] Room storage, repository, scheduler (`setAlarmClock`) (R-120)
-- [ ] Reschedule receivers incl. locked boot + direct-boot mirror (R-121, R-122)
-- [ ] Permissions + exact-alarm/full-screen guidance, OEM battery guidance (R-123, R-130…R-132)
-- [ ] Ringing: receiver → FGS → full-screen activity, USAGE_ALARM, wake lock, fallback sound, crash-safe (R-140…R-145)
-- [ ] Challenge framework: single/chain/random, difficulty presets, volume policy, backup fallback (R-200…R-205)
-- [ ] Math challenge (R-360)
-- [ ] Emergency escape + logging (R-206)
-- [ ] Emulator tests: fires, reboot, Doze, timezone on API 26/31/34/latest (R-601)
+- [x] Next-fire computation incl. DST/timezone/leap day, property tests (R-100…R-109)
+- [x] Room storage, repository, scheduler (`setAlarmClock`) (R-120)
+- [x] Reschedule receivers incl. locked boot + direct-boot mirror (R-121, R-122)
+- [x] Permissions + exact-alarm/full-screen guidance, OEM battery guidance (R-123, R-130…R-132)
+- [x] Ringing: receiver → FGS → full-screen activity, USAGE_ALARM, wake lock, fallback sound, crash-safe (R-140…R-145)
+- [x] Challenge framework: single/chain/random, difficulty presets, volume policy, backup fallback (R-200…R-205)
+- [x] Math challenge with large keypad (R-360)
+- [x] Emergency escape (time limit or long-press + sum), logged (R-206)
+- [x] Snooze rules, wake-up check, pre-alarm + sunrise plumbing (domain + app; full polish in phase 5)
+- [~] Emulator tests: fires, reboot, Doze, timezone on API 26/31/34/37 (R-601) — workflow added, verifying in CI
 - [ ] Phase 1 review pass
 
 ## Phase 2 — Color Hunt (R-300…R-310)

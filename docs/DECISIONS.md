@@ -63,3 +63,41 @@ The repository is public; MIT is permissive and simple. The owner can change it.
 ## ADR-010 — Main branch bootstrap
 The repository started empty. The spec commit was pushed as the initial `main`
 so pull requests have a base branch; all further work lands via PRs.
+
+## ADR-011 — ktlint_official code style, 140-char lines
+ktlint's Android Studio style disallows trailing commas and fought detekt's
+defaults. We use `ktlint_official` with 140-character lines in both ktlint and
+detekt. `./gradlew ktlintFormat` fixes almost everything automatically.
+
+## ADR-012 — Emulator end-to-end tests via a debug-only control receiver
+Reboot, Doze and time-zone tests need orchestration outside the app process
+(`adb reboot`, `dumpsys deviceidle`, `cmd alarm set-timezone`). A receiver that
+exists only in the debug source set (`app/src/debug`) lets
+`scripts/emulator-e2e.sh` create alarms and dump state over adb; the script
+asserts on the local log in device-protected storage (`run-as`). Release builds
+do not contain the receiver. In-process behaviour (fires, keeps ringing, Doze)
+is also covered by instrumented tests in `app/src/androidTest`.
+
+## ADR-013 — The receiver does no I/O before starting the ringing service
+`AlarmReceiver` is not Hilt-injected and does not touch Room: it acquires the wake
+lock and starts `RingingService`, which starts the default sound *before* loading
+the alarm (with a 2 s timeout). Storage problems can therefore delay the custom
+sound/challenge but never the noise itself (R-143, R-144).
+
+## ADR-014 — Network permissions stripped from the merged manifest
+ML Kit's bundled models still depend on `datatransport`, which merges `INTERNET`
+and `ACCESS_NETWORK_STATE` into the app manifest. The app manifest removes both
+with `tools:node="remove"` (R-004), and `:app:verify<Variant>NoNetworkPermission`
+fails the build if any network permission reappears in a merged manifest. CI runs
+it for debug and release.
+
+## ADR-022 — CI runs once per change
+Every check used to run twice: on push to `claude/**` and on the pull request.
+Push now triggers CI and emulator tests only for `main` and `v*` tags; branches
+are tested through their pull request. A concurrency group per ref cancels a
+superseded run, so a new push to a pull request replaces its running checks.
+The emulator job downloads everything in its build step, including the
+connected-test runtime (`:app:prefetchConnectedTestDependencies`), retrying
+only on a Maven Central HTTP 429. The emulator step then runs Gradle
+`--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
+resolved JUnit Platform from Maven Central mid-run and got 429 three times.

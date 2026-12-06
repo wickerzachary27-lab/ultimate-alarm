@@ -1,3 +1,13 @@
 <resources>
     <string name="app_name">Ultimate Alarm</string>
+    <string name="channel_ringing">Ringing alarm</string>
+    <string name="channel_wake_check">Wake-up check</string>
+    <string name="channel_reminders">Reminders</string>
+    <string name="ringing_title">Alarm</string>
+    <string name="ringing_tap_to_dismiss">Tap to open the challenge</string>
+    <string name="wake_check_title">Are you up?</string>
+    <string name="wake_check_text">Tap within 60 seconds or the alarm rings again.</string>
+    <string name="wake_check_confirm">I\'m up</string>
+    <string name="pre_alarm_title">Gentle wake-up</string>
+    <string name="test_alarm_scheduled">Test alarm rings in 10 seconds</string>
 </resources>
