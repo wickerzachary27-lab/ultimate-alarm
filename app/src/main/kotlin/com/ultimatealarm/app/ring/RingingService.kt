@@ -242,6 +242,7 @@ class RingingService : Service() {
             val snoozed = RingTransitions.onSnoozed(alarm, now)
             if (snoozed == null) {
                 LocalLog.w("SNOOZE_REFUSED", "id=${alarm.id}")
+                RingingSession.restartChallenges()
                 return@launch
             }
             val until = snoozed.schedule.snoozedUntil ?: return@launch
@@ -262,6 +263,7 @@ class RingingService : Service() {
             if (!armed) {
                 // Never fall back to silence (R-144): without a snooze armed, the alarm keeps ringing.
                 LocalLog.w("SNOOZE_NOT_ARMED", "id=${alarm.id} keeps ringing")
+                RingingSession.restartChallenges()
                 return@launch
             }
             withContext(Dispatchers.IO) { runCatching { s.eventId?.let { stats.snoozed(it) } } }
@@ -356,8 +358,9 @@ class RingingService : Service() {
         runCatching { mirror.ringing = null }
         player?.stop()
         player = null
-        RingingSession.end()
+        // Before the session ends: a fallback posted after this ring is over (another alarm's) must not be cancelled.
         getSystemService(NotificationManager::class.java).cancel(Notifications.ID_FALLBACK)
+        RingingSession.end()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         WakeLocks.release()
         stopSelf()

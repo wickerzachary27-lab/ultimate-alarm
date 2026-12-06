@@ -249,3 +249,46 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
   alarm cannot be saved, the snooze is refused and the alarm keeps ringing. If it was
   saved but the reschedule failed, the SNOOZE event is armed directly; if that also
   fails, it keeps ringing.
+
+## ADR-024 — Never silent when the ringing path breaks
+- **Service start fails** (e.g. `ForegroundServiceStartNotAllowedException`). The
+  receiver now posts the fallback on its own channel (`ringing_fallback`), which has
+  the bundled alarm tone (never the system default, which the user may have set to
+  "None") on the alarm stream and vibration, and marks it insistent,
+  so the notification itself keeps sounding until a ring starts or ends. The receiver
+  also arms a RESCUE event 30 s ahead (`RingRecovery.retryAfterServiceStartFailure`),
+  so the alarm rings again even if nobody touches the phone, and queues the alarm
+  as the kind that fired (ADR-023's ring queue). So the rescue rings as that kind (a
+  locked dismiss consumes the right mirror event), and if another alarm's ring is on
+  when the rescue arrives (it merges there), this alarm still rings after it. The service's own
+  fallback (FGS start failed inside the service) stays silent, because the service
+  already plays.
+- **Ringing screen without a session.** Opened from that fallback (intent extra) while
+  the fallback is still posted, and not re-created, it starts the ring itself: the
+  screen is in the foreground, so the service may start. Until a session appears it
+  plays an `AlarmPlayer` of its own. Any other screen without a session still closes
+  (`RingRecovery.withoutSession`). This is what ADR-004's "playing from the activity"
+  promised.
+- **Output chain.** `AlarmOutputChain` (domain) orders the player's work: vibration
+  first, then each sound source. A failing last stage (ToneGenerator) is retried
+  every 5 s instead of throwing, so a total audio failure still vibrates and cannot
+  crash the main thread.
+- **Pre-alarm vs a ringing alarm.** A pre-alarm that fires while another alarm rings
+  does not play (`PreAlarmPolicy`); a pre-alarm that stops while an alarm rings does
+  not cancel the vibrator, which would end the ringing alarm's vibration.
+- **Sunrise.** A service may not start an activity from the background (API 29+), so
+  the sunrise screen is opened through a full-screen intent on a silent,
+  high-importance `sunrise` channel; the direct start remains for the foreground case
+  and its failure is logged. The notification is silent through its channel only:
+  `NotificationCompat.setSilent(true)` groups it with `GROUP_ALERT_SUMMARY`, and
+  SystemUI (API 33+) suppresses the full-screen intent of such a child.
+- **Re-created ringing screen.** The resolved challenges, chain index, failures and
+  challenge-to-snooze mode live in `RingingSession` (`ChallengeRun`), resolved once per
+  ring. Rotation no longer restarts a chain or re-rolls a RandomOf. We did not add
+  `configChanges`: the camera challenges rely on re-creation to update the analysis
+  rotation. If a finished challenge-to-snooze chain does not end the ring (the snooze
+  could not be stored or was refused), `RingingSession.restartChallenges` starts the
+  same challenges over with the Snooze button back, and the screen picks it up.
+- **Tests.** JVM tests cover the decisions (`AlarmOutputChainTest`,
+  `RingRecoveryTest`, `PreAlarmPolicyTest`, `ChallengeRunTest`); the Android side is
+  in the instrumented `RingFallbackTest`.

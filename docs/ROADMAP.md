@@ -97,6 +97,11 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] An alarm that fires during another ring is queued and rings next with its own challenge
 - [x] A snooze that cannot be stored or armed keeps the alarm ringing
 - [x] A locked ring dismissed after a mid-ring unlock is applied at once; a user's save supersedes a pending dismissal
+- [x] Service start failure: audible insistent fallback notification (bundled tone, never the possibly-silent system default) and a RESCUE re-ring 30 s later; the fallback screen starts the ring instead of closing (`RingRecoveryTest`, `RingFallbackTest`)
+- [x] Total audio failure still vibrates and never throws; the tone is retried (`AlarmOutputChainTest`)
+- [x] A pre-alarm never plays over, or cancels the vibration of, a ringing alarm (`PreAlarmPolicyTest`)
+- [x] Sunrise screen opened through a full-screen intent, not a blocked background start (`RingFallbackTest`)
+- [x] Rotating the ringing screen keeps the resolved challenges and chain progress (`ChallengeRunTest`)
 
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist

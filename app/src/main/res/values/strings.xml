@@ -3,6 +3,8 @@
     <string name="channel_ringing">Ringing alarm</string>
     <string name="channel_wake_check">Wake-up check</string>
     <string name="channel_reminders">Reminders</string>
+    <string name="channel_ringing_fallback">Alarm (backup sound)</string>
+    <string name="channel_sunrise">Sunrise wake-up light</string>
     <string name="bedtime_title">Time to wind down</string>
     <string name="bedtime_text">Head to bed now to get your target sleep before the next alarm.</string>
     <string name="tile_label">Next alarm</string>
