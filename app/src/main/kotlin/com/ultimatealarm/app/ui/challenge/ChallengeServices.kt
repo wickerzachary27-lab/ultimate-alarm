@@ -17,6 +17,9 @@ interface ChallengeServices {
         at: Instant,
     )
 
+    /** The Activity challenge uses a 20 s idle window for the volume (R-344). */
+    fun setActivityIdleWindow(on: Boolean) = Unit
+
     object None : ChallengeServices {
         override suspend fun colorHistory(): Map<String, Instant> = emptyMap()
 

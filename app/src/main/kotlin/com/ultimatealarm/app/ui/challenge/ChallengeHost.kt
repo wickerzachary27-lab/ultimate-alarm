@@ -40,6 +40,16 @@ fun ChallengeHost(
                 LocalLog.i("CHALLENGE_FALLBACK", "OCR -> backup ($reason)")
                 fallback = true
             }
+        ChallengeType.ACTIVITY ->
+            ActivityUi(alarm, difficulty, onInteract, onSuccess) { reason ->
+                LocalLog.i("CHALLENGE_FALLBACK", "ACTIVITY -> backup ($reason)")
+                fallback = true
+            }
+        ChallengeType.SHAKE ->
+            ShakeUi(difficulty, onInteract, onSuccess) { reason ->
+                LocalLog.i("CHALLENGE_FALLBACK", "SHAKE -> backup ($reason)")
+                fallback = true
+            }
         ChallengeType.QR_BARCODE ->
             CodeUi(alarm?.registeredCode, onInteract, onSuccess) { reason ->
                 LocalLog.i("CHALLENGE_FALLBACK", "QR_BARCODE -> backup ($reason)")

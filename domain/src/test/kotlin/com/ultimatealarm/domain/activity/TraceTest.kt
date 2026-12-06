@@ -1,0 +1,113 @@
+package com.ultimatealarm.domain.activity
+
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import org.junit.Test
+
+/** Detectors on the accelerometer traces in resources/traces (R-342, R-343, R-362); see scripts/gen_traces.py. */
+class TraceTest {
+    private fun trace(name: String): List<AccelSample> {
+        val stream = requireNotNull(javaClass.getResourceAsStream("/traces/$name")) { "missing trace $name" }
+        return stream.bufferedReader().readLines().drop(1).map { line ->
+            val p = line.split(',')
+            AccelSample(p[0].toLong(), p[1].toFloat(), p[2].toFloat(), p[3].toFloat())
+        }
+    }
+
+    private fun accelSteps(name: String): Int {
+        val c = StepChallenge(500, StepSource.ACCELEROMETER)
+        trace(name).forEach(c::onAccel)
+        return c.steps
+    }
+
+    @Test
+    fun accelerometerCountsWalkingSteps() {
+        assertThat(accelSteps("walk_pocket_60_steps.csv")).isIn(55..62)
+        assertThat(accelSteps("walk_hand_40_steps.csv")).isIn(36..42)
+    }
+
+    @Test
+    fun handShakingAndBouncingDoNotCount() {
+        listOf("hand_shake_20s.csv", "hand_shake_slow_20s.csv", "bounce_fast_20s.csv", "still_30s.csv").forEach {
+            assertWithMessage(it).that(accelSteps(it)).isAtMost(3)
+        }
+    }
+
+    @Test
+    fun hardwareStepEventsAreVetoedWhileShaking() {
+        // A cheating phone's step detector fires at walking pace while the phone is shaken by hand.
+        val c = StepChallenge(60, StepSource.STEP_DETECTOR)
+        trace("hand_shake_20s.csv").forEach { s ->
+            c.onAccel(s)
+            if (s.tMillis % 500 == 0L) c.onStepDetected(s.tMillis)
+        }
+        assertThat(c.steps).isAtMost(3)
+        assertThat(c.lastRejection).isEqualTo(StepRejection.SHAKING)
+    }
+
+    @Test
+    fun hardwareStepEventsCountWhileWalking() {
+        val c = StepChallenge(60, StepSource.STEP_DETECTOR)
+        trace("walk_pocket_60_steps.csv").forEach { s ->
+            c.onAccel(s)
+            if (s.tMillis % 560 == 0L) c.onStepDetected(s.tMillis)
+        }
+        assertThat(c.steps).isAtLeast(50)
+    }
+
+    @Test
+    fun classifierSeparatesWalkingFromShaking() {
+        fun shakingFraction(name: String): Double {
+            val k = HandShakeClassifier()
+            val flags =
+                trace(name)
+                    .map {
+                        k.add(it)
+                        k.isShaking()
+                    }.drop(100)
+            return flags.count { it }.toDouble() / flags.size
+        }
+        assertThat(shakingFraction("walk_pocket_60_steps.csv")).isLessThan(0.05)
+        assertThat(shakingFraction("walk_hand_40_steps.csv")).isLessThan(0.05)
+        assertThat(shakingFraction("hand_shake_20s.csv")).isGreaterThan(0.9)
+        assertThat(shakingFraction("hand_shake_slow_20s.csv")).isGreaterThan(0.9)
+        assertThat(shakingFraction("bounce_fast_20s.csv")).isGreaterThan(0.9)
+        assertThat(shakingFraction("still_30s.csv")).isEqualTo(0.0)
+    }
+
+    @Test
+    fun reps() {
+        fun count(
+            kind: RepKind,
+            name: String,
+        ): Int {
+            val r = RepCounter(kind)
+            trace(name).forEach(r::add)
+            return r.count
+        }
+        assertThat(count(RepKind.SQUAT, "squats_10.csv")).isIn(9..11)
+        assertThat(count(RepKind.JUMPING_JACK, "jumping_jacks_15.csv")).isIn(14..16)
+        assertThat(count(RepKind.SQUAT, "still_30s.csv")).isEqualTo(0)
+        assertThat(count(RepKind.JUMPING_JACK, "still_30s.csv")).isEqualTo(0)
+        assertThat(count(RepKind.JUMPING_JACK, "walk_pocket_60_steps.csv")).isEqualTo(0)
+    }
+
+    @Test
+    fun shakeCounter() {
+        fun count(
+            threshold: Float,
+            name: String,
+        ): Int {
+            val c = ShakeCounter(threshold)
+            trace(name).forEach(c::add)
+            return c.count
+        }
+        // One shake = one back-and-forth.
+        assertThat(count(1.6f, "shake_40_at_4hz.csv")).isIn(38..41)
+        assertThat(count(2.0f, "shake_40_at_4hz.csv")).isIn(38..41)
+        // Hard's threshold is above this trace's amplitude: weak shaking does not count.
+        assertThat(count(2.5f, "shake_40_at_4hz.csv")).isEqualTo(0)
+        assertThat(count(1.6f, "still_30s.csv")).isEqualTo(0)
+        assertThat(count(1.6f, "walk_pocket_60_steps.csv")).isEqualTo(0)
+    }
+}

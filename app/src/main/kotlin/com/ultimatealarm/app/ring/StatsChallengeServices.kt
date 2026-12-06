@@ -11,6 +11,8 @@ import java.time.Instant
 class StatsChallengeServices(
     private val stats: StatsRecorder,
 ) : ChallengeServices {
+    override fun setActivityIdleWindow(on: Boolean) = RingingSession.update { it.copy(activityIdleWindow = on) }
+
     override suspend fun colorHistory(): Map<String, Instant> = runCatching { stats.colorLastUsed() }.getOrDefault(emptyMap())
 
     override suspend fun recordColor(

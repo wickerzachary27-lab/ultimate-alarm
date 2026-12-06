@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.ultimatealarm.domain.challenge.ChallengePlan
 import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.Difficulty
+import com.ultimatealarm.domain.model.ActivityMode
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.model.OcrMode
 import com.ultimatealarm.domain.model.RegisteredCode
@@ -62,6 +63,16 @@ class AlarmMapperTest {
             val alarm = Alarm(schedule = AlarmSchedule(LocalTime.of(6, 30)), plan = plan)
             assertThat(AlarmMapper.toDomain(AlarmMapper.toEntity(alarm)).plan).isEqualTo(plan)
         }
+    }
+
+    @Test
+    fun activitySettingsRoundTripAndDegrade() {
+        val a = Alarm(schedule = AlarmSchedule(LocalTime.NOON), activityMode = ActivityMode.SQUATS, activitySteps = 200)
+        assertThat(AlarmMapper.toDomain(AlarmMapper.toEntity(a))).isEqualTo(a)
+        val bad = AlarmMapper.toEntity(a).copy(activityMode = "CARTWHEELS", activitySteps = 9_999)
+        val d = AlarmMapper.toDomain(bad)
+        assertThat(d.activityMode).isEqualTo(ActivityMode.STEPS)
+        assertThat(d.activitySteps).isNull()
     }
 
     @Test

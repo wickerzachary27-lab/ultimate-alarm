@@ -40,6 +40,8 @@ import com.ultimatealarm.app.core.Capabilities
 import com.ultimatealarm.domain.challenge.ChallengePlan
 import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.Difficulty
+import com.ultimatealarm.domain.challenge.DifficultyPresets
+import com.ultimatealarm.domain.model.ActivityMode
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.model.OcrMode
 import com.ultimatealarm.domain.model.VibrationPattern
@@ -100,6 +102,8 @@ fun AlarmEditScreen(
     var ocrMode by remember { mutableStateOf(base.ocrMode) }
     var registeredText by remember { mutableStateOf(base.registeredText) }
     var registeredCode by remember { mutableStateOf(base.registeredCode) }
+    var activityMode by remember { mutableStateOf(base.activityMode) }
+    var activitySteps by remember { mutableStateOf(base.activitySteps) }
 
     fun build(): Alarm {
         val plan =
@@ -131,6 +135,8 @@ fun AlarmEditScreen(
             ocrMode = ocrMode,
             registeredText = registeredText,
             registeredCode = registeredCode,
+            activityMode = activityMode,
+            activitySteps = activitySteps,
         )
     }
 
@@ -205,6 +211,33 @@ fun AlarmEditScreen(
                 backup,
                 Format::type,
             ) { backup = it }
+            if (ChallengeType.ACTIVITY in types) {
+                Text("Activity")
+                Choice(
+                    ActivityMode.entries,
+                    activityMode,
+                    {
+                        when (it) {
+                            ActivityMode.STEPS -> "Steps"
+                            ActivityMode.SQUATS -> "Squats"
+                            ActivityMode.JUMPING_JACKS -> "Jumping jacks"
+                        }
+                    },
+                ) { activityMode = it }
+                if (activityMode == ActivityMode.STEPS) {
+                    val preset = DifficultyPresets.activity(difficulty).steps
+                    val steps = activitySteps ?: preset
+                    Text("Steps: $steps" + if (activitySteps == null) " (difficulty preset)" else "")
+                    Slider(
+                        value = steps.toFloat(),
+                        onValueChange = {
+                            activitySteps =
+                                (it.toInt() / STEP_INCREMENT * STEP_INCREMENT).coerceIn(Alarm.MIN_STEPS, Alarm.MAX_STEPS)
+                        },
+                        valueRange = Alarm.MIN_STEPS.toFloat()..Alarm.MAX_STEPS.toFloat(),
+                    )
+                }
+            }
             if (ChallengeType.OCR in types) {
                 Text("OCR mode")
                 Choice(OcrMode.entries, ocrMode, { if (it == OcrMode.WORD_HUNT) "Word hunt" else "Registered text" }) { ocrMode = it }
@@ -286,3 +319,5 @@ private fun <T> Choice(
         options.forEach { o -> FilterChip(selected = o == selected, onClick = { onSelect(o) }, label = { Text(label(o)) }) }
     }
 }
+
+private const val STEP_INCREMENT = 10

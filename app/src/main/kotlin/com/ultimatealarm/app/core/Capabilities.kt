@@ -16,7 +16,14 @@ import com.ultimatealarm.domain.model.Alarm
 object Capabilities {
     /** Challenge types with a shipped implementation. Others resolve to the backup. */
     val implemented: Set<ChallengeType> =
-        setOf(ChallengeType.MATH, ChallengeType.COLOR_HUNT, ChallengeType.OCR, ChallengeType.QR_BARCODE)
+        setOf(
+            ChallengeType.MATH,
+            ChallengeType.COLOR_HUNT,
+            ChallengeType.OCR,
+            ChallengeType.QR_BARCODE,
+            ChallengeType.ACTIVITY,
+            ChallengeType.SHAKE,
+        )
 
     fun available(
         context: Context,

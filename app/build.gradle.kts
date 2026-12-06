@@ -62,6 +62,12 @@ android {
         unitTests.isIncludeAndroidResources = true
     }
 
+    // Exported Room schemas, for MigrationTestHelper in instrumented tests.
+    sourceSets
+        .getByName("androidTest")
+        .assets.directories
+        .add("$projectDir/schemas")
+
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
@@ -126,6 +132,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.uiautomator)
     androidTestImplementation(libs.truth)
+    androidTestImplementation(libs.room.testing)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)

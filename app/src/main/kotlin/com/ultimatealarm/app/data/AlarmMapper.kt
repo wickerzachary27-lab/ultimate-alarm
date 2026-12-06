@@ -3,6 +3,7 @@ package com.ultimatealarm.app.data
 import com.ultimatealarm.domain.challenge.ChallengePlan
 import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.Difficulty
+import com.ultimatealarm.domain.model.ActivityMode
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.model.OcrMode
 import com.ultimatealarm.domain.model.RegisteredCode
@@ -55,6 +56,8 @@ object AlarmMapper {
             registeredText = e.registeredText,
             registeredCode = e.registeredCode?.let { RegisteredCode(it, e.registeredCodeFormat ?: 0) },
             ocrMode = enumOr(e.ocrMode, OcrMode.WORD_HUNT),
+            activityMode = enumOr(e.activityMode, ActivityMode.STEPS),
+            activitySteps = e.activitySteps?.takeIf { it in Alarm.MIN_STEPS..Alarm.MAX_STEPS },
         )
 
     fun toEntity(a: Alarm): AlarmEntity =
@@ -82,6 +85,8 @@ object AlarmMapper {
             registeredCode = a.registeredCode?.value,
             registeredCodeFormat = a.registeredCode?.format,
             ocrMode = a.ocrMode.name,
+            activityMode = a.activityMode.name,
+            activitySteps = a.activitySteps,
         )
 
     fun daysToMask(days: Set<DayOfWeek>): Int = days.fold(0) { acc, d -> acc or (1 shl (d.value - 1)) }
