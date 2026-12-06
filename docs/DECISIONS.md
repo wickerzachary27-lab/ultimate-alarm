@@ -355,3 +355,17 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
   abandoned ones, so a re-ring shows a different color.
 - **Result card shows ΔE (R-306).** `ColorHuntText` formats the result message,
   e.g. "Match 62 % · ΔE 7.4 — need 70 %", with a locale-independent decimal point.
+
+## ADR-027 — Final review fixes on main
+
+An independent review of `main` after all phase merges checked reliability, challenges vs
+SPEC, lifecycle on API 26–37, privacy, backup and accessibility. Each finding was checked
+by a separate verifier that tried to refute it. Confirmed findings are fixed here, one
+small PR each, each with a regression test.
+
+- **A snooze always re-enables the alarm (R-104).** Dismissing a one-shot disables it,
+  but its wake-up check can still ring it again. Snoozing that ring saved
+  `snoozedUntil` on a disabled schedule. `NextFireCalculator.nextFire` returns nothing
+  for a disabled schedule, so no snooze was armed. Both the save and the reschedule had
+  succeeded, so the ring stopped and the alarm went silent. `RingTransitions.onSnoozed`
+  now sets `enabled = true`, and the final dismissal disables the one-shot again.
