@@ -45,14 +45,15 @@ object NextFireCalculator {
     }
 
     /**
-     * Next event of any kind: an active snooze wins (R-104); otherwise the main occurrence.
+     * Next event of any kind: an active snooze wins (R-104), even on a disabled alarm (a snoozed wake-up check
+     * ring of a dismissed one-shot or of an alarm switched off; switching off clears the snooze); otherwise the
+     * main occurrence, none when disabled.
      */
     fun nextFire(
         schedule: AlarmSchedule,
         now: Instant,
         zone: ZoneId,
     ): Fire? {
-        if (!schedule.enabled) return null
         val snooze = schedule.snoozedUntil
         if (snooze != null && snooze.isAfter(now)) return Fire(snooze, FireKind.SNOOZE)
         return nextOccurrence(schedule, now, zone)?.let { Fire(it, FireKind.MAIN) }
