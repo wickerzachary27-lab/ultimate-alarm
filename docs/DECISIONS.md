@@ -1,0 +1,65 @@
+# Architecture Decision Records
+
+Short ADRs. Newest at the bottom. Status is Accepted unless noted.
+
+## ADR-001 — Two Gradle modules: `:domain` (pure Kotlin) and `:app` (Android)
+Everything that decides *whether* or *when* something happens (scheduling, snooze
+math, ΔE scoring, OCR matching, step/rep validation, challenge logic) lives in a
+JVM-only module with no Android dependencies, so it is fast to test and Kover can
+enforce ≥ 90 % line coverage. Android adapters (AlarmManager, CameraX, ML Kit,
+sensors, audio, Room) live in `:app` behind interfaces declared in `:domain`.
+More modules can be split out later; two keep the build simple for now.
+
+## ADR-002 — Toolchain: AGP 9.5, Gradle 9.9, Kotlin 2.4, compileSdk 37.2, targetSdk 37
+Hilt 2.61 requires AGP ≥ 9 and current AndroidX (Compose BOM 2026.12) requires
+compileSdk ≥ 37.1, so we use the current stable toolchain rather than pin old
+libraries. AGP 9 has built-in Kotlin, so the `org.jetbrains.kotlin.android`
+plugin is not applied. `targetSdk = 37` is the latest stable API level.
+detekt is on `2.0.0-alpha` because detekt 1.23.x cannot analyse Kotlin 2.4 code;
+we will move to 2.0.0 stable when released (Dependabot).
+
+## ADR-003 — `setAlarmClock()` only, one pending intent per event kind
+`AlarmManager.setAlarmClock()` is exempt from Doze and shows the alarm icon, which
+is what a user-facing alarm needs. We never use WorkManager or inexact alarms for
+alarms. Each alarm has distinct request codes for main / pre-alarm / snooze /
+wake-up-check so they can be replaced and cancelled independently.
+
+## ADR-004 — Foreground service type for ringing
+Android 14+ requires a declared foreground service type. Alarm ringing plays
+audio, so `RingingService` declares `mediaPlayback` (plus `camera` is *not*
+needed because the camera runs in the visible activity, not the service).
+Since Android 15 restricts starting `mediaPlayback` FGS from the background
+except for exempt cases, the service is started from the `setAlarmClock()`
+broadcast, which grants a temporary allowlist and the "alarm clock" exemption.
+`USE_EXACT_ALARM` holders are additionally exempt from FGS background-start
+restrictions. If the start is still refused, the receiver falls back to posting
+the full-screen notification directly and playing from the activity (R-144).
+
+## ADR-005 — Wall-clock alarms; DST gap → first valid instant, overlap → earlier offset
+Alarms follow the device's current time zone (users expect "7:00" to stay 7:00
+after travel). In a spring-forward gap the alarm fires at the first instant after
+the gap (`ZonedDateTime.of` semantics shift forward); in a fall-back overlap it
+fires once at the earlier offset (`withEarlierOffsetAtOverlap`).
+
+## ADR-006 — Color score curve
+`S(ΔE) = 100 − 2ΔE` for ΔE ≤ 5, `90·((40 − ΔE)/35)^1.2` for 5 < ΔE < 40, `0`
+beyond. Linear near zero keeps small errors intuitive (each ΔE unit = 2 %), the
+power tail spends most of the range where real phone cameras land (ΔE 5–20).
+Thresholds: Hard 93 % ≈ ΔE 3.5, Normal 85 % ≈ ΔE 6.6, Easy 70 % ≈ ΔE 11.6.
+
+## ADR-007 — No Robolectric
+Robolectric's native-runtime artifact can't be fetched in our sandboxed build
+environment and the project keeps logic in `:domain` anyway. Android-specific
+behaviour is covered by instrumented tests on emulators in CI.
+
+## ADR-008 — Local logs only
+A tiny rotating file logger (`files/logs/ultimate-alarm.log`, 2 × 256 KiB) records
+the ringing path for debugging. No PII, no frames, never uploaded. Excluded from
+Auto Backup.
+
+## ADR-009 — License: MIT
+The repository is public; MIT is permissive and simple. The owner can change it.
+
+## ADR-010 — Main branch bootstrap
+The repository started empty. The spec commit was pushed as the initial `main`
+so pull requests have a base branch; all further work lands via PRs.
