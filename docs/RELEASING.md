@@ -106,7 +106,7 @@ rm ~/keys/ultimate-alarm/upload.jks.b64
 
 ## 2. Versioning
 Nothing to bump by hand. `app/build.gradle.kts` reads `VERSION_CODE` and
-`VERSION_NAME` from the environment (local default `1` / `0.1.0-dev`), and the
+`VERSION_NAME` from the environment (local default `1` / `1.0.0`), and the
 workflow sets them:
 - `versionName` = tag without the leading `v` (`v1.0.0` → `1.0.0`).
 - `versionCode` = `1000 + GITHUB_RUN_NUMBER` (always increases between runs).
@@ -116,7 +116,12 @@ Consequences:
   `versionCode`. If that AAB was already uploaded to Play, Play rejects it as a
   duplicate: fix forward and push a new tag (e.g. `v1.0.1`) instead.
 - A manual **Run workflow** (`workflow_dispatch`) builds `0.0.0-dev` and does
-  not create a GitHub release; use it only as a dry run of signing.
+  not create a GitHub release; use it as a dry run. With the four secrets set it
+  signs with the upload key. Without them it still runs every step, but signs
+  with the debug key and uploads the artifact as
+  `app-release-aab-debug-signed-dry-run`. That bundle proves the pipeline (tests,
+  R8, bundling, signature check) and must never be uploaded to Play. A tag build
+  without the secrets still fails at the keystore step.
 
 ## 3. Cut the release
 Make sure `main` is green in CI and `docs/ROADMAP.md` is current, then:
