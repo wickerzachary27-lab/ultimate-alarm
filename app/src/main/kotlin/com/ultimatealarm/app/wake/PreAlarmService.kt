@@ -1,5 +1,6 @@
 package com.ultimatealarm.app.wake
 
+import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -15,7 +16,9 @@ import com.ultimatealarm.app.core.LocalLog
 import com.ultimatealarm.app.data.AlarmRepository
 import com.ultimatealarm.app.ring.AlarmPlayer
 import com.ultimatealarm.app.ring.Notifications
+import com.ultimatealarm.app.ring.RingingSession
 import com.ultimatealarm.domain.model.VibrationPattern
+import com.ultimatealarm.domain.wake.PreAlarmPolicy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,18 +58,20 @@ class PreAlarmService : Service() {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
         runCatching { ServiceCompat.startForeground(this, ID, n, type) }.onFailure { LocalLog.e("PRE_ALARM_FGS_FAIL", t = it) }
         val alarmId = intent?.getLongExtra(EXTRA_ALARM_ID, -1) ?: -1
+        if (!PreAlarmPolicy.shouldPlay(RingingSession.isRinging)) {
+            LocalLog.i("PRE_ALARM_SKIPPED", "id=$alarmId while ringing")
+            stopSelf()
+            return START_NOT_STICKY
+        }
         scope.launch {
             val unlocked = getSystemService(UserManager::class.java).isUserUnlocked
             val alarm = if (unlocked) withContext(Dispatchers.IO) { runCatching { repository.get(alarmId) }.getOrNull() } else null
-            if (alarm?.sunrise == true) {
-                runCatching {
-                    startActivity(
-                        Intent(this@PreAlarmService, SunriseActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            .putExtra(SunriseActivity.EXTRA_MINUTES, alarm.schedule.preAlarmMinutes),
-                    )
-                }
+            if (!PreAlarmPolicy.shouldPlay(RingingSession.isRinging)) {
+                LocalLog.i("PRE_ALARM_SKIPPED", "id=$alarmId while ringing")
+                stopSelf()
+                return@launch
             }
+            if (alarm?.sunrise == true) showSunrise(alarm.schedule.preAlarmMinutes)
             player =
                 AlarmPlayer(this@PreAlarmService).also {
                     it.start(alarm?.soundUri, alarm?.vibration ?: VibrationPattern.GENTLE, gentle = true)
@@ -79,8 +84,29 @@ class PreAlarmService : Service() {
         return START_NOT_STICKY
     }
 
+    /** Opens the sunrise screen (R-402) through a full-screen intent; a plain start is blocked in the background. */
+    private fun showSunrise(minutes: Int) {
+        try {
+            getSystemService(NotificationManager::class.java).notify(Notifications.ID_SUNRISE, Notifications.sunrise(this, minutes))
+        } catch (e: Exception) {
+            LocalLog.e("SUNRISE_NOTIFY_FAIL", t = e)
+        }
+        // Also try directly: works while the app is in the foreground, where a full-screen intent only shows a heads-up.
+        try {
+            startActivity(
+                Intent(this, SunriseActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(SunriseActivity.EXTRA_MINUTES, minutes),
+            )
+        } catch (e: Exception) {
+            LocalLog.w("SUNRISE_LAUNCH_BLOCKED", t = e)
+        }
+    }
+
     override fun onDestroy() {
-        player?.stop()
+        // Never cancel the vibration of an alarm that is ringing now (R-143).
+        player?.stop(cancelVibration = PreAlarmPolicy.mayCancelVibration(RingingSession.isRinging))
+        runCatching { getSystemService(NotificationManager::class.java).cancel(Notifications.ID_SUNRISE) }
         scope.cancel()
         super.onDestroy()
     }

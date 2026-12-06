@@ -42,9 +42,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ultimatealarm.app.ring.ChallengeRun
 import com.ultimatealarm.app.ring.RingState
 import com.ultimatealarm.app.ui.challenge.ChallengeHost
-import com.ultimatealarm.domain.challenge.ChainProgress
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.challenge.EscapePolicy
 import kotlinx.coroutines.delay
@@ -57,7 +57,7 @@ import kotlin.random.Random
 @Composable
 fun RingingScreen(
     state: RingState,
-    chain: ChainProgress,
+    run: ChallengeRun,
     escape: EscapePolicy,
     onInteract: () -> Unit,
     onChainComplete: (failures: Int, snoozeMode: Boolean) -> Unit,
@@ -65,9 +65,11 @@ fun RingingScreen(
     onEscape: (DismissReason) -> Unit,
 ) {
     val alarm = state.alarm
+    val chain = run.chain
+    // Seeded from the ring's ChallengeRun and written back to it, so a re-created screen resumes (R-201).
     var stepIndex by remember { mutableIntStateOf(chain.index) }
-    var failures by remember { mutableIntStateOf(0) }
-    var snoozeMode by remember { mutableStateOf(false) }
+    var failures by remember { mutableIntStateOf(run.failures) }
+    var snoozeMode by remember { mutableStateOf(run.snoozeMode) }
     var now by remember { mutableStateOf(Instant.now()) }
     var showEscapeMath by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -121,6 +123,7 @@ fun RingingScreen(
             Box(Modifier.fillMaxWidth()) {
                 ChallengeHost(current, stepIndex, alarm, onInteract) { f ->
                     failures += f
+                    run.failures = failures
                     chain.advance()
                     stepIndex = chain.index
                     if (chain.isComplete) onChainComplete(failures, snoozeMode)
@@ -132,7 +135,12 @@ fun RingingScreen(
                 OutlinedButton(
                     onClick = {
                         onInteract()
-                        if (alarm!!.snooze.challengeToSnooze) snoozeMode = true else onSnoozeNoChallenge()
+                        if (alarm!!.snooze.challengeToSnooze) {
+                            snoozeMode = true
+                            run.snoozeMode = true
+                        } else {
+                            onSnoozeNoChallenge()
+                        }
                     },
                     modifier = Modifier.weight(1f).height(56.dp),
                 ) {

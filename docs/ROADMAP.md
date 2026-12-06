@@ -91,6 +91,13 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Streaks skip days without a ring; missed wake-up checks recorded
 - [x] Registered OCR text needs ≥ 4 letters/digits
 
+## Final review fixes
+- [x] Service start failure: audible insistent fallback notification and a RESCUE re-ring 30 s later; the fallback screen starts the ring instead of closing (`RingRecoveryTest`, `RingFallbackTest`)
+- [x] Total audio failure still vibrates and never throws; the tone is retried (`AlarmOutputChainTest`)
+- [x] A pre-alarm never plays over, or cancels the vibration of, a ringing alarm (`PreAlarmPolicyTest`)
+- [x] Sunrise screen opened through a full-screen intent, not a blocked background start (`RingFallbackTest`)
+- [x] Rotating the ringing screen keeps the resolved challenges and chain progress (`ChallengeRunTest`)
+
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist
 - [x] `scripts/screenshot.sh`: captures into `docs/screenshots/` with the checklist's names; `--check` keeps both in sync
