@@ -50,6 +50,7 @@ class AlarmCoordinator(
             val zone = clock.zone
             runCatching { applyPendingDismissals() }.onFailure { LocalLog.e("PENDING_DISMISS_FAIL", t = it) }
             val alarms = repository.all()
+            runCatching { mirror.wakeCheckMinutes = wakeCheckMinutes(alarms) }.onFailure { LocalLog.e("WAKE_CHECK_MIRROR_FAIL", t = it) }
             val events = mutableListOf<MirroredEvent>()
             for (alarm in alarms) {
                 scheduler.cancel(alarm.id, AlarmEventKind.MAIN)

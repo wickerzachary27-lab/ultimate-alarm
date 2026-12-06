@@ -4,6 +4,8 @@ import android.content.Context
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 
 /** A scheduled event mirrored into device-protected storage (R-122). */
@@ -36,6 +38,7 @@ class DirectBootStore(
     private val json = Json { ignoreUnknownKeys = true }
     private val pendingSerializer = ListSerializer(PendingDismiss.serializer())
     private val ringingListSerializer = ListSerializer(RingingRecord.serializer())
+    private val wakeChecksSerializer = MapSerializer(Long.serializer(), Int.serializer())
 
     fun write(events: List<MirroredEvent>) = mutate { events }
 
@@ -87,6 +90,16 @@ class DirectBootStore(
             edit.commit()
         }
 
+    /** Each alarm's wake-up check delay in minutes ([wakeCheckMinutes]), readable before first unlock (R-403). */
+    var wakeCheckMinutes: Map<Long, Int>
+        get() = prefs.getString(KEY_WAKE_CHECKS, null)?.let { decodeWakeChecks(it) }.orEmpty()
+        set(value) {
+            prefs.edit().putString(KEY_WAKE_CHECKS, json.encodeToString(wakeChecksSerializer, value)).commit()
+        }
+
+    private fun decodeWakeChecks(text: String): Map<Long, Int>? =
+        runCatching { json.decodeFromString(wakeChecksSerializer, text) }.getOrNull()
+
     private fun decodeRinging(text: String): RingingRecord? =
         runCatching { json.decodeFromString(RingingRecord.serializer(), text) }.getOrNull()
 
@@ -136,6 +149,7 @@ class DirectBootStore(
         const val KEY_PENDING_DISMISS = "pending_dismiss"
         const val KEY_QUEUED = "queued_rings"
         const val KEY_LAST_BOOT = "last_boot"
+        const val KEY_WAKE_CHECKS = "wake_checks"
         val LOCK = Any()
     }
 }

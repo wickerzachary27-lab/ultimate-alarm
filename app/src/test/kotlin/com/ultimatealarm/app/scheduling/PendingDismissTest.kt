@@ -1,9 +1,11 @@
 package com.ultimatealarm.app.scheduling
 
 import com.google.common.truth.Truth.assertThat
+import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.schedule.AlarmSchedule
 import com.ultimatealarm.domain.schedule.NextFireCalculator
+import com.ultimatealarm.domain.schedule.WakeUpCheckPolicy
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Instant
@@ -49,5 +51,35 @@ class PendingDismissTest {
         val superseded = supersededDismissals(listOf(mine, other), savedId = 7)
         assertThat(superseded).containsExactly(mine)
         assertThat(pendingDismissUpdates(listOf(oneShot), listOf(mine, other) - superseded.toSet())).isEmpty()
+    }
+
+    @Test
+    fun aDismissalBeforeFirstUnlockStillArmsTheWakeUpCheck() {
+        // Regression (R-403): a ring dismissed before first unlock could not load its alarm, so no wake-up check
+        // was armed and the user could fall back asleep. The delays are mirrored in device-protected storage.
+        val checked = daily.copy(wakeUpCheck = WakeUpCheckPolicy(enabled = true, delayMinutes = 10))
+        val mirrored = wakeCheckMinutes(listOf(checked, oneShot))
+        assertThat(mirrored).containsExactly(8L, 10)
+        assertThat(deferredWakeCheckAt(mirrored, 8, dismissedAt, DismissReason.CHALLENGE))
+            .isEqualTo(dismissedAt.plusSeconds(600))
+        assertThat(deferredWakeCheckAt(mirrored, 8, dismissedAt, DismissReason.ESCAPE_LONG_PRESS))
+            .isEqualTo(dismissedAt.plusSeconds(600))
+    }
+
+    @Test
+    fun noDeferredWakeUpCheckWithoutAPolicyOrForATestRing() {
+        val mirrored = mapOf(8L to 5)
+        assertThat(deferredWakeCheckAt(mirrored, 7, dismissedAt, DismissReason.CHALLENGE)).isNull()
+        assertThat(deferredWakeCheckAt(mirrored, 8, dismissedAt, DismissReason.TEST)).isNull()
+        assertThat(deferredWakeCheckAt(emptyMap(), 8, dismissedAt, DismissReason.CHALLENGE)).isNull()
+    }
+
+    @Test
+    fun aCorruptMirroredDelayIsClampedNotThrown() {
+        // Read from storage before unlock: a bad value must never crash the ring's dismissal.
+        assertThat(deferredWakeCheckAt(mapOf(8L to 0), 8, dismissedAt, DismissReason.CHALLENGE))
+            .isEqualTo(dismissedAt.plusSeconds(60))
+        assertThat(deferredWakeCheckAt(mapOf(8L to 999), 8, dismissedAt, DismissReason.CHALLENGE))
+            .isEqualTo(dismissedAt.plusSeconds(3_600))
     }
 }

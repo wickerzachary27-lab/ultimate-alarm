@@ -135,7 +135,7 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [ ] Ring queue: if storing the queue fails, the queued ring can be offered again (a repeat, never a silent drop)
 - [ ] An alarm deleted while queued behind another ring still rings once (with Math), then is gone
 - [ ] Dismiss-time reload may ring up to 10 s longer while the next queued alarm loads
-- [ ] The wake-up check (R-403) is not scheduled for a dismissal that was deferred until first unlock
+- [x] ~~The wake-up check (R-403) is not scheduled for a dismissal that was deferred until first unlock~~ fixed: delays mirrored in device-protected storage (ADR-028)
 - [ ] Re-arm after an Auto Backup restore uses an inexact alarm, which the NEVER standby bucket may delay until the app is opened
 - [ ] Slow, deliberate pumping of the phone can still count as squats or jumping jacks (cadence veto covers only shaking/bouncing)
 - [ ] `HandShakeClassifier` flags about 20 % of windows of the synthetic jumping-jack trace; retune on real traces (docs/TRACES.md)

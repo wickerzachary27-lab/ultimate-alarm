@@ -47,5 +47,8 @@ First release. Android 8.0 (API 26) through API 37; offline, no accounts, no ana
   user is already unlocked (once per boot; misses older than 6 h are dropped).
 - Color Hunt's relaxed preset applies with switch access too, and draws its target from the Easy palette.
 
+### Deferred items fixed (ADR-028)
+- The wake-up check is armed also for an alarm dismissed before the first unlock.
+
 ### Known limitations
 See "Deferred" in docs/ROADMAP.md.
