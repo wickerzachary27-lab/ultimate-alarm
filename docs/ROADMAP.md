@@ -123,6 +123,16 @@ broadcasts. The confirmed ones:
 - [x] Alarms missed at boot ring when the user is already unlocked; an unlock within the grace no longer replaces them (#23)
 - [x] Color Hunt relaxed preset for switch access; the palette follows the preset tier (#24)
 
+## Final review of #17–#38 (ADR-029)
+Independent review of the code changed since ADR-027 (ring and scheduling, challenges and accessibility,
+platform and build), each finding checked by a verifier that tried to refute it:
+- [x] Missed rings: 6 h cap on every boot path; stale ring records dropped at boot and on delete (#39)
+- [x] Snoozing never re-enables a switched-off alarm; failure reports cannot block the sound; Universal Switch (#40)
+- [x] Color Hunt target and backup choice survive rotation; "Open settings" only after a remembered denial (#41)
+- [x] Re-arm receiver not exported; debug receiver adb-only; e2e reboot check; release secrets and permissions (#42)
+- [x] e2e hangs bounded: post-reboot wait and a 28 min cap per run (#36, #38)
+- [x] Jumping-jack cadence veto and action SHA pinning: kept, reasons in ADR-029
+
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist
 - [x] `scripts/screenshot.sh`: captures into `docs/screenshots/` with the checklist's names; `--check` keeps both in sync
@@ -146,6 +156,7 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [x] R-309: Color Hunt anti-cheat strength is fixed per difficulty, not separately configurable — SPEC amended: configured through difficulty (ADR-028)
 - [x] ~~Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings~~ fixed: says "Open settings" (ADR-028)
 - [x] ~~detekt does not analyse `src/debug`~~ fixed: `:app:detektDebug` (after `kspDebugKotlin`, main and debug with type resolution) runs in CI (ADR-028)
+- [x] Jumping jacks at a brisk pace can be vetoed by the impact cadence guard — kept until real traces; threshold in `MotionTuning` (ADR-029)
 - [ ] iOS (Phase 8), see above
 
 ## Needs a human

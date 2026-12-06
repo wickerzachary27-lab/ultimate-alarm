@@ -53,5 +53,16 @@ First release. Android 8.0 (API 26) through API 37; offline, no accounts, no ana
 - After a backup restore the re-arm uses an alarm clock, which standby buckets do not delay.
 - The scan registration dialog says "Open settings" when the camera permission is permanently denied.
 
+### Final review of #17–#38 (ADR-029)
+- A missed alarm older than 6 h no longer rings after a locked boot; an old interrupted ring, or one of a deleted
+  alarm, is no longer queued behind a later ring.
+- Snoozing the wake-up check ring of an alarm that was switched off no longer switches it back on.
+- Rotating the ringing screen keeps the Color Hunt target and a challenge's switch to its backup.
+- Samsung Universal Switch counts as switch access for the accessible alternatives.
+- "Open settings" appears only once the system remembers a permission denial.
+- The countdown on the escape button uses ASCII digits in every locale.
+- Other apps can no longer trigger the restore re-arm; debug builds' control receiver answers only adb.
+- Release workflow: no secrets on pull-request runs, read-only by default.
+
 ### Known limitations
 See "Deferred" in docs/ROADMAP.md.
