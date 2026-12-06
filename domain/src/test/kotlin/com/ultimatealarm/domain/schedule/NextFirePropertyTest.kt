@@ -2,12 +2,12 @@ package com.ultimatealarm.domain.schedule
 
 import com.google.common.truth.Truth.assertThat
 import com.ultimatealarm.domain.testutil.property
+import com.ultimatealarm.domain.testutil.subsetsOf
 import io.kotest.property.Arb
 import io.kotest.property.PropTestConfig
 import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.int
 import io.kotest.property.arbitrary.long
-import io.kotest.property.arbitrary.set
 import io.kotest.property.checkAll
 import org.junit.Test
 import java.time.DayOfWeek
@@ -45,7 +45,7 @@ class NextFirePropertyTest {
                 Arb.element(zones),
                 Arb.int(0, 23),
                 Arb.int(0, 59),
-                Arb.set(Arb.element(DayOfWeek.entries), 0..7),
+                subsetsOf(DayOfWeek.entries),
             ) { epoch, zone, h, m, days ->
                 val now = Instant.ofEpochSecond(epoch)
                 val s = AlarmSchedule(LocalTime.of(h, m), days)

@@ -54,7 +54,7 @@ jobs:
       - name: Run instrumented + end-to-end tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.api }}
+          api-level: ${{ matrix.image }}
           system-image-api-level: ${{ matrix.image }}
           target: ${{ matrix.target }}
           arch: x86_64

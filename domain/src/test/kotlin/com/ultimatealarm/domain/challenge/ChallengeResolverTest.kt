@@ -2,11 +2,11 @@ package com.ultimatealarm.domain.challenge
 
 import com.google.common.truth.Truth.assertThat
 import com.ultimatealarm.domain.testutil.property
+import com.ultimatealarm.domain.testutil.subsetsOf
 import io.kotest.property.Arb
 import io.kotest.property.arbitrary.element
 import io.kotest.property.arbitrary.list
 import io.kotest.property.arbitrary.long
-import io.kotest.property.arbitrary.set
 import io.kotest.property.checkAll
 import org.junit.Test
 import kotlin.random.Random
@@ -78,7 +78,7 @@ class ChallengeResolverTest {
         property {
             checkAll(
                 Arb.list(Arb.element(ChallengeType.entries), 1..5),
-                Arb.set(Arb.element(Requirement.entries), 0..Requirement.entries.size),
+                subsetsOf(Requirement.entries),
                 Arb.element(ChallengeType.entries),
                 Arb.long(),
             ) { types, available, backup, seed ->
