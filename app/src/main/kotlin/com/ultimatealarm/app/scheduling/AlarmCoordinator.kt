@@ -38,6 +38,8 @@ class AlarmCoordinator(
 
     suspend fun delete(id: Long) {
         cancelAll(id)
+        // A deleted alarm waiting behind another ring must not ring once more afterwards.
+        runCatching { mirror.claimQueuedRing(id) }.onFailure { LocalLog.e("RING_QUEUE_CLEAR_FAIL", t = it) }
         repository.delete(id)
         rescheduleAll("delete")
     }

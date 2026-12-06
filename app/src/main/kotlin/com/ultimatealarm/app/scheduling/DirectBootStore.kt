@@ -159,3 +159,12 @@ fun enqueueRing(
     queue: List<RingingRecord>,
     record: RingingRecord,
 ): List<RingingRecord> = if (queue.any { it.alarmId == record.alarmId }) queue else queue + record
+
+/**
+ * The ring to start after [finishedId]'s ring ends: the oldest queued one of another alarm. A queue entry of the
+ * alarm that just rang is left over from a claim that was not stored; ringing it again would only repeat it.
+ */
+fun nextQueuedRing(
+    queue: List<RingingRecord>,
+    finishedId: Long?,
+): RingingRecord? = queue.firstOrNull { it.alarmId != finishedId }
