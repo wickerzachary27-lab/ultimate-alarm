@@ -40,3 +40,8 @@ exceptions:
     active: false
   SwallowedException:
     active: false
+coroutines:
+  InjectDispatcher:
+    # Only type-resolved tasks (:app:detektDebug) run this rule. Receivers, activities and services are created by
+    # the framework, so there is nothing to inject the dispatcher into; their I/O is not swapped in tests.
+    active: false

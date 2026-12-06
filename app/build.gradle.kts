@@ -196,6 +196,10 @@ tasks.register("prefetchConnectedTestDependencies") {
     doLast { logger.lifecycle("connected-test dependencies resolved") }
 }
 
-// detekt's debug-variant task analyses src/debug (with type resolution), which the plain `detekt` task skips. Its
-// classpath includes KSP's generated sources (Hilt, Room), so it must run after KSP. CI runs it with `detekt`.
-tasks.matching { it.name == "detektDebug" }.configureEach { dependsOn("kspDebugKotlin") }
+// The plain `detekt` task skips src/debug (trace recorder, debug control receiver). detekt's debug-variant task
+// analyses it with type resolution; it is limited to src/debug, since main is already covered by `detekt`. Its
+// classpath includes KSP's generated sources (Hilt, Room), so it runs after KSP. CI runs it with `detekt`.
+tasks.matching { it.name == "detektDebug" }.configureEach {
+    dependsOn("kspDebugKotlin")
+    (this as SourceTask).setSource(files("src/debug/kotlin"))
+}
