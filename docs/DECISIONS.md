@@ -215,7 +215,7 @@ only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 
-## ADR-NEXT — Challenge review fixes: engagement, rep anti-cheat, Easy palette, ΔE
+## ADR-026 — Challenge review fixes: engagement, rep anti-cheat, Easy palette, ΔE
 - **Engagement is user input only (R-203).** `ChallengeInput` in `:domain` lists what
   happens on a challenge screen and whether it counts as engagement. Taps, "Lock in"
   and the torch do; steady-hold progress, auto lock-ins, recognized OCR text and a QR
