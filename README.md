@@ -47,7 +47,7 @@ Use **Test my alarm** to ring 10 seconds later.
 ## Everyday commands
 | What | Command |
 |------|---------|
-| All checks CI runs | `./gradlew ktlintCheck detekt :domain:test :domain:koverVerify :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` |
+| All checks CI runs | `./gradlew ktlintCheck detekt :domain:test :domain:koverVerify :app:testDebugUnitTest :app:lintDebug :app:verifyDebugNoNetworkPermission :app:verifyReleaseNoNetworkPermission :app:assembleDebug` |
 | Domain unit tests | `./gradlew :domain:test` |
 | Coverage report | `./gradlew :domain:koverHtmlReport` → `domain/build/reports/kover/html/index.html` |
 | Auto-format | `./gradlew ktlintFormat` |
