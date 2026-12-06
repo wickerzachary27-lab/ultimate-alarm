@@ -384,3 +384,19 @@ small PR each, each with a regression test.
   apart from one that already rang. A ring missed more than 6 h ago is dropped. A
   force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
   come days later, when the user opens it, and must not start a days-old alarm then.
+
+## ADR-028 — Working the deferred list
+
+Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
+or kept as a known limitation with the reason written here.
+
+- **detekt on src/debug: fixed.** The plain `detekt` task skips `src/debug` (the trace
+  recorder and the debug control receiver). `:app:detektDebug` now depends on
+  `kspDebugKotlin` (its classpath includes KSP output), is limited to `src/debug`, and
+  runs in CI next to `detekt`. Run over main too, its type-resolved rules reported 35
+  findings that plain detekt cannot see. They were triaged and none is a bug: the `!!`
+  calls sit inside `runCatching` or behind `enabled = c != null`; the rest is style
+  (`orEmpty`, shadowed `it`, a 13-parameter screen) plus `InjectDispatcher`.
+  `InjectDispatcher` is turned off: framework-created receivers, activities and
+  services have nothing to inject into. Type-resolved analysis of main can be adopted
+  after 1.0 as a cleanup.
