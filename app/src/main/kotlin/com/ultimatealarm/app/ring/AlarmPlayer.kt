@@ -16,6 +16,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import com.ultimatealarm.app.R
 import com.ultimatealarm.app.core.LocalLog
+import com.ultimatealarm.domain.audio.AlarmOutputChain
 import com.ultimatealarm.domain.model.VibrationPattern
 
 /**
@@ -30,9 +31,8 @@ class AlarmPlayer(
     private var player: MediaPlayer? = null
     private var tone: ToneGenerator? = null
     private var volume = 1f
-    private var stage = 0
     private var stopped = false
-    private var sources: List<Source> = emptyList()
+    private var chain: AlarmOutputChain? = null
 
     /** Which source is currently playing, for logs and tests. */
     var activeSource: String = "none"
@@ -67,30 +67,39 @@ class AlarmPlayer(
         if (!gentle) RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let { list += Source.UriSource(it, "system") }
         list += Source.Raw
         list += Source.Tone
-        sources = list
-        stage = 0
-        playStage()
-        vibrate(vibration, gentle)
+        chain =
+            AlarmOutputChain(
+                list.size,
+                object : AlarmOutputChain.Output {
+                    override fun vibrate() = vibrate(vibration, gentle)
+
+                    override fun play(stage: Int) = playStage(list[stage])
+
+                    override fun retryLater(action: () -> Unit) {
+                        handler.postDelayed({ if (!stopped) action() }, RETRY_MS)
+                    }
+
+                    override fun failed(
+                        stage: Int,
+                        error: Exception,
+                    ) = LocalLog.w("PLAYER_SOURCE_FAIL", "source=${list[stage]}", error)
+                },
+            ).also { it.start() }
     }
 
-    private fun playStage() {
+    /** Starts [source]; throws if it cannot start, so the chain moves on. */
+    private fun playStage(source: Source) {
         if (stopped) return
-        val source = sources.getOrNull(stage) ?: Source.Tone
         releasePlayer()
-        try {
-            when (source) {
-                is Source.UriSource -> startPlayer(source.name) { it.setDataSource(context, source.uri) }
-                Source.Raw ->
-                    startPlayer("bundled") { mp ->
-                        context.resources.openRawResourceFd(R.raw.fallback_alarm).use { fd ->
-                            mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
-                        }
+        when (source) {
+            is Source.UriSource -> startPlayer(source.name) { it.setDataSource(context, source.uri) }
+            Source.Raw ->
+                startPlayer("bundled") { mp ->
+                    context.resources.openRawResourceFd(R.raw.fallback_alarm).use { fd ->
+                        mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
                     }
-                Source.Tone -> startTone()
-            }
-        } catch (e: Exception) {
-            LocalLog.w("PLAYER_SOURCE_FAIL", "source=$source", e)
-            nextStage()
+                }
+            Source.Tone -> if (tone == null) startTone()
         }
     }
 
@@ -105,7 +114,7 @@ class AlarmPlayer(
         mp.isLooping = true
         mp.setOnErrorListener { _, what, extra ->
             LocalLog.w("PLAYER_ERROR", "source=$name what=$what extra=$extra")
-            handler.post { nextStage() }
+            handler.post { if (player === mp) nextStage() }
             true
         }
         mp.prepare()
@@ -133,13 +142,7 @@ class AlarmPlayer(
     }
 
     private fun nextStage() {
-        if (stopped) return
-        if (stage < sources.lastIndex) {
-            stage++
-            playStage()
-        } else if (tone == null) {
-            startTone()
-        }
+        if (!stopped) chain?.onStageFailed()
     }
 
     /** Sets the volume as a fraction (0..1) of the alarm stream volume. */
@@ -180,13 +183,23 @@ class AlarmPlayer(
         player = null
     }
 
-    fun stop() {
+    /**
+     * Stops sound and, unless [cancelVibration] is false, the app's vibration. Pass false when another ring may
+     * own the vibrator now: a cancel can end that ring's vibration too.
+     */
+    fun stop(cancelVibration: Boolean = true) {
         stopped = true
+        chain?.stop()
         handler.removeCallbacksAndMessages(null)
         releasePlayer()
         runCatching { tone?.stopTone() }
         runCatching { tone?.release() }
         tone = null
+        if (cancelVibration) cancelVibration()
+        activeSource = "none"
+    }
+
+    private fun cancelVibration() {
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 context.getSystemService(VibratorManager::class.java).defaultVibrator.cancel()
@@ -195,11 +208,11 @@ class AlarmPlayer(
                 context.getSystemService(Vibrator::class.java).cancel()
             }
         }
-        activeSource = "none"
     }
 
     private companion object {
         const val WATCHDOG_MS = 2500L
         const val TONE_MS = 1000
+        const val RETRY_MS = 5_000L
     }
 }

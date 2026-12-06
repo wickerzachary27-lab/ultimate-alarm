@@ -1,5 +1,6 @@
 package com.ultimatealarm.app.ui.main
 
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -33,9 +34,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ultimatealarm.app.core.AppPermission
 import com.ultimatealarm.app.core.OemGuidance
+import com.ultimatealarm.app.core.PermissionAction
+import com.ultimatealarm.app.core.PermissionFlow
 import com.ultimatealarm.app.core.Permissions
 
 /** Onboarding + settings: each permission with an explanation and a button (R-131, R-504). */
@@ -91,16 +95,16 @@ fun PermissionsScreen(
                             Text(p.why, style = MaterialTheme.typography.bodyMedium)
                         }
                         if (!granted) {
+                            val runtime = Permissions.runtimePermission(p)
+                            val action = remember(refresh) { buttonAction(context, runtime) }
                             OutlinedButton(onClick = {
-                                val runtime = Permissions.runtimePermission(p)
-                                if (runtime !=
-                                    null
-                                ) {
+                                if (action == PermissionAction.REQUEST && runtime != null) {
+                                    PermissionFlow.markAsked(context, runtime)
                                     launcher.launch(runtime)
                                 } else {
                                     context.startActivity(Permissions.settingsIntent(context, p))
                                 }
-                            }) { Text("Allow") }
+                            }) { Text(action.label) }
                         }
                     }
                 }
@@ -113,9 +117,29 @@ fun PermissionsScreen(
                     }
                 }
             }
+            if (remember(refresh) { !Permissions.isGranted(context, AppPermission.NOTIFICATIONS) }) {
+                Text(
+                    "Without notifications the alarm screen may not open by itself. If an alarm rings and you " +
+                        "see nothing, open Ultimate Alarm: it takes you to the challenge and the emergency stop.",
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             extra()
             OutlinedButton(onClick = onTest, modifier = Modifier.fillMaxWidth()) { Text("Test my alarm (rings in 10 s)") }
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Done") }
         }
     }
+}
+
+/** Allow, or Open settings once the permission is permanently denied (R-130, R-131). */
+internal fun buttonAction(
+    context: Context,
+    runtime: String?,
+): PermissionAction {
+    val activity = PermissionFlow.activityOf(context)
+    return PermissionFlow.action(
+        runtime,
+        askedBefore = runtime != null && PermissionFlow.askedBefore(context, runtime),
+        showRationale = runtime != null && activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, runtime),
+    )
 }

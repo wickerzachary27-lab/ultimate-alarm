@@ -92,6 +92,21 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Registered OCR text needs ≥ 4 letters/digits
 
 ## Final review fixes
+- [x] A one-shot dismissed before first unlock (or when its load timed out) is disabled at the next unlocked reschedule
+- [x] A locked ring's event is consumed on dismiss; clock/zone changes no longer re-ring past mirrored events
+- [x] An alarm that fires during another ring is queued and rings next with its own challenge
+- [x] A snooze that cannot be stored or armed keeps the alarm ringing
+- [x] A locked ring dismissed after a mid-ring unlock is applied at once; a user's save supersedes a pending dismissal
+- [x] Service start failure: audible insistent fallback notification and a RESCUE re-ring 30 s later; the fallback screen starts the ring instead of closing (`RingRecoveryTest`, `RingFallbackTest`)
+- [x] Total audio failure still vibrates and never throws; the tone is retried (`AlarmOutputChainTest`)
+- [x] A pre-alarm never plays over, or cancels the vibration of, a ringing alarm (`PreAlarmPolicyTest`)
+- [x] Sunrise screen opened through a full-screen intent, not a blocked background start (`RingFallbackTest`)
+- [x] Rotating the ringing screen keeps the resolved challenges and chain progress (`ChallengeRunTest`)
+- [x] Permanently denied runtime permission: the button becomes "Open settings" (permissions screen and scan dialog)
+- [x] Opening the app while an alarm rings goes to the ringing screen (no notification permission, no full-screen intent)
+- [x] Alarms re-armed after an Auto Backup / device-transfer restore (`RestoreBackupAgent`) and on every app start
+- [x] R-200 `accessibleAlternative()` for every challenge; Shake/Activity become Math with a screen reader or switch access
+- [x] Ringing screen Snooze/Emergency stop grow with the text and stack at large font scales (R-207)
 - [x] Camera activity (hold progress, auto lock-in, OCR text, QR in view) no longer counts as engagement (R-203)
 - [x] Squat/jumping-jack reps vetoed while shaking or bouncing; pocket walking no longer counts as squats (R-343)
 - [x] Easy Color Hunt palette 14 colors: no repeat within 7 days at two hunts a day (R-307)

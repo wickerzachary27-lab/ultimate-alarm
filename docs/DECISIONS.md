@@ -215,6 +215,111 @@ only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 
+## ADR-023 — Ring bookkeeping before unlock, overlapping rings, failed snoozes
+- **Deferred dismissal.** A ring that ends without its alarm loaded (before first
+  unlock, or the 2 s load timed out and a 10 s retry at dismiss also failed) stores a
+  `PendingDismiss(alarmId, dismissedAt)` in device-protected storage
+  (`RingFinishPlan.DEFER`). A failed save of a loaded alarm's dismissal is stored the
+  same way. The next unlocked `rescheduleAll` applies `RingTransitions.onDismissed`
+  first, so a dismissed one-shot is disabled instead of re-armed for tomorrow
+  (R-101). A failure there is logged and retried by the next reschedule; it never
+  blocks re-arming. The wake-up check is not armed for a deferred dismissal.
+  A ring that started locked but ends after the user unlocked mid-ring is treated
+  as unlocked (`ringEndsLocked`): the unlock's reschedule already re-armed the
+  alarm, so the dismissal is applied and rescheduled at once. A user's own save of
+  an alarm drops its pending dismissal (`supersededDismissals`), so an older
+  dismissal never disables what the user just set.
+- **Locked rings consume their event.** With no reschedule before unlock, a dismiss
+  drops the past mirrored event that rang (`consumeFired`). `rescheduleFromMirror`
+  rings past events as missed only after a boot; on a clock or zone change a past
+  event has already rung, so it is not re-armed (`mirrorRearm`).
+- **Overlapping rings are queued, not dropped.** A ring for another alarm that fires
+  while one rings is queued in device-protected storage (`MergedRingPlan.QUEUE`);
+  the ringing alarm's own events and rescues still merge. When the ring ends
+  (dismiss or snooze) the head of the queue is armed as a RESCUE of that alarm 2 s
+  later and its rescue is kept through the stop. When it rings, the queue entry
+  is claimed and the ring takes its original kind, with its own challenge, stats row
+  and dismissal.
+- **Snooze never silences on a storage failure** (`SnoozeOutcome`). If the snoozed
+  alarm cannot be saved, the snooze is refused and the alarm keeps ringing. If it was
+  saved but the reschedule failed, the SNOOZE event is armed directly; if that also
+  fails, it keeps ringing.
+
+## ADR-024 — Never silent when the ringing path breaks
+- **Service start fails** (e.g. `ForegroundServiceStartNotAllowedException`). The
+  receiver now posts the fallback on its own channel (`ringing_fallback`), which has
+  the default alarm sound on the alarm stream and vibration, and marks it insistent,
+  so the notification itself keeps sounding until a ring starts or ends. The receiver
+  also arms a RESCUE event 30 s ahead (`RingRecovery.retryAfterServiceStartFailure`),
+  so the alarm rings again even if nobody touches the phone. The service's own
+  fallback (FGS start failed inside the service) stays silent, because the service
+  already plays.
+- **Ringing screen without a session.** Opened from that fallback (intent extra) while
+  the fallback is still posted, and not re-created, it starts the ring itself: the
+  screen is in the foreground, so the service may start. Until a session appears it
+  plays an `AlarmPlayer` of its own. Any other screen without a session still closes
+  (`RingRecovery.withoutSession`). This is what ADR-004's "playing from the activity"
+  promised.
+- **Output chain.** `AlarmOutputChain` (domain) orders the player's work: vibration
+  first, then each sound source. A failing last stage (ToneGenerator) is retried
+  every 5 s instead of throwing, so a total audio failure still vibrates and cannot
+  crash the main thread.
+- **Pre-alarm vs a ringing alarm.** A pre-alarm that fires while another alarm rings
+  does not play (`PreAlarmPolicy`); a pre-alarm that stops while an alarm rings does
+  not cancel the vibrator, which would end the ringing alarm's vibration.
+- **Sunrise.** A service may not start an activity from the background (API 29+), so
+  the sunrise screen is opened through a full-screen intent on a silent,
+  high-importance `sunrise` channel; the direct start remains for the foreground case
+  and its failure is logged. The notification is silent through its channel only:
+  `NotificationCompat.setSilent(true)` groups it with `GROUP_ALERT_SUMMARY`, and
+  SystemUI (API 33+) suppresses the full-screen intent of such a child.
+- **Re-created ringing screen.** The resolved challenges, chain index, failures and
+  challenge-to-snooze mode live in `RingingSession` (`ChallengeRun`), resolved once per
+  ring. Rotation no longer restarts a chain or re-rolls a RandomOf. We did not add
+  `configChanges`: the camera challenges rely on re-creation to update the analysis
+  rotation.
+- **Tests.** JVM tests cover the decisions (`AlarmOutputChainTest`,
+  `RingRecoveryTest`, `PreAlarmPolicyTest`, `ChallengeRunTest`); the Android side is
+  in the instrumented `RingFallbackTest`.
+
+## ADR-025 — Platform and accessibility review fixes
+- **Permanently denied permissions.** A runtime permission asked before that has
+  no rationale to show is permanently denied: the system answers "denied" with no
+  dialog. `PermissionFlow.action` then turns the button into "Open settings"
+  (notification settings for notifications, app details otherwise). Which
+  permissions were asked is kept in device-local prefs (`permissions_asked`, not
+  backed up). The scan-registration dialog uses the same rule for the camera.
+- **A ringing alarm is always reachable.** With notifications denied (API 33+) the
+  full-screen intent never shows and the service's background `startActivity` is
+  blocked. `MainActivity` now opens `RingingActivity` whenever it is resumed while
+  `RingingSession` holds a ring (`RingRoute`), so the challenge and the emergency
+  escape are one tap on the launcher icon away. Onboarding warns about this while
+  notifications are off; it is not a hard gate, so setup can still finish.
+- **Re-arm after restore.** Auto Backup restores the alarms DB at install time and
+  no re-arming broadcast follows. `RestoreBackupAgent` (`fullBackupOnly`, so the
+  backup itself is unchanged) asks `RescheduleReceiver` for `ACTION_REARM` 5 s
+  after `onRestoreFinished`, through an inexact `AlarmManager` alarm: the restore
+  process has no Hilt application to reschedule in. `UltimateAlarmApp` also runs
+  the idempotent `rescheduleAll("app_start")` on every start once the user is
+  unlocked (the coordinator is injected lazily so the DB is never opened during
+  direct boot). A restored app that is never opened may stay in the stopped state,
+  in which no broadcast reaches it; opening it once arms everything.
+- **R-200 accessible alternative.** `ChallengeType.accessibleAlternative()` in
+  `:domain` declares one per challenge: Math, Phrase and Memory are already
+  accessible (`SameChallenge`), Color Hunt is `Relaxed` (high-tolerance preset), OCR
+  and QR use `SpokenGuidance`, and Shake and Activity are `Substitute(MATH)`.
+  `ChallengeHost` applies it when a screen reader (touch exploration) or a switch
+  access service is on, and says so on screen. Other accessibility services
+  (password managers, automation) do not count, so they cannot be used to swap a
+  hard challenge for an easier one. The substitute is still a challenge: failing
+  it never dismisses. The notice and the challenge sit in one `Column` inside
+  `ChallengeHost`, because the ringing screen hosts the challenge in a `Box` and
+  the notice would otherwise be drawn over the top of the challenge.
+- **Large fonts on the ringing screen.** Snooze and Emergency stop have a minimum
+  height of 56 dp instead of a fixed one, and from font scale 1.5 they stack at
+  full width, so the label, the "or tap in" countdown and the hold progress fit
+  at 200 %.
+
 ## ADR-026 — Challenge review fixes: engagement, rep anti-cheat, Easy palette, ΔE
 - **Engagement is user input only (R-203).** `ChallengeInput` in `:domain` lists what
   happens on a challenge screen and whether it counts as engagement. Taps, "Lock in"

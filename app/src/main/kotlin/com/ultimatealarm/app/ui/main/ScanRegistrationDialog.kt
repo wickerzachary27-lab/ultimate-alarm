@@ -26,12 +26,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ultimatealarm.app.camera.CodeFrameScanner
 import com.ultimatealarm.app.camera.CodeScan
 import com.ultimatealarm.app.camera.RegistrationText
 import com.ultimatealarm.app.camera.TextFrameScanner
 import com.ultimatealarm.app.camera.TextScan
+import com.ultimatealarm.app.core.AppPermission
 import com.ultimatealarm.app.core.Capabilities
+import com.ultimatealarm.app.core.PermissionAction
+import com.ultimatealarm.app.core.PermissionFlow
+import com.ultimatealarm.app.core.Permissions
 import com.ultimatealarm.app.ui.challenge.ScanPreview
 import com.ultimatealarm.app.ui.challenge.rememberScanPreview
 import com.ultimatealarm.domain.model.RegisteredCode
@@ -49,6 +54,11 @@ fun ScanRegistrationDialog(
     val context = LocalContext.current
     var granted by remember { mutableStateOf(Capabilities.granted(context, Manifest.permission.CAMERA)) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    LifecycleResumeEffect(Unit) {
+        // Back from the settings page: pick up a grant made there.
+        granted = Capabilities.granted(context, Manifest.permission.CAMERA)
+        onPauseOrDispose { }
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(Modifier.fillMaxSize()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -71,7 +81,15 @@ fun ScanRegistrationDialog(
                 )
                 when {
                     !granted ->
-                        Button(onClick = { launcher.launch(Manifest.permission.CAMERA) }) { Text("Allow camera") }
+                        Button(onClick = {
+                            val camera = Manifest.permission.CAMERA
+                            if (buttonAction(context, camera) == PermissionAction.REQUEST) {
+                                PermissionFlow.markAsked(context, camera)
+                                launcher.launch(camera)
+                            } else {
+                                context.startActivity(Permissions.settingsIntent(context, AppPermission.CAMERA))
+                            }
+                        }) { Text("Allow camera") }
                     kind == ScanKind.TEXT -> TextRegistration(onText, onDismiss)
                     else -> CodeRegistration(onCode, onDismiss)
                 }

@@ -1,0 +1,100 @@
+package com.ultimatealarm.app
+
+import android.Manifest
+import android.app.Notification
+import android.app.NotificationManager
+import android.media.AudioAttributes
+import android.os.Build
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.common.truth.Truth.assertThat
+import com.ultimatealarm.app.ring.Notifications
+import com.ultimatealarm.app.ring.RingingService
+import com.ultimatealarm.app.ring.RingingSession
+import com.ultimatealarm.app.scheduling.AlarmEventKind
+import com.ultimatealarm.app.scheduling.AlarmReceiver
+import com.ultimatealarm.app.scheduling.AndroidAlarmScheduler
+import com.ultimatealarm.app.scheduling.DirectBootStore
+import com.ultimatealarm.domain.challenge.DismissReason
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The paths taken when the normal ringing path breaks (R-143, R-144). */
+@RunWith(AndroidJUnit4::class)
+class RingFallbackTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context = instrumentation.targetContext
+    private val nm = context.getSystemService(NotificationManager::class.java)
+
+    @Before
+    fun setUp() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    @After
+    fun tearDown() {
+        if (RingingSession.isRinging) RingingService.dismiss(context, DismissReason.TEST)
+        waitUntil(20_000) { !RingingSession.isRinging }
+        nm.cancel(Notifications.ID_FALLBACK)
+        val mirror = DirectBootStore(context)
+        mirror.read().filter { it.kind == AlarmEventKind.RESCUE }.forEach { AndroidAlarmScheduler(context).cancel(it.alarmId, it.kind) }
+        mirror.mutate { events -> events.filterNot { it.kind == AlarmEventKind.RESCUE } }
+    }
+
+    private fun waitUntil(
+        timeoutMs: Long,
+        condition: () -> Boolean,
+    ): Boolean {
+        val end = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < end) {
+            if (condition()) return true
+            Thread.sleep(250)
+        }
+        return condition()
+    }
+
+    @Test
+    fun theFallbackNotificationIsAudibleAndARescueIsArmed() {
+        // Regression: the fallback used the silent ringing channel and nothing re-rang the alarm later.
+        AlarmReceiver.onServiceStartFailed(context, -21, AlarmEventKind.MAIN)
+        val channel = nm.getNotificationChannel(Notifications.CHANNEL_FALLBACK)
+        assertThat(channel).isNotNull()
+        assertThat(channel.sound).isNotNull()
+        assertThat(channel.audioAttributes.usage).isEqualTo(AudioAttributes.USAGE_ALARM)
+        assertThat(channel.shouldVibrate()).isTrue()
+        val posted = nm.activeNotifications.firstOrNull { it.id == Notifications.ID_FALLBACK }
+        assertThat(posted).isNotNull()
+        assertThat(posted!!.notification.flags and Notification.FLAG_INSISTENT).isNotEqualTo(0)
+        assertThat(DirectBootStore(context).read().any { it.alarmId == -21L && it.kind == AlarmEventKind.RESCUE }).isTrue()
+    }
+
+    @Test
+    fun theFallbackScreenStartsTheRingInsteadOfClosing() {
+        // Regression: the fallback's full-screen intent opened a ringing screen that finished at once, silently.
+        assertThat(RingingSession.isRinging).isFalse()
+        Notifications.postFallbackFullScreen(context, "Alarm", -22, AlarmEventKind.TEST)
+        val posted = nm.activeNotifications.first { it.id == Notifications.ID_FALLBACK }
+        posted.notification.contentIntent.send()
+        assertThat(waitUntil(30_000) { RingingSession.isRinging }).isTrue()
+        assertThat(RingingSession.state.value!!.alarmId).isEqualTo(-22L)
+    }
+
+    @Test
+    fun theSunriseNotificationCanOpenTheSunriseScreenFromTheBackground() {
+        // Regression: the sunrise screen was started with a plain startActivity, which API 29+ blocks.
+        val n = Notifications.sunrise(context, minutes = 10)
+        assertThat(n.fullScreenIntent).isNotNull()
+        assertThat(nm.getNotificationChannel(n.channelId).importance).isEqualTo(NotificationManager.IMPORTANCE_HIGH)
+        // Regression: NotificationCompat.setSilent(true) put it in a "silent" group with GROUP_ALERT_SUMMARY,
+        // and SystemUI suppresses the full-screen intent of a group-alert-suppressed child (API 33+).
+        assertThat(n.group).isNull()
+        assertThat(n.groupAlertBehavior).isNotEqualTo(Notification.GROUP_ALERT_SUMMARY)
+        // Silence comes from the channel instead.
+        assertThat(nm.getNotificationChannel(n.channelId).sound).isNull()
+        assertThat(nm.getNotificationChannel(n.channelId).shouldVibrate()).isFalse()
+    }
+}

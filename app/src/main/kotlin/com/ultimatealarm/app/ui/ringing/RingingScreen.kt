@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
@@ -42,9 +43,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.ultimatealarm.app.ring.ChallengeRun
 import com.ultimatealarm.app.ring.RingState
 import com.ultimatealarm.app.ui.challenge.ChallengeHost
-import com.ultimatealarm.domain.challenge.ChainProgress
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.challenge.EscapePolicy
 import kotlinx.coroutines.delay
@@ -57,7 +58,7 @@ import kotlin.random.Random
 @Composable
 fun RingingScreen(
     state: RingState,
-    chain: ChainProgress,
+    run: ChallengeRun,
     escape: EscapePolicy,
     onInteract: () -> Unit,
     onChainComplete: (failures: Int, snoozeMode: Boolean) -> Unit,
@@ -65,9 +66,11 @@ fun RingingScreen(
     onEscape: (DismissReason) -> Unit,
 ) {
     val alarm = state.alarm
+    val chain = run.chain
+    // Seeded from the ring's ChallengeRun and written back to it, so a re-created screen resumes (R-201).
     var stepIndex by remember { mutableIntStateOf(chain.index) }
-    var failures by remember { mutableIntStateOf(0) }
-    var snoozeMode by remember { mutableStateOf(false) }
+    var failures by remember { mutableIntStateOf(run.failures) }
+    var snoozeMode by remember { mutableStateOf(run.snoozeMode) }
     var now by remember { mutableStateOf(Instant.now()) }
     var showEscapeMath by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -121,27 +124,47 @@ fun RingingScreen(
             Box(Modifier.fillMaxWidth()) {
                 ChallengeHost(current, stepIndex, alarm, onInteract) { f ->
                     failures += f
+                    run.failures = failures
                     chain.advance()
                     stepIndex = chain.index
                     if (chain.isComplete) onChainComplete(failures, snoozeMode)
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        val stacked = RingingControlsLayout.stacked(LocalDensity.current.fontScale)
+        val controls: @Composable (Modifier) -> Unit = { cell ->
             if (snoozeAllowed && !snoozeMode) {
                 OutlinedButton(
                     onClick = {
                         onInteract()
-                        if (alarm!!.snooze.challengeToSnooze) snoozeMode = true else onSnoozeNoChallenge()
+                        if (alarm!!.snooze.challengeToSnooze) {
+                            snoozeMode = true
+                            run.snoozeMode = true
+                        } else {
+                            onSnoozeNoChallenge()
+                        }
                     },
-                    modifier = Modifier.weight(1f).height(56.dp),
+                    modifier = cell.heightIn(min = RingingControlsLayout.MIN_HEIGHT_DP.dp),
                 ) {
                     val len = alarm!!.snooze.nextLength(alarm.snoozeCount)?.toMinutes()
-                    Text(if (alarm.snooze.challengeToSnooze) "Snooze ($len min, challenge)" else "Snooze $len min")
+                    Text(
+                        if (alarm.snooze.challengeToSnooze) "Snooze ($len min, challenge)" else "Snooze $len min",
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
-            EscapeButton(escape, state.startedAt, now, Modifier.weight(1f), onTimeEscape = { onEscape(DismissReason.ESCAPE_TIMEOUT) }) {
+            EscapeButton(escape, state.startedAt, now, cell, onTimeEscape = { onEscape(DismissReason.ESCAPE_TIMEOUT) }) {
                 showEscapeMath = true
+            }
+        }
+        // R-207: at large font scales the two controls stack so their labels, countdown and progress all fit.
+        if (stacked) {
+            Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                controls(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                controls(Modifier.weight(1f))
             }
         }
     }
@@ -162,7 +185,7 @@ private fun EscapeButton(
     val label = if (timeOk) "Emergency stop" else "Hold 3 s for emergency stop"
     Box(
         modifier
-            .height(56.dp)
+            .heightIn(min = RingingControlsLayout.MIN_HEIGHT_DP.dp)
             .background(MaterialTheme.colorScheme.surface)
             .semantics {
                 contentDescription = label
@@ -198,7 +221,7 @@ private fun EscapeButton(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(label, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
             if (!timeOk) {
                 val left = escape.remaining(startedAt, now)

@@ -13,11 +13,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.ultimatealarm.app.core.Permissions
+import com.ultimatealarm.app.ring.RingingSession
 import com.ultimatealarm.app.ui.extras.ExtrasViewModel
 import com.ultimatealarm.app.ui.extras.NapDialog
 import com.ultimatealarm.app.ui.extras.SettingsScreen
@@ -29,6 +33,9 @@ import com.ultimatealarm.app.ui.stats.StatsScreen
 import com.ultimatealarm.app.ui.theme.UltimateAlarmTheme
 import com.ultimatealarm.domain.model.Alarm
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -36,6 +43,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            // An alarm ringing while the app is opened: go to its screen (challenge + emergency escape, R-140/R-206).
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                RingingSession.state.map(RingRoute::shouldOpenRinging).distinctUntilChanged().collect { ringing ->
+                    if (ringing) RingRoute.openRinging(this@MainActivity)
+                }
+            }
+        }
         val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
         val onboarded = prefs.getBoolean(KEY_ONBOARDED, false)
         setContent {
