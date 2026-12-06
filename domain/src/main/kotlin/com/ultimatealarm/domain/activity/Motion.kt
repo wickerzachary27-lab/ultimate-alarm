@@ -209,8 +209,10 @@ enum class RepKind { SQUAT, JUMPING_JACK }
 /**
  * Rep counter on accelerometer traces (R-342).
  * - Squat: slow vertical cycle; a rep is a dip below −[squatDipMs2] followed by a rise above +[squatDipMs2]
- *   of the smoothed vertical acceleration, cycles ≥ 1 s.
+ *   of the smoothed vertical acceleration, at least 350 ms from dip to rise (walking steps are quicker), cycles ≥ 1 s.
  * - Jumping jack: landing impacts; magnitude spikes above [jackImpactG] g at least 450 ms apart.
+ * Anti-cheat (R-343): a candidate rep is vetoed ([lastVetoed]) while [HandShakeClassifier] reports hand shaking or
+ * fast bouncing, so shaking the phone in bed earns nothing.
  */
 class RepCounter(
     private val kind: RepKind,
@@ -219,17 +221,26 @@ class RepCounter(
 ) {
     private val splitter = GravitySplitter(alpha = 0.02f)
     private val smooth = LowPass3(0.15f)
+    private val shake = HandShakeClassifier()
     private var dipped = false
+    private var dipStart = 0L
     private var lastRep = Long.MIN_VALUE / 2
     var count = 0
         private set
 
+    /** True when the last candidate rep was vetoed because the phone was being shaken or bounced (R-343). */
+    var lastVetoed = false
+        private set
+
     fun add(s: AccelSample): Boolean {
-        val rep =
+        shake.add(s)
+        val candidate =
             when (kind) {
                 RepKind.SQUAT -> squat(s)
                 RepKind.JUMPING_JACK -> jack(s)
             }
+        if (candidate) lastVetoed = shake.isShaking()
+        val rep = candidate && !lastVetoed
         if (rep) {
             count++
             lastRep = s.tMillis
@@ -241,19 +252,22 @@ class RepCounter(
         val (v, _) = splitter.split(s)
         smooth.update(AccelSample(s.tMillis, v, 0f, 0f))
         val cur = smooth.x
-        if (cur < -squatDipMs2) dipped = true
-        return if (dipped && cur > squatDipMs2 && s.tMillis - lastRep >= SQUAT_MIN_MS) {
-            dipped = false
-            true
-        } else {
-            false
+        if (cur < -squatDipMs2 && !dipped) {
+            dipped = true
+            dipStart = s.tMillis
         }
+        if (!dipped || cur <= squatDipMs2) return false
+        // A squat's descent is slow; a walking step goes from dip to push-off in a fraction of a second, and
+        // such a quick cycle is discarded rather than carried over into the next one.
+        dipped = false
+        return s.tMillis - dipStart >= SQUAT_MIN_DESCENT_MS && s.tMillis - lastRep >= SQUAT_MIN_MS
     }
 
     private fun jack(s: AccelSample): Boolean = abs(s.magnitude / GRAVITY) > jackImpactG && s.tMillis - lastRep >= JACK_MIN_MS
 
     private companion object {
         const val SQUAT_MIN_MS = 1_000L
+        const val SQUAT_MIN_DESCENT_MS = 350L
         const val JACK_MIN_MS = 450L
     }
 }

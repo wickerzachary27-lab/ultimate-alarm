@@ -93,6 +93,29 @@ class TraceTest {
     }
 
     @Test
+    fun repModesRejectShakingAndBouncing() {
+        // Regression (challenges-2, R-343): shaking or bouncing the phone in bed must not earn reps.
+        fun count(
+            kind: RepKind,
+            name: String,
+        ): Int {
+            val r = RepCounter(kind)
+            trace(name).forEach(r::add)
+            return r.count
+        }
+        val cheats = listOf("shake_40_at_4hz.csv", "bounce_fast_20s.csv", "hand_shake_20s.csv", "hand_shake_slow_20s.csv")
+        for (kind in RepKind.entries) {
+            cheats.forEach { assertWithMessage("$kind on $it").that(count(kind, it)).isEqualTo(0) }
+        }
+        // Walking is not squatting: 60 steps used to earn 30 squats; a few may slip through at walk start/stop.
+        assertThat(count(RepKind.SQUAT, "walk_pocket_60_steps.csv")).isEqualTo(0)
+        assertThat(count(RepKind.SQUAT, "walk_hand_40_steps.csv")).isAtMost(3)
+        // Real exercise still counts.
+        assertThat(count(RepKind.SQUAT, "squats_10.csv")).isIn(9..11)
+        assertThat(count(RepKind.JUMPING_JACK, "jumping_jacks_15.csv")).isIn(14..16)
+    }
+
+    @Test
     fun shakeCounter() {
         fun count(
             threshold: Float,

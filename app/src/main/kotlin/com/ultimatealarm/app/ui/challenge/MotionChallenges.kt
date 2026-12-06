@@ -130,7 +130,9 @@ fun ActivityUi(
             object : MotionListener {
                 override fun onAccel(sample: AccelSample) {
                     if (reps != null) {
-                        if (reps.add(sample)) publish(reps.count)
+                        val counted = reps.add(sample)
+                        message = if (reps.lastVetoed) "That looks like shaking. Do the real exercise." else null
+                        if (counted) publish(reps.count)
                     } else {
                         val before = steps?.steps
                         steps?.onAccel(sample)
