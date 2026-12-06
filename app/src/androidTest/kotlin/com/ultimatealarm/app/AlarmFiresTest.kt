@@ -77,7 +77,12 @@ class AlarmFiresTest {
     fun savingAnAlarmRegistersAnAlarmClock() =
         runBlocking {
             val coordinator =
-                AlarmCoordinator(AlarmRepository(db.alarmDao()), scheduler, DirectBootStore(context)) { Clock.systemDefaultZone() }
+                AlarmCoordinator(
+                    AlarmRepository(db.alarmDao()),
+                    scheduler,
+                    DirectBootStore(context),
+                    clockProvider = { Clock.systemDefaultZone() },
+                )
             val time =
                 LocalTime
                     .now()

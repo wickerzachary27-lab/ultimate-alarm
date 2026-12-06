@@ -26,6 +26,7 @@ class AlarmReceiver : BroadcastReceiver() {
         when (kind) {
             AlarmEventKind.PRE_ALARM -> safely("PRE_ALARM_FAIL") { PreAlarmService.start(context, alarmId) }
             AlarmEventKind.WAKE_CHECK -> safely("WAKE_CHECK_FAIL") { WakeCheckNotifier.ask(context, alarmId) }
+            AlarmEventKind.BEDTIME -> safely("BEDTIME_FAIL") { Notifications.bedtime(context) }
             else -> ring(context, alarmId, kind)
         }
     }

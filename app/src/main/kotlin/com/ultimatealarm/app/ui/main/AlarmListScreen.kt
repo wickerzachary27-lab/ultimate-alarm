@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -60,6 +61,8 @@ fun AlarmListScreen(
     onTest: () -> Unit,
     onPermissions: () -> Unit,
     onStats: () -> Unit,
+    onSettings: () -> Unit,
+    onNap: () -> Unit,
 ) {
     var now by remember { mutableStateOf(Instant.now()) }
     LaunchedEffect(Unit) {
@@ -73,8 +76,9 @@ fun AlarmListScreen(
             TopAppBar(
                 title = { Text("Ultimate Alarm") },
                 actions = {
+                    IconButton(onClick = onNap) { Icon(Icons.Default.Timer, contentDescription = "Nap timer") }
                     IconButton(onClick = onStats) { Icon(Icons.Default.BarChart, contentDescription = "Statistics") }
-                    IconButton(onClick = onPermissions) { Icon(Icons.Default.Settings, contentDescription = "Permissions and settings") }
+                    IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, contentDescription = "Settings") }
                 },
             )
         },

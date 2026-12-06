@@ -3,6 +3,11 @@
     <string name="channel_ringing">Ringing alarm</string>
     <string name="channel_wake_check">Wake-up check</string>
     <string name="channel_reminders">Reminders</string>
+    <string name="bedtime_title">Time to wind down</string>
+    <string name="bedtime_text">Head to bed now to get your target sleep before the next alarm.</string>
+    <string name="tile_label">Next alarm</string>
+    <string name="tile_none">No alarm set</string>
+    <string name="widget_description">Shows your next alarm</string>
     <string name="ringing_title">Alarm</string>
     <string name="ringing_tap_to_dismiss">Tap to open the challenge</string>
     <string name="wake_check_title">Are you up?</string>

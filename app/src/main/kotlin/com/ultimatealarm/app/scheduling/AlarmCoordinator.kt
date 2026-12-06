@@ -5,6 +5,7 @@ import com.ultimatealarm.app.data.AlarmRepository
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.schedule.FireKind
 import com.ultimatealarm.domain.schedule.NextFireCalculator
+import com.ultimatealarm.domain.wake.BedtimePlanner
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
@@ -18,6 +19,8 @@ class AlarmCoordinator(
     private val scheduler: AlarmScheduler,
     private val mirror: DirectBootStore,
     private val clockProvider: () -> Clock,
+    private val bedtimeSleepMinutes: () -> Int? = { null },
+    private val onChanged: () -> Unit = {},
 ) {
     private val clock: Clock get() = clockProvider()
 
@@ -41,11 +44,7 @@ class AlarmCoordinator(
             val now = Instant.now(clock)
             val zone = clock.zone
             val alarms = repository.all()
-            val keep =
-                mirror
-                    .read()
-                    .filter { it.kind == AlarmEventKind.WAKE_CHECK || it.kind == AlarmEventKind.WAKE_CHECK_DEADLINE }
-                    .filter { it.atMillis > now.toEpochMilli() }
+            val keep = retainedOneOffs(mirror.read(), now.toEpochMilli())
             val events = mutableListOf<MirroredEvent>()
             for (alarm in alarms) {
                 scheduler.cancel(alarm.id, AlarmEventKind.MAIN)
@@ -61,7 +60,9 @@ class AlarmCoordinator(
                     events += MirroredEvent(alarm.id, pre.at.toEpochMilli(), AlarmEventKind.PRE_ALARM, alarm.label)
                 }
             }
+            scheduleBedtime(events, now)
             mirror.write(events + keep)
+            onChanged()
             LocalLog.i("RESCHEDULE", "reason=$reason alarms=${alarms.size} events=${events.size} zone=$zone")
         }
 
@@ -85,6 +86,7 @@ class AlarmCoordinator(
     ) {
         scheduler.schedule(alarmId, kind, at)
         mirror.upsert(MirroredEvent(alarmId, at.toEpochMilli(), kind, label))
+        onChanged()
     }
 
     fun cancelOneOff(
@@ -93,6 +95,18 @@ class AlarmCoordinator(
     ) {
         scheduler.cancel(alarmId, kind)
         mirror.remove(alarmId, kind)
+        onChanged()
+    }
+
+    /** Bedtime reminder for the earliest upcoming alarm (R-500). Not mirrored: a missed reminder is not rung later. */
+    private fun scheduleBedtime(
+        events: List<MirroredEvent>,
+        now: Instant,
+    ) {
+        scheduler.cancel(Bedtime.ID, AlarmEventKind.BEDTIME)
+        val sleep = bedtimeSleepMinutes() ?: return
+        val next = events.filter { it.kind == AlarmEventKind.MAIN }.minOfOrNull { it.atMillis }?.let(Instant::ofEpochMilli)
+        BedtimePlanner.reminderAt(next, sleep, now)?.let { scheduler.schedule(Bedtime.ID, AlarmEventKind.BEDTIME, it) }
     }
 
     private fun cancelAll(id: Long) = AlarmEventKind.entries.forEach { cancelOneOff(id, it) }

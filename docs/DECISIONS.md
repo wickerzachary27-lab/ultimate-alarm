@@ -128,3 +128,27 @@ Design choices the traces enforce:
   The classifier also vetoes hardware step-detector events.
 - One shake is a back-and-forth (peak, then an opposing peak), so the count does
   not depend on shaking speed.
+
+## ADR-018 — Event request codes, reminders, and one-off events
+- PendingIntent request codes are `alarmId × 16 + kind.ordinal`. The stride used to be
+  `AlarmEventKind.entries.size`, so appending a kind re-keyed every existing pending
+  intent and cancellation would miss them. 16 leaves room to grow; a test pins it.
+- The bedtime reminder is a notification, not an alarm. It uses
+  `setAndAllowWhileIdle` so it neither needs the exact-alarm permission nor shows up
+  as the system's "next alarm". It is not mirrored: a reminder missed while the
+  phone was off is not shown late. Everything that *rings* still uses
+  `setAlarmClock` only (ADR-003).
+- Nap and test alarms are one-offs outside any stored alarm (negative ids). They are
+  kept in the direct-boot mirror across reschedules (`retainedOneOffs`) so they are
+  re-armed after a reboot before unlock.
+- The widget and Quick Settings tile read the mirror, not Room, so they work before
+  first unlock; the coordinator refreshes them after every change.
+
+## ADR-019 — Backup format
+JSON backups (`format: "ultimate-alarm-backup"`, `version: 1`) hold alarms without
+database ids or transient state (snooze, skip) plus settings as string pairs.
+Unknown keys are ignored (forward-compatible); newer versions are refused. An invalid
+alarm is skipped and counted rather than failing the whole import, and alarms that
+already exist (same time, days, label, challenges, difficulty) are not duplicated.
+Registered OCR text and QR payloads are included because the user chose to export
+them; the file only goes where the user saves it (no network, R-004).

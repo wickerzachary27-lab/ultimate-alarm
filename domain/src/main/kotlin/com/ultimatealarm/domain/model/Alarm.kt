@@ -25,6 +25,7 @@ enum class VibrationPattern(
 enum class OcrMode { REGISTERED_TEXT, WORD_HUNT }
 
 /** What the Activity challenge counts (R-340, R-342). */
+@Serializable
 enum class ActivityMode { STEPS, SQUATS, JUMPING_JACKS }
 
 /** A code registered for the QR/Barcode challenge (R-363). */
