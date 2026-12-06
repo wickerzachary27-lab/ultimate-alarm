@@ -15,7 +15,8 @@ import com.ultimatealarm.domain.model.Alarm
 /** What the device can do right now, for challenge resolution at ring time (R-205). */
 object Capabilities {
     /** Challenge types with a shipped implementation. Others resolve to the backup. */
-    val implemented: Set<ChallengeType> = setOf(ChallengeType.MATH, ChallengeType.COLOR_HUNT)
+    val implemented: Set<ChallengeType> =
+        setOf(ChallengeType.MATH, ChallengeType.COLOR_HUNT, ChallengeType.OCR, ChallengeType.QR_BARCODE)
 
     fun available(
         context: Context,
