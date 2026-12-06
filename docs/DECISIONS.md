@@ -215,7 +215,7 @@ only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 
-## ADR-NEXT — Ring bookkeeping before unlock, overlapping rings, failed snoozes
+## ADR-023 — Ring bookkeeping before unlock, overlapping rings, failed snoozes
 - **Deferred dismissal.** A ring that ends without its alarm loaded (before first
   unlock, or the 2 s load timed out and a 10 s retry at dismiss also failed) stores a
   `PendingDismiss(alarmId, dismissedAt)` in device-protected storage
