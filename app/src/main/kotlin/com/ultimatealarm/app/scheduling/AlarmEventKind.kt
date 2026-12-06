@@ -67,16 +67,18 @@ fun nextRinging(
 /**
  * Events to re-arm from the mirror, each with the time to arm it at. A past ringing event was missed while the
  * phone was off, so it rings right away, but only after a boot ([ringMissed]): on a clock or zone change it
- * already fired (or AlarmManager fires it anyway), and re-arming it would ring it a second time.
+ * already fired (or AlarmManager fires it anyway), and re-arming it would ring it a second time. A ring missed
+ * more than [maxAgeMillis] ago is dropped, as in [missedRings] (ADR-027), whichever path the boot takes.
  */
 fun mirrorRearm(
     mirror: List<MirroredEvent>,
     nowMillis: Long,
     ringMissed: Boolean,
     graceMillis: Long,
+    maxAgeMillis: Long,
 ): List<Pair<MirroredEvent, Long>> =
     mirror
-        .filter { it.atMillis > nowMillis || (ringMissed && it.kind.rings) }
+        .filter { it.atMillis > nowMillis || (ringMissed && it.kind.rings && it.atMillis >= nowMillis - maxAgeMillis) }
         .map { it to if (it.atMillis > nowMillis) it.atMillis else nowMillis + graceMillis }
 
 /**
@@ -115,7 +117,7 @@ fun missedRings(
 ): MissedRings? {
     val past = mirror.filter { it.kind.rings && it.atMillis <= nowMillis }
     val oldest = nowMillis - maxAgeMillis
-    val interrupted = ringing?.takeIf { it.startedAtMillis >= oldest }
+    val interrupted = ringingAfterBoot(ringing, nowMillis, maxAgeMillis)
     val records =
         past
             .filter { it.atMillis >= oldest }
@@ -129,3 +131,19 @@ fun missedRings(
     val rescueFor = interrupted?.alarmId ?: records.firstOrNull()?.alarmId ?: return null
     return MissedRings(rescueFor, records.filterNot { it.alarmId == interrupted?.alarmId }, mirror - past.toSet())
 }
+
+/**
+ * The interrupted-ring record a new boot keeps: a ring cut off more than [maxAgeMillis] ago is dropped with the
+ * rings the phone missed (ADR-027). Kept, a later ring of another alarm would queue it (RingStart.displaced).
+ */
+fun ringingAfterBoot(
+    ringing: RingingRecord?,
+    nowMillis: Long,
+    maxAgeMillis: Long,
+): RingingRecord? = ringing?.takeIf { it.startedAtMillis >= nowMillis - maxAgeMillis }
+
+/** The interrupted-ring record once alarm [deletedId] is deleted: a deleted alarm never rings again. */
+fun ringingAfterDelete(
+    ringing: RingingRecord?,
+    deletedId: Long,
+): RingingRecord? = ringing?.takeUnless { it.alarmId == deletedId }
