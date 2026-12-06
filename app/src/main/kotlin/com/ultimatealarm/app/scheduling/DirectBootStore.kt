@@ -1,6 +1,7 @@
 package com.ultimatealarm.app.scheduling
 
 import android.content.Context
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -33,6 +34,8 @@ class DirectBootStore(
     private val prefs = context.createDeviceProtectedStorageContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val serializer = ListSerializer(MirroredEvent.serializer())
     private val json = Json { ignoreUnknownKeys = true }
+    private val pendingSerializer = ListSerializer(PendingDismiss.serializer())
+    private val ringingListSerializer = ListSerializer(RingingRecord.serializer())
 
     fun write(events: List<MirroredEvent>) = mutate { events }
 
@@ -78,6 +81,42 @@ class DirectBootStore(
     private fun decodeRinging(text: String): RingingRecord? =
         runCatching { json.decodeFromString(RingingRecord.serializer(), text) }.getOrNull()
 
+    /** Dismissals not yet applied to their alarm (R-101); see [PendingDismiss]. */
+    fun pendingDismissals(): List<PendingDismiss> = readList(KEY_PENDING_DISMISS, pendingSerializer)
+
+    fun addPendingDismiss(dismiss: PendingDismiss) =
+        mutateList(KEY_PENDING_DISMISS, pendingSerializer) { list -> list.filterNot { it.alarmId == dismiss.alarmId } + dismiss }
+
+    fun removePendingDismissals(applied: List<PendingDismiss>) = mutateList(KEY_PENDING_DISMISS, pendingSerializer) { it - applied.toSet() }
+
+    /** Rings that fired while another alarm was ringing, oldest first; each rings after the current one ends. */
+    fun queuedRings(): List<RingingRecord> = readList(KEY_QUEUED, ringingListSerializer)
+
+    fun enqueueRing(record: RingingRecord) = mutateList(KEY_QUEUED, ringingListSerializer) { enqueueRing(it, record) }
+
+    /** Removes and returns the queued ring of [alarmId], if any. */
+    fun claimQueuedRing(alarmId: Long): RingingRecord? {
+        var claimed: RingingRecord? = null
+        mutateList(KEY_QUEUED, ringingListSerializer) { queue ->
+            claimed = queue.firstOrNull { it.alarmId == alarmId }
+            queue.filterNot { it.alarmId == alarmId }
+        }
+        return claimed
+    }
+
+    private fun <T> readList(
+        key: String,
+        serializer: KSerializer<List<T>>,
+    ): List<T> = prefs.getString(key, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() } ?: emptyList()
+
+    private fun <T> mutateList(
+        key: String,
+        serializer: KSerializer<List<T>>,
+        transform: (List<T>) -> List<T>,
+    ) = synchronized(LOCK) {
+        prefs.edit().putString(key, json.encodeToString(serializer, transform(readList(key, serializer)))).commit()
+    }
+
     /** Runs [block] under the mirror's process-wide lock, so a cancel and a reschedule's re-arm cannot interleave. */
     fun <T> locked(block: () -> T): T = synchronized(LOCK, block)
 
@@ -85,6 +124,14 @@ class DirectBootStore(
         const val PREFS = "direct_boot_mirror"
         const val KEY = "events"
         const val KEY_RINGING = "ringing"
+        const val KEY_PENDING_DISMISS = "pending_dismiss"
+        const val KEY_QUEUED = "queued_rings"
         val LOCK = Any()
     }
 }
+
+/** The queue with [record] added at the end, unless its alarm is already waiting. */
+fun enqueueRing(
+    queue: List<RingingRecord>,
+    record: RingingRecord,
+): List<RingingRecord> = if (queue.any { it.alarmId == record.alarmId }) queue else queue + record

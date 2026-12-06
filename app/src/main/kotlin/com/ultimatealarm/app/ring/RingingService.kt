@@ -17,6 +17,7 @@ import com.ultimatealarm.app.data.StatsRecorder
 import com.ultimatealarm.app.scheduling.AlarmCoordinator
 import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.scheduling.DirectBootStore
+import com.ultimatealarm.app.scheduling.PendingDismiss
 import com.ultimatealarm.app.scheduling.RingingRecord
 import com.ultimatealarm.domain.audio.VolumePolicy
 import com.ultimatealarm.domain.challenge.DismissReason
@@ -89,11 +90,11 @@ class RingingService : Service() {
     private fun startRinging(intent: Intent?) {
         val resumed = resumedRing(intent)
         val alarmId = resumed?.alarmId ?: intent?.getLongExtra(EXTRA_ALARM_ID, NO_ID) ?: NO_ID
-        val kind = resumed?.kind ?: kindOf(intent)
-        if (RingingSession.isRinging) {
-            LocalLog.i("RING_MERGED", "id=$alarmId kind=$kind while ringing")
-            return
-        }
+        val fired = resumed?.kind ?: kindOf(intent)
+        val current = RingingSession.state.value
+        if (current != null) return ringWhileRinging(current, alarmId, fired)
+        val carried = carriedRing(alarmId, fired, resumed)
+        val kind = claimQueued(alarmId, fired, carried)
         val now = Instant.now()
         val locked = !isUnlocked()
         // Start sound immediately with defaults; never wait on storage before making noise.
@@ -104,10 +105,10 @@ class RingingService : Service() {
             LocalLog.e("PLAYER_START_FAIL", t = e)
         }
         // A resumed ring keeps its start time: the volume stays at full and the challenge time stays honest.
-        val startedAt = resumed?.let { Instant.ofEpochMilli(it.startedAtMillis) } ?: now
+        val startedAt = carried?.let { Instant.ofEpochMilli(it.startedAtMillis) } ?: now
         RingingSession.begin(RingState(alarmId, kind, startedAt, alarm = null, locked = locked))
-        LocalLog.i("RING_START", "id=$alarmId kind=$kind locked=$locked resumed=${resumed != null}")
-        val record = RingingRecord(alarmId, kind, startedAt.toEpochMilli(), resumed?.eventId)
+        LocalLog.i("RING_START", "id=$alarmId kind=$kind locked=$locked resumed=${carried != null}")
+        val record = RingingRecord(alarmId, kind, startedAt.toEpochMilli(), carried?.eventId)
         runCatching { mirror.ringing = record }.onFailure { LocalLog.e("RINGING_RECORD_FAIL", t = it) }
         // A fired one-off must not stay mirrored, or the next locked boot would ring it again as "missed".
         if (kind.isOneOff) runCatching { coordinator.cancelOneOff(alarmId, kind) }.onFailure { LocalLog.e("ONE_OFF_CLEAR_FAIL", t = it) }
@@ -129,6 +130,56 @@ class RingingService : Service() {
             volumeLoop()
         }
         tryLaunchActivity()
+    }
+
+    /**
+     * The ring this one carries on: a sticky restart's [resumed] ring, or else the ring a killed process left behind
+     * (no sticky restart yet). A rescue of that alarm carries it on; another alarm queues it to ring next.
+     */
+    private fun carriedRing(
+        alarmId: Long,
+        fired: AlarmEventKind,
+        resumed: RingingRecord?,
+    ): RingingRecord? {
+        if (resumed != null) return resumed
+        val interrupted = runCatching { mirror.ringing }.getOrNull()
+        RingStart.displaced(alarmId, interrupted)?.let { other ->
+            runCatching { mirror.enqueueRing(other) }.onFailure { LocalLog.e("RING_QUEUE_FAIL", t = it) }
+            LocalLog.i("RING_QUEUED", "id=${other.alarmId} kind=${other.kind} interrupted by id=$alarmId")
+        }
+        return RingStart.carriedOn(alarmId, fired, interrupted)
+    }
+
+    /**
+     * This alarm is ringing now, so it no longer waits in the queue. A queued ring arrives as a rescue of its alarm:
+     * it rings as what it originally was. A carried-on ring keeps its own kind.
+     */
+    private fun claimQueued(
+        alarmId: Long,
+        fired: AlarmEventKind,
+        carried: RingingRecord?,
+    ): AlarmEventKind {
+        val queued = runCatching { mirror.claimQueuedRing(alarmId) }.getOrNull()
+        return when {
+            carried != null -> carried.kind
+            fired == AlarmEventKind.RESCUE && queued != null -> queued.kind
+            else -> fired
+        }
+    }
+
+    private fun ringWhileRinging(
+        current: RingState,
+        alarmId: Long,
+        kind: AlarmEventKind,
+    ) {
+        if (MergedRingPlan.of(current.alarmId, alarmId, kind) == MergedRingPlan.QUEUE) {
+            // Another alarm: it rings with its own challenge once this ring ends (never dropped).
+            runCatching { mirror.enqueueRing(RingingRecord(alarmId, kind, System.currentTimeMillis())) }
+                .onFailure { LocalLog.e("RING_QUEUE_FAIL", t = it) }
+            LocalLog.i("RING_QUEUED", "id=$alarmId kind=$kind while ringing id=${current.alarmId}")
+        } else {
+            LocalLog.i("RING_MERGED", "id=$alarmId kind=$kind while ringing")
+        }
     }
 
     /** Writes the ring to the wake-up history (R-502) and returns the event it belongs to, if any. */
@@ -180,7 +231,7 @@ class RingingService : Service() {
     }
 
     private fun snooze() {
-        val s = RingingSession.state.value ?: return stopEverything()
+        val s = RingingSession.state.value ?: return stopAndRingNext()
         val alarm = s.alarm
         if (alarm == null) {
             LocalLog.w("SNOOZE_IGNORED", "no alarm loaded")
@@ -193,35 +244,100 @@ class RingingService : Service() {
                 LocalLog.w("SNOOZE_REFUSED", "id=${alarm.id}")
                 return@launch
             }
-            withContext(Dispatchers.IO) {
-                runCatching { repository.save(snoozed) }
-                runCatching { s.eventId?.let { stats.snoozed(it) } }
-                runCatching { coordinator.rescheduleAll("snooze") }
+            val until = snoozed.schedule.snoozedUntil ?: return@launch
+            val armed =
+                withContext(Dispatchers.IO) {
+                    val saved = runCatching { repository.save(snoozed) }.onFailure { LocalLog.e("SNOOZE_SAVE_FAIL", t = it) }.isSuccess
+                    val rescheduled = saved && rescheduleForSnooze()
+                    when (SnoozeOutcome.of(saved, rescheduled)) {
+                        SnoozeOutcome.STOP -> true
+                        // Stored but not re-armed: arm the snooze itself, so stopping never leaves nothing armed.
+                        SnoozeOutcome.ARM_DIRECT ->
+                            runCatching { coordinator.scheduleOneOff(alarm.id, AlarmEventKind.SNOOZE, until, alarm.label) }
+                                .onFailure { LocalLog.e("SNOOZE_ARM_FAIL", t = it) }
+                                .isSuccess
+                        SnoozeOutcome.KEEP_RINGING -> false
+                    }
+                }
+            if (!armed) {
+                // Never fall back to silence (R-144): without a snooze armed, the alarm keeps ringing.
+                LocalLog.w("SNOOZE_NOT_ARMED", "id=${alarm.id} keeps ringing")
+                return@launch
             }
-            LocalLog.i("SNOOZED", "id=${alarm.id} until=${snoozed.schedule.snoozedUntil}")
-            stopEverything()
+            withContext(Dispatchers.IO) { runCatching { s.eventId?.let { stats.snoozed(it) } } }
+            LocalLog.i("SNOOZED", "id=${alarm.id} until=$until")
+            stopAndRingNext()
         }
     }
 
+    private suspend fun rescheduleForSnooze(): Boolean =
+        runCatching { coordinator.rescheduleAll("snooze") }.onFailure { LocalLog.e("SNOOZE_RESCHEDULE_FAIL", t = it) }.isSuccess
+
     private fun finish(reason: DismissReason) {
-        val s = RingingSession.state.value ?: return stopEverything()
+        val s = RingingSession.state.value ?: return stopAndRingNext()
         scope.launch {
             val now = Instant.now()
             withContext(Dispatchers.IO) {
-                val alarm = s.alarm
-                if (alarm != null) {
-                    runCatching { repository.save(RingTransitions.onDismissed(alarm, now)) }
-                    val check = WakeUpCheckMachine.onDismissed(alarm.wakeUpCheck, now)
-                    if (check is WakeUpCheckState.Scheduled && reason != DismissReason.TEST) {
-                        coordinator.scheduleOneOff(alarm.id, AlarmEventKind.WAKE_CHECK, check.at, alarm.label)
+                val locked = ringEndsLocked(s.locked, isUnlocked())
+                // The ring may have started before the alarm loaded (locked, slow first open): try again, the ring is over.
+                val alarm = s.alarm ?: if (locked || s.alarmId < 0) null else reloadAlarm(s.alarmId)
+                val applied =
+                    when (RingFinishPlan.of(s.alarmId, alarm != null)) {
+                        RingFinishPlan.APPLY -> alarm != null && applyDismiss(alarm, now, reason)
+                        RingFinishPlan.DEFER -> false
+                        RingFinishPlan.NONE -> true
                     }
+                if (!applied) {
+                    // Applied by the next unlocked reschedule, so a dismissed one-shot is disabled, not re-armed (R-101).
+                    runCatching { mirror.addPendingDismiss(PendingDismiss(s.alarmId, now.toEpochMilli())) }
+                        .onFailure { LocalLog.e("PENDING_DISMISS_STORE_FAIL", t = it) }
                 }
                 runCatching { s.eventId?.let { stats.ringEnded(it, now, reason, s.startedAt) } }
-                if (!s.locked) runCatching { coordinator.rescheduleAll("dismissed") }
+                if (locked) {
+                    // No reschedule before unlock: drop the event that rang, or a locked boot or clock change re-rings it.
+                    runCatching { coordinator.consumeFired(s.alarmId, s.kind) }.onFailure { LocalLog.e("CONSUME_FIRED_FAIL", t = it) }
+                } else {
+                    runCatching { coordinator.rescheduleAll("dismissed") }
+                }
             }
             LocalLog.i("RING_STOP", "id=${s.alarmId} reason=$reason")
-            stopEverything()
+            stopAndRingNext()
         }
+    }
+
+    /** Disables a one-shot etc. and arms the wake-up check. False when the alarm could not be saved. */
+    private suspend fun applyDismiss(
+        alarm: Alarm,
+        now: Instant,
+        reason: DismissReason,
+    ): Boolean {
+        val saved =
+            runCatching { repository.save(RingTransitions.onDismissed(alarm, now)) }
+                .onFailure { LocalLog.e("DISMISS_SAVE_FAIL", t = it) }
+                .isSuccess
+        val check = WakeUpCheckMachine.onDismissed(alarm.wakeUpCheck, now)
+        if (check is WakeUpCheckState.Scheduled && reason != DismissReason.TEST) {
+            runCatching { coordinator.scheduleOneOff(alarm.id, AlarmEventKind.WAKE_CHECK, check.at, alarm.label) }
+                .onFailure { LocalLog.e("WAKE_CHECK_ARM_FAIL", t = it) }
+        }
+        return saved
+    }
+
+    private suspend fun reloadAlarm(id: Long): Alarm? =
+        withTimeoutOrNull(RELOAD_TIMEOUT_MS) { runCatching { repository.get(id) }.getOrNull() }
+
+    /**
+     * Ends this ring. If another alarm fired meanwhile it was queued: arm it to ring right after, as a rescue of
+     * that alarm, so it gets its own ring and challenge (and survives a kill or reboot like any armed event).
+     */
+    private fun stopAndRingNext() {
+        val next = runCatching { mirror.queuedRings().firstOrNull() }.getOrNull()
+        if (next != null) {
+            runCatching { coordinator.scheduleOneOff(next.alarmId, AlarmEventKind.RESCUE, Instant.now().plusMillis(QUEUE_GAP_MS)) }
+                .onFailure { LocalLog.e("RING_NEXT_ARM_FAIL", t = it) }
+            LocalLog.i("RING_NEXT", "id=${next.alarmId} kind=${next.kind}")
+        }
+        stopEverything(keepRescueFor = next?.alarmId)
     }
 
     /** Keeps a rescue event armed while ringing so a crash or kill cannot silence the alarm (R-144, ADR-020). */
@@ -235,8 +351,8 @@ class RingingService : Service() {
         }
     }
 
-    private fun stopEverything() {
-        runCatching { coordinator.cancelAllRescues() }.onFailure { LocalLog.e("RESCUE_CLEAR_FAIL", t = it) }
+    private fun stopEverything(keepRescueFor: Long? = null) {
+        runCatching { coordinator.cancelAllRescues(keep = keepRescueFor) }.onFailure { LocalLog.e("RESCUE_CLEAR_FAIL", t = it) }
         runCatching { mirror.ringing = null }
         player?.stop()
         player = null
@@ -268,6 +384,8 @@ class RingingService : Service() {
         const val EXTRA_REASON = "reason"
         const val NO_ID = -1L
         private const val LOAD_TIMEOUT_MS = 2_000L
+        private const val RELOAD_TIMEOUT_MS = 10_000L
+        private const val QUEUE_GAP_MS = 2_000L
         private const val VOLUME_TICK_MS = 500L
 
         fun ring(

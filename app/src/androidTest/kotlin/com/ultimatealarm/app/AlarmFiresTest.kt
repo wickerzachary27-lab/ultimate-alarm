@@ -16,6 +16,7 @@ import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.scheduling.AndroidAlarmScheduler
 import com.ultimatealarm.app.scheduling.DirectBootStore
 import com.ultimatealarm.app.scheduling.MirroredEvent
+import com.ultimatealarm.app.scheduling.PendingDismiss
 import com.ultimatealarm.app.scheduling.RingingRecord
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.model.Alarm
@@ -222,6 +223,60 @@ class AlarmFiresTest {
                 coordinator.cancelAllRescues()
             }
         }
+
+    @Test
+    fun aDismissalPendingFromALockedRingDisablesTheOneShot() =
+        runBlocking {
+            // Regression: a one-shot dismissed before first unlock stayed enabled and the unlock reschedule re-armed it.
+            val mirror = DirectBootStore(context)
+            val repository = AlarmRepository(db.alarmDao())
+            val coordinator = AlarmCoordinator(repository, scheduler, mirror, clockProvider = { Clock.systemDefaultZone() })
+            val time =
+                LocalTime
+                    .now()
+                    .plusHours(3)
+                    .withSecond(0)
+                    .withNano(0)
+            val id = repository.save(Alarm(schedule = AlarmSchedule(time)))
+            mirror.addPendingDismiss(PendingDismiss(id, System.currentTimeMillis()))
+            coordinator.rescheduleAll("unlock")
+            assertThat(repository.get(id)!!.schedule.enabled).isFalse()
+            assertThat(mirror.read().none { it.alarmId == id && it.kind == AlarmEventKind.MAIN }).isTrue()
+            assertThat(mirror.pendingDismissals().none { it.alarmId == id }).isTrue()
+            coordinator.delete(id)
+        }
+
+    @Test
+    fun aClockChangeWhileLockedDoesNotReRingAPastEvent() {
+        // Regression: a MAIN that already rang before unlock was re-armed at now + 5 s by every TIME_SET.
+        val mirror = DirectBootStore(context)
+        val coordinator =
+            AlarmCoordinator(AlarmRepository(db.alarmDao()), scheduler, mirror, clockProvider = { Clock.systemDefaultZone() })
+        mirror.upsert(MirroredEvent(-19, Instant.now().minusSeconds(600).toEpochMilli(), AlarmEventKind.MAIN))
+        scheduler.cancel(-19, AlarmEventKind.MAIN)
+        coordinator.rescheduleFromMirror("time", ringMissed = false)
+        val pending = AndroidAlarmScheduler.operationIntent(context, -19, AlarmEventKind.MAIN, android.app.PendingIntent.FLAG_NO_CREATE)
+        assertThat(pending).isNull()
+        coordinator.consumeFired(-19, AlarmEventKind.MAIN)
+        assertThat(mirror.read().none { it.alarmId == -19L }).isTrue()
+    }
+
+    @Test
+    fun anAlarmFiringDuringARingRingsAfterIt() {
+        // Regression: a second alarm firing while one rang was dropped, skipping its challenge.
+        val mirror = DirectBootStore(context)
+        scheduler.schedule(-20, AlarmEventKind.TEST, Instant.now().plusSeconds(5))
+        assertThat(waitUntil(60_000) { RingingSession.isRinging }).isTrue()
+        RingingService.ring(context, -21, AlarmEventKind.TEST)
+        assertThat(waitUntil(10_000) { mirror.queuedRings().any { it.alarmId == -21L } }).isTrue()
+        assertThat(RingingSession.state.value!!.alarmId).isEqualTo(-20L)
+        RingingService.dismiss(context, DismissReason.TEST)
+        assertThat(waitUntil(60_000) { RingingSession.state.value?.alarmId == -21L }).isTrue()
+        assertThat(RingingSession.state.value!!.kind).isEqualTo(AlarmEventKind.TEST)
+        assertThat(mirror.queuedRings().none { it.alarmId == -21L }).isTrue()
+        RingingService.dismiss(context, DismissReason.TEST)
+        assertThat(waitUntil(20_000) { !RingingSession.isRinging }).isTrue()
+    }
 
     @Test
     fun alarmFiresInDoze() {

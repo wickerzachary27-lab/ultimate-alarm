@@ -25,8 +25,10 @@ class RescheduleReceiver : BroadcastReceiver() {
         if (action !in HANDLED) return
         val unlocked = context.getSystemService(UserManager::class.java).isUserUnlocked
         LocalLog.i("RESCHEDULE_TRIGGER", "action=$action unlocked=$unlocked")
+        // Only a boot can have missed events; after a clock or zone change a past event already rang.
+        val ringMissed = action in BOOTS
         if (!unlocked) {
-            coordinator.rescheduleFromMirror(action)
+            coordinator.rescheduleFromMirror(action, ringMissed)
             return
         }
         val pending = goAsync()
@@ -35,7 +37,7 @@ class RescheduleReceiver : BroadcastReceiver() {
                 coordinator.rescheduleAll(action.substringAfterLast('.'))
             } catch (e: Exception) {
                 LocalLog.e("RESCHEDULE_FAIL", t = e)
-                coordinator.rescheduleFromMirror("fallback")
+                coordinator.rescheduleFromMirror("fallback", ringMissed)
             } finally {
                 pending.finish()
             }
@@ -43,6 +45,8 @@ class RescheduleReceiver : BroadcastReceiver() {
     }
 
     companion object {
+        private val BOOTS: Set<String> = setOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_LOCKED_BOOT_COMPLETED)
+
         val HANDLED: Set<String> =
             setOf(
                 Intent.ACTION_BOOT_COMPLETED,
