@@ -25,6 +25,18 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [ ] Phase 1 review pass
 
 ## Phase 2 — Color Hunt (R-300…R-310)
+- [x] sRGB → XYZ (D65) → CIELAB, CIEDE2000; all 34 Sharma pairs to 4 decimals (R-303, R-304)
+- [x] Score curve from ADR-006, monotone/bounded property tests (R-303)
+- [x] 24×24 median reticle sampling, steady-hold lock-in (R-301, R-305)
+- [x] Curated tiered palette (pairwise ΔE ≥ 10), 7-day no-repeat (R-307)
+- [x] Session: unlimited retries, best-so-far, too-dark blocks lock-in (R-306, R-308)
+- [x] Hard anti-cheat: emissive vs surround, moiré, flicker, scene change (R-309, ADR-015)
+- [x] History rows + daily streaks (R-310)
+- [x] CameraX adapter: RGBA analysis 320×240, AE/AWB lock after 1 s metering, torch; no ImageCapture (R-005, R-308)
+- [x] Compose UI with reticle at true sample size, live swatch/%, result card; TalkBack mode uses the 55 % accessible preset with spoken match + nearest color name (R-207)
+- [x] Falls back in place to the backup challenge on camera error or 20 s too dark (R-205)
+- [ ] Streak shown in stats screen (Phase 6 stats work)
+- [ ] Real-device demo + screenshots (needs a human)
 ## Phase 3 — OCR + QR/Barcode (R-320…R-325, R-363)
 ## Phase 4 — Activity + Shake (R-340…R-344, R-362)
 ## Phase 5 — Wake-up system + Type-a-phrase + Memory (R-400…R-404, R-361, R-364)

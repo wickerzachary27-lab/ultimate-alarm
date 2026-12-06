@@ -7,11 +7,13 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.lifecycleScope
 import com.ultimatealarm.app.core.Capabilities
 import com.ultimatealarm.app.core.LocalLog
 import com.ultimatealarm.app.data.StatsRecorder
 import com.ultimatealarm.app.scheduling.AlarmEventKind
+import com.ultimatealarm.app.ui.challenge.LocalChallengeServices
 import com.ultimatealarm.app.ui.ringing.RingingScreen
 import com.ultimatealarm.app.ui.theme.UltimateAlarmTheme
 import com.ultimatealarm.domain.challenge.ChainProgress
@@ -37,6 +39,7 @@ class RingingActivity : ComponentActivity() {
     @Inject lateinit var stats: StatsRecorder
 
     private val escape = EscapePolicy()
+    private val challengeServices by lazy { StatsChallengeServices(stats) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -75,17 +78,19 @@ class RingingActivity : ComponentActivity() {
             val chain = ChainProgress(steps)
             setContent {
                 UltimateAlarmTheme(dark = true) {
-                    RingingScreen(
-                        state = s,
-                        chain = chain,
-                        escape = escape,
-                        onInteract = { RingingSession.touch() },
-                        onChainComplete = { failures, snoozeMode ->
-                            complete(steps.joinToString(",") { it.type.name }, failures, snoozeMode)
-                        },
-                        onSnoozeNoChallenge = { RingingService.snooze(this@RingingActivity) },
-                        onEscape = { reason -> dismiss(reason) },
-                    )
+                    CompositionLocalProvider(LocalChallengeServices provides challengeServices) {
+                        RingingScreen(
+                            state = s,
+                            chain = chain,
+                            escape = escape,
+                            onInteract = { RingingSession.touch() },
+                            onChainComplete = { failures, snoozeMode ->
+                                complete(steps.joinToString(",") { it.type.name }, failures, snoozeMode)
+                            },
+                            onSnoozeNoChallenge = { RingingService.snooze(this@RingingActivity) },
+                            onEscape = { reason -> dismiss(reason) },
+                        )
+                    }
                 }
             }
         }
