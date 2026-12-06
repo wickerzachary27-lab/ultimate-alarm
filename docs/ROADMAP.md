@@ -1,6 +1,7 @@
 # Roadmap
 
-Checklist of open items. `[x]` = done and merged, `[~]` = in progress, `[ ]` = open.
+Checklist of open items. `[x]` = done, `[ ]` = open. Every open item is either **needs owner** (listed
+under "Needs a human" at the end) or **deferred** (listed under "Deferred", with the reason).
 Requirement IDs refer to `docs/SPEC.md`.
 
 ## Phase 0 — Foundations + CI
@@ -21,7 +22,7 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Math challenge with large keypad (R-360)
 - [x] Emergency escape (time limit or long-press + sum), logged (R-206)
 - [x] Snooze rules, wake-up check, pre-alarm + sunrise plumbing (domain + app; full polish in phase 5)
-- [~] Emulator tests: fires, reboot, Doze, timezone on API 26/31/34/37 (R-601) — workflow added, verifying in CI
+- [x] Emulator tests: fires, reboot, Doze, timezone, killed while ringing on API 26/31/34/37 (R-601), green in CI
 - [x] Phase 1 review pass: fixed request-code stride, one-offs dropped from / left in the mirror, e2e zone across reboot; added ringing rescue watchdog (ADR-018, ADR-020)
 
 ## Phase 2 — Color Hunt (R-300…R-310)
@@ -36,7 +37,7 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Compose UI with reticle at true sample size, live swatch/%, result card; TalkBack mode uses the 55 % accessible preset with spoken match + nearest color name (R-207)
 - [x] Falls back in place to the backup challenge on camera error or 20 s too dark (R-205)
 - [x] Streak shown in stats screen (Phase 6 stats work)
-- [ ] Real-device demo + screenshots (needs a human)
+- [ ] Real-device demo + screenshots — **needs owner**
 ## Phase 3 — OCR + QR/Barcode (R-320…R-325, R-363)
 - [x] NFKC normalisation, Levenshtein similarity, best-window match of registered text among other print (R-320, R-325)
 - [x] Word-hunt rules per difficulty, tested to be findable in everyday packaging text (R-321)
@@ -45,7 +46,7 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Recognised-text boxes over the preview with FILL_CENTER mapping (R-322)
 - [x] Setup dialogs: register text (central words, ≤ 6) or a code; camera permission requested at setup
 - [x] Spoken "Seeing: …" feedback when TalkBack is on (R-207); camera failure falls back to the backup (R-205)
-- [ ] Real-device demo + screenshots (needs a human)
+- [ ] Real-device demo + screenshots — **needs owner**
 ## Phase 4 — Activity + Shake (R-340…R-344, R-362)
 - [x] Step sources in priority: step detector → step counter deltas (batch-capped) → `AccelStepDetector` (R-341)
 - [x] Anti-cheat: observed cadence > 4/s over 2 s rejects steps; gravity-split hand-shake classifier vetoes even hardware step events (R-343)
@@ -53,14 +54,14 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Deterministic sensor traces in `domain/src/test/resources/traces` from `scripts/gen_traces.py`; detectors tested on them (ADR-017)
 - [x] Per-alarm activity mode and custom step target (30–500); Room v2 auto-migration with instrumented `MigrationTest`
 - [x] Progress ring UI; 20 s idle window while Activity is shown (R-344); missing sensors fall back to the backup (R-205)
-- [ ] Add real recorded traces from devices (needs a human: same CSV format)
-- [ ] Real-device demo + screenshots (needs a human)
+- [ ] Add real recorded traces from devices — **needs owner** (same CSV format, docs/TRACES.md)
+- [ ] Real-device demo + screenshots — **needs owner**
 ## Phase 5 — Wake-up system + Type-a-phrase + Memory (R-400…R-404, R-361, R-364)
 - [x] Snooze limits / shrinking lengths / no-snooze / challenge-to-snooze, pre-alarm, sunrise, wake-up check, ramp + vibration (landed with the Phase 1 core)
 - [x] Type-a-phrase: length scales with difficulty, case-sensitive on Hard, whitespace-tolerant, paste rejected, live prefix progress (R-361)
 - [x] Memory: 3×3 grid, length 4/6/8, mistake restarts with a new sequence, free "Show again", tiles announced for TalkBack (R-364)
 - [x] Phrase and Memory are offered as backups alongside Math (no hardware needed)
-- [ ] Real-device demo + screenshots (needs a human)
+- [ ] Real-device demo + screenshots — **needs owner**
 ## Phase 6 — Extras (R-500…R-504)
 - [x] Bedtime reminder: `next alarm − target sleep − 15 min`, reminder (not alarm-clock) scheduling, settings screen (R-500)
 - [x] Nap timer 5–90 min (presets), rings like an alarm, survives reboot via the mirror (R-501)
@@ -69,16 +70,16 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] JSON export/import via SAF: versioned format, per-alarm validation, duplicate skipping, settings included; Auto Backup covers settings (R-503)
 - [x] Onboarding permissions + "Test my alarm" (landed in Phase 1, R-504)
 - [x] Fixed: request codes now use a fixed stride; one-off events (nap/test) are no longer dropped from the mirror on reschedule (regression tests in `AlarmEventKindTest`)
-- [ ] Real-device demo + screenshots (needs a human)
+- [ ] Real-device demo + screenshots — **needs owner**
 ## Phase 7 — Release hardening
 - [x] R8 release build in PR CI; minified `r8Test` build runs the full emulator e2e suite on API 34 (ADR-020)
 - [x] Crash safety: rescue alarm-clock event re-armed every 60 s while ringing; e2e kills the process mid-ring (ADR-020)
 - [x] Release workflow also runs app unit tests and the release no-network check before signing
 - [x] Privacy policy (`PRIVACY.md`), Play policy notes (`docs/PLAY_POLICY.md`), CHANGELOG
-- [ ] First signed tag build (needs the keystore secrets — human)
+- [ ] First signed tag build — **needs owner** (keystore secrets, docs/RELEASING.md)
 ## Phase 8 — (Optional) iOS via AlarmKit
 - [x] Design notes: `docs/IOS.md` (re-arm loop instead of blocking Stop, KMP `:domain`, platform mapping)
-- [ ] Implementation (optional; not started)
+- [ ] Implementation — **deferred** (optional per SPEC; design notes in docs/IOS.md)
 
 ## Review pass (phases 1–7)
 - [x] Direct-boot crash: settings read lazily, bedtime skipped while locked
@@ -118,6 +119,21 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Debug-only sensor trace recorder (`TraceRecorderActivity`) writing fixture-format CSV; `docs/TRACES.md`
 - [x] `docs/RELEASING.md`: keystore, the four secrets, `v1.0.0` tag, verifying the signed AAB
 - [x] README fresh-machine setup checklist with expected timings
+
+## Deferred
+Found by the final review's fix reviewers and judged not release-blocking; each is a known limitation for v1.0.0.
+- [ ] Ring queue: if storing the queue fails, the queued ring can be offered again (a repeat, never a silent drop)
+- [ ] An alarm deleted while queued behind another ring still rings once (with Math), then is gone
+- [ ] Dismiss-time reload may ring up to 10 s longer while the next queued alarm loads
+- [ ] The wake-up check (R-403) is not scheduled for a dismissal that was deferred until first unlock
+- [ ] Re-arm after an Auto Backup restore uses an inexact alarm, which the NEVER standby bucket may delay until the app is opened
+- [ ] Slow, deliberate pumping of the phone can still count as squats or jumping jacks (cadence veto covers only shaking/bouncing)
+- [ ] `HandShakeClassifier` flags about 20 % of windows of the synthetic jumping-jack trace; retune on real traces (docs/TRACES.md)
+- [ ] R-307: with more than two Easy hunts a day, colours can repeat within 7 days (14-colour palette)
+- [ ] R-309: Color Hunt anti-cheat strength is fixed per difficulty, not separately configurable
+- [ ] Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings
+- [ ] detekt does not analyse `src/debug` (`:app:detektDebug` needs a `kspDebugKotlin` task dependency)
+- [ ] iOS (Phase 8), see above
 
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR (follow `docs/DEMO.md`)
