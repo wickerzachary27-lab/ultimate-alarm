@@ -1,6 +1,7 @@
 package com.ultimatealarm.app.ui.challenge
 
 import android.view.accessibility.AccessibilityManager
+import androidx.activity.compose.LocalActivity
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -55,6 +56,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.ultimatealarm.app.camera.ColorCamera
 import com.ultimatealarm.app.core.LocalLog
+import com.ultimatealarm.app.ring.RingingSession
 import com.ultimatealarm.domain.challenge.AccessibleAlternatives
 import com.ultimatealarm.domain.challenge.CameraWatchdog
 import com.ultimatealarm.domain.challenge.ChallengeInput
@@ -82,6 +84,7 @@ import java.time.Instant
  */
 @Composable
 fun ColorHuntUi(
+    stepIndex: Int,
     difficulty: Difficulty,
     assistive: Boolean,
     onInteract: () -> Unit,
@@ -96,10 +99,15 @@ fun ColorHuntUi(
             context.getSystemService(AccessibilityManager::class.java)?.isTouchExplorationEnabled == true
         }
     val params = remember { AccessibleAlternatives.colorParams(difficulty, assistive) }
-    var target by remember { mutableStateOf<NamedColor?>(null) }
+    // Picked once per chain step and held by the ring's ChallengeRun: re-creating the screen (rotation) gets the
+    // same target back, so rotating cannot re-roll it (R-307).
+    val run = remember { RingingSession.currentRun() }
+    var target by remember { mutableStateOf(run?.colorTarget(stepIndex)) }
     LaunchedEffect(Unit) {
+        if (target != null) return@LaunchedEffect
         val history = withContext(Dispatchers.IO) { runCatching { services.colorHistory() }.getOrDefault(emptyMap()) }
-        target = PaletteSelector.pick(params.paletteDifficulty, history, Instant.now())
+        val picked = PaletteSelector.pick(params.paletteDifficulty, history, Instant.now())
+        target = run?.keepColorTarget(stepIndex, picked) ?: picked
     }
     val t = target
     if (t == null) {
@@ -121,6 +129,7 @@ private fun ColorHuntContent(
     onUnavailable: (reason: String) -> Unit,
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val owner = LocalLifecycleOwner.current
     val services = LocalChallengeServices.current
     val scope = rememberCoroutineScope()
@@ -181,7 +190,8 @@ private fun ColorHuntContent(
         }
         onDispose {
             camera.stop()
-            if (!done) {
+            // A re-created screen hunts the same target (ChallengeRun), so it is not abandoned yet.
+            if (!done && activity?.isChangingConfigurations != true) {
                 // Abandoned (backup, escape, snooze): still record the target so it is not repeated tomorrow (R-307).
                 val best = synchronized(engine) { engine.session.best }
                 CoroutineScope(

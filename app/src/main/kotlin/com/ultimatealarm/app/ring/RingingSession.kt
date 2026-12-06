@@ -3,6 +3,7 @@ package com.ultimatealarm.app.ring
 import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.domain.challenge.ChainProgress
 import com.ultimatealarm.domain.challenge.ResolvedChallenge
+import com.ultimatealarm.domain.color.NamedColor
 import com.ultimatealarm.domain.model.Alarm
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +34,28 @@ class ChallengeRun(
     val chain = ChainProgress(steps)
     var failures: Int = 0
     var snoozeMode: Boolean = false
+    private val colorTargets = mutableMapOf<Int, NamedColor>()
+    private val backupSteps = mutableSetOf<Int>()
+
+    /** The Color Hunt target already picked for chain step [step], if any. */
+    @Synchronized
+    fun colorTarget(step: Int): NamedColor? = colorTargets[step]
+
+    /** Keeps the first target picked for [step]: a re-created screen gets it back instead of a new roll. */
+    @Synchronized
+    fun keepColorTarget(
+        step: Int,
+        picked: NamedColor,
+    ): NamedColor = colorTargets.getOrPut(step) { picked }
+
+    /** Whether [step] was switched to the backup challenge (camera unusable, too dark, R-205). */
+    @Synchronized
+    fun usesBackup(step: Int): Boolean = step in backupSteps
+
+    @Synchronized
+    fun useBackup(step: Int) {
+        backupSteps += step
+    }
 }
 
 object RingingSession {
@@ -51,6 +74,10 @@ object RingingSession {
         run = null
         _state.value = state
     }
+
+    /** The current ring's challenges, if they were resolved; null when nothing rings. */
+    @Synchronized
+    fun currentRun(): ChallengeRun? = run
 
     /** The current ring's challenges; [resolve] picks them once per ring. */
     @Synchronized

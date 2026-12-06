@@ -1,6 +1,5 @@
 package com.ultimatealarm.app.ui.main
 
-import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -28,13 +27,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.app.ActivityCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.ultimatealarm.app.core.AppPermission
 import com.ultimatealarm.app.core.OemGuidance
@@ -57,7 +57,16 @@ fun PermissionsScreen(
         refresh++
         onPauseOrDispose { }
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
+    // The request in flight and whether the system showed a rationale before it, so the result can tell a denial
+    // the system remembers from a dismissed dialog. Saveable: the system dialog can outlive a rotation.
+    var pending by rememberSaveable { mutableStateOf<String?>(null) }
+    var rationaleBefore by rememberSaveable { mutableStateOf(false) }
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            pending?.let { PermissionFlow.onResult(context, it, granted, rationaleBefore) }
+            pending = null
+            refresh++
+        }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -96,10 +105,11 @@ fun PermissionsScreen(
                         }
                         if (!granted) {
                             val runtime = Permissions.runtimePermission(p)
-                            val action = remember(refresh) { buttonAction(context, runtime) }
+                            val action = remember(refresh) { PermissionFlow.buttonAction(context, runtime) }
                             OutlinedButton(onClick = {
                                 if (action == PermissionAction.REQUEST && runtime != null) {
-                                    PermissionFlow.markAsked(context, runtime)
+                                    pending = runtime
+                                    rationaleBefore = PermissionFlow.showRationale(context, runtime)
                                     launcher.launch(runtime)
                                 } else {
                                     context.startActivity(Permissions.settingsIntent(context, p))
@@ -129,17 +139,4 @@ fun PermissionsScreen(
             Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("Done") }
         }
     }
-}
-
-/** Allow, or Open settings once the permission is permanently denied (R-130, R-131). */
-internal fun buttonAction(
-    context: Context,
-    runtime: String?,
-): PermissionAction {
-    val activity = PermissionFlow.activityOf(context)
-    return PermissionFlow.action(
-        runtime,
-        askedBefore = runtime != null && PermissionFlow.askedBefore(context, runtime),
-        showRationale = runtime != null && activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, runtime),
-    )
 }
