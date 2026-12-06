@@ -29,7 +29,12 @@ class RestoreRearmTest {
     private val context = instrumentation.targetContext
 
     @Test
-    fun reArmAfterRestoreArmsAlarmsWrittenStraightIntoTheDb() =
+    fun reArmAfterRestoreArmsAlarmsWrittenStraightIntoTheDb() = reArmsAfter { context.sendBroadcast(RestoreRearm.intent(context)) }
+
+    @Test
+    fun theRestoreHooksAlarmClockReArmFiresAndArmsTheAlarms() = reArmsAfter { RestoreRearm.request(context) }
+
+    private fun reArmsAfter(trigger: () -> Unit) =
         runBlocking {
             if (Build.VERSION.SDK_INT >= 31) {
                 instrumentation.uiAutomation
@@ -54,8 +59,8 @@ class RestoreRearmTest {
             fun armed() = AndroidAlarmScheduler.operationIntent(context, id, AlarmEventKind.MAIN, PendingIntent.FLAG_NO_CREATE) != null
             assertThat(armed()).isFalse()
 
-            context.sendBroadcast(RestoreRearm.intent(context))
-            val end = System.currentTimeMillis() + 20_000
+            trigger()
+            val end = System.currentTimeMillis() + 30_000
             while (!armed() && System.currentTimeMillis() < end) Thread.sleep(250)
             try {
                 assertThat(armed()).isTrue()

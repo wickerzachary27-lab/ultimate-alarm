@@ -50,6 +50,7 @@ First release. Android 8.0 (API 26) through API 37; offline, no accounts, no ana
 ### Deferred items fixed (ADR-028)
 - The wake-up check is armed also for an alarm dismissed before the first unlock.
 - Deleting an alarm that waits behind another ring removes its queued ring; a ring that ends is never queued again.
+- After a backup restore the re-arm uses an alarm clock, which standby buckets do not delay.
 
 ### Known limitations
 See "Deferred" in docs/ROADMAP.md.
