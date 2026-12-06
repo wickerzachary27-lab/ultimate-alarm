@@ -245,7 +245,9 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
   access service is on, and says so on screen. Other accessibility services
   (password managers, automation) do not count, so they cannot be used to swap a
   hard challenge for an easier one. The substitute is still a challenge: failing
-  it never dismisses.
+  it never dismisses. The notice and the challenge sit in one `Column` inside
+  `ChallengeHost`, because the ringing screen hosts the challenge in a `Box` and
+  the notice would otherwise be drawn over the top of the challenge.
 - **Large fonts on the ringing screen.** Snooze and Emergency stop have a minimum
   height of 56 dp instead of a fixed one, and from font scale 1.5 they stack at
   full width, so the label, the "or tap in" countdown and the hold progress fit

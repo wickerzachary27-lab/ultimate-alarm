@@ -7,6 +7,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -48,9 +49,10 @@ class RingingScreenFontScaleTest {
                 )
             }
         }
-        compose.onNodeWithText("Snooze", substring = true).assertIsDisplayed()
+        // At 200 % the controls sit below the fold of the scrolling screen: scroll to them before checking.
+        compose.onNodeWithText("Snooze", substring = true).performScrollTo().assertIsDisplayed()
         val countdown = compose.onNodeWithText("or tap in", substring = true)
-        countdown.assertIsDisplayed()
+        countdown.performScrollTo().assertIsDisplayed()
         val escapeBounds = compose.onNode(hasContentDescription("Hold 3 s for emergency stop")).getBoundsInRoot()
         val countdownBounds = countdown.getBoundsInRoot()
         assertThat(countdownBounds.bottom.value).isAtMost(escapeBounds.bottom.value)
