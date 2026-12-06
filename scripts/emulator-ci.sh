@@ -5,20 +5,11 @@ set -uo pipefail
 
 status=0
 
-# Maven Central sometimes answers 429 while Gradle resolves test-runtime artifacts. Retry only that
-# (network resolution) failure, with backoff; real test failures are never retried.
+# Offline: the build step already downloaded everything, including the test platform's runtime
+# (:app:prefetchConnectedTestDependencies). A missing dependency fails here by name instead of
+# depending on Maven Central answering from inside the emulator step.
 run_instrumented() {
-  local attempt out=/tmp/connected-$$.log
-  for attempt in 1 2 3 4; do
-    if ./gradlew :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee "$out"; then return 0; fi
-    if grep -qE "status code 429|Could not GET 'https://|Could not resolve all (files|dependencies)" "$out"; then
-      echo "dependency download failed (attempt $attempt); retrying in $((attempt * 30)) s"
-      sleep $((attempt * 30))
-    else
-      return 1
-    fi
-  done
-  return 1
+  ./gradlew --offline :app:connectedDebugAndroidTest --stacktrace
 }
 
 if ! run_instrumented; then
