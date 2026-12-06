@@ -142,6 +142,11 @@ platform and build), each finding checked by a verifier that tried to refute it:
 
 ## Release readiness
 - [x] Play listing draft: descriptions, permission rationale, data safety answers, screenshot slots (`docs/STORE.md`)
+- [x] versionName 1.0.0 by default; versionCode and name from the tag in CI (`app/build.gradle.kts`)
+- [x] Release workflow proven end to end as a debug-signed dry run: R8 AAB built, signature verified, artifact
+      `app-release-aab-debug-signed-dry-run` uploaded (pull-request runs on #33, #35 and #42; manual dispatch works the same way)
+- [x] Merged release and debug manifests have no INTERNET / ACCESS_NETWORK_STATE (`verify*NoNetworkPermission` in CI); the R8
+      end-to-end pass runs on API 34 in CI
 
 ## Deferred
 Found by the final review's fix reviewers and judged not release-blocking; each is a known limitation for v1.0.0.
