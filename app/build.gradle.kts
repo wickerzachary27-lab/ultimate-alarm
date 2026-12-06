@@ -186,3 +186,12 @@ androidComponents {
         tasks.named("check") { dependsOn(verify) }
     }
 }
+
+// :app:connectedDebugAndroidTest resolves the test platform's own runtime (UTP, JUnit Platform) only when it
+// runs, on the emulator. CI resolves it in the build step instead, where a Maven Central 429 can be retried.
+tasks.register("prefetchConnectedTestDependencies") {
+    group = "build setup"
+    description = "Downloads what connected tests resolve at run time, so the emulator step needs no downloads."
+    inputs.files(configurations.matching { it.name.startsWith("unified-test-platform") }).withPropertyName("testPlatform")
+    doLast { logger.lifecycle("connected-test dependencies resolved") }
+}
