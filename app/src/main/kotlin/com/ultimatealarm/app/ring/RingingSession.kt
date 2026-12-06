@@ -1,6 +1,8 @@
 package com.ultimatealarm.app.ring
 
 import com.ultimatealarm.app.scheduling.AlarmEventKind
+import com.ultimatealarm.domain.challenge.ChainProgress
+import com.ultimatealarm.domain.challenge.ResolvedChallenge
 import com.ultimatealarm.domain.model.Alarm
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,15 +22,35 @@ data class RingState(
     val activityIdleWindow: Boolean = false,
 )
 
+/**
+ * The challenges of one ring and the progress made on them (R-201). Held by [RingingSession], not by the
+ * activity, so re-creating the ringing screen (rotation, any configuration change) neither restarts a
+ * chain nor re-rolls a RandomOf.
+ */
+class ChallengeRun(
+    val steps: List<ResolvedChallenge>,
+) {
+    val chain = ChainProgress(steps)
+    var failures: Int = 0
+    var snoozeMode: Boolean = false
+}
+
 object RingingSession {
     private val _state = MutableStateFlow<RingState?>(null)
+    private var run: ChallengeRun? = null
     val state: StateFlow<RingState?> = _state.asStateFlow()
 
     val isRinging: Boolean get() = _state.value != null
 
+    @Synchronized
     fun begin(state: RingState) {
+        run = null
         _state.value = state
     }
+
+    /** The current ring's challenges; [resolve] picks them once per ring. */
+    @Synchronized
+    fun challengeRun(resolve: () -> List<ResolvedChallenge>): ChallengeRun = run ?: ChallengeRun(resolve()).also { run = it }
 
     fun update(transform: (RingState) -> RingState) {
         _state.value = _state.value?.let(transform)
@@ -37,7 +59,9 @@ object RingingSession {
     /** Called on every user interaction with a challenge (R-203). */
     fun touch(now: Instant = Instant.now()) = update { it.copy(lastInteraction = now) }
 
+    @Synchronized
     fun end() {
+        run = null
         _state.value = null
     }
 }
