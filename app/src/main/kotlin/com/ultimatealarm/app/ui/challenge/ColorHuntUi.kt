@@ -53,6 +53,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ultimatealarm.app.camera.ColorCamera
 import com.ultimatealarm.app.core.LocalLog
+import com.ultimatealarm.domain.challenge.CameraWatchdog
 import com.ultimatealarm.domain.challenge.Difficulty
 import com.ultimatealarm.domain.challenge.DifficultyPresets
 import com.ultimatealarm.domain.color.CheatVerdict
@@ -64,7 +65,9 @@ import com.ultimatealarm.domain.color.Palette
 import com.ultimatealarm.domain.color.PaletteSelector
 import com.ultimatealarm.domain.color.Rgb
 import com.ultimatealarm.domain.color.nearest
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -166,7 +169,7 @@ private fun ColorHuntContent(
                         lastEngaged = time
                         onInteract()
                     }
-                    if (r.holdProgress >= 1.0) handle(synchronized(engine) { engine.lockIn() })
+                    r.autoLock?.let(::handle)
                 }
             }
         }
@@ -182,7 +185,28 @@ private fun ColorHuntContent(
                     onUnavailable("camera")
                 }
         }
-        onDispose { camera.stop() }
+        onDispose {
+            camera.stop()
+            if (!done) {
+                // Abandoned (backup, escape, snooze): still record the target so it is not repeated tomorrow (R-307).
+                val best = synchronized(engine) { engine.session.best }
+                CoroutineScope(
+                    SupervisorJob() + Dispatchers.IO,
+                ).launch { runCatching { services.recordColor(target, best, Instant.now()) } }
+            }
+        }
+    }
+    LaunchedEffect(camera) {
+        // A camera that binds but never (or no longer) delivers frames must not leave a black preview (R-205).
+        val watchdog = CameraWatchdog(System.currentTimeMillis())
+        while (!done) {
+            delay(CameraWatchdog.CHECK_INTERVAL_MS)
+            if (watchdog.check(System.currentTimeMillis(), camera.lastFrameAt) == CameraWatchdog.Status.STALLED) {
+                LocalLog.w("COLOR_HUNT", "camera stalled")
+                onUnavailable("camera stalled")
+                break
+            }
+        }
     }
     val tooDarkTooLong = darkSince?.let { System.currentTimeMillis() - it > DARK_FALLBACK_MS } == true
 

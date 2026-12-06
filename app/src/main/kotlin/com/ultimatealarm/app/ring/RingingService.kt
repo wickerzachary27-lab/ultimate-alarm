@@ -87,13 +87,9 @@ class RingingService : Service() {
     }
 
     private fun startRinging(intent: Intent?) {
-        // A sticky restart after a kill arrives with a null intent: resume the alarm that was ringing.
-        val resumed = if (intent?.hasExtra(EXTRA_ALARM_ID) == true) null else runCatching { mirror.ringing }.getOrNull()
+        val resumed = resumedRing(intent)
         val alarmId = resumed?.alarmId ?: intent?.getLongExtra(EXTRA_ALARM_ID, NO_ID) ?: NO_ID
-        val kind =
-            resumed?.kind
-                ?: intent?.getStringExtra(EXTRA_KIND)?.let { runCatching { AlarmEventKind.valueOf(it) }.getOrNull() }
-                ?: AlarmEventKind.MAIN
+        val kind = resumed?.kind ?: kindOf(intent)
         if (RingingSession.isRinging) {
             LocalLog.i("RING_MERGED", "id=$alarmId kind=$kind while ringing")
             return
@@ -142,6 +138,13 @@ class RingingService : Service() {
         }
         tryLaunchActivity()
     }
+
+    /** A sticky restart after a kill arrives with a null intent: resume the alarm that was ringing. */
+    private fun resumedRing(intent: Intent?): MirroredEvent? =
+        if (intent?.hasExtra(EXTRA_ALARM_ID) == true) null else runCatching { mirror.ringing }.getOrNull()
+
+    private fun kindOf(intent: Intent?): AlarmEventKind =
+        intent?.getStringExtra(EXTRA_KIND)?.let { runCatching { AlarmEventKind.valueOf(it) }.getOrNull() } ?: AlarmEventKind.MAIN
 
     private suspend fun loadAlarm(id: Long): Alarm? =
         withTimeoutOrNull(LOAD_TIMEOUT_MS) {

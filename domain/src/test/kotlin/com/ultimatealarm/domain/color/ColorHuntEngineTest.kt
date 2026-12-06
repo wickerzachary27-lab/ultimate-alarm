@@ -31,6 +31,20 @@ class ColorHuntEngineTest {
     }
 
     @Test
+    fun aSteadyHoldLocksInExactlyOnce() {
+        // Regression: two frames could both report a full hold before the UI locked in, grading twice.
+        val engine = ColorHuntEngine(target, 99, antiCheat = false)
+        engine.onFrame(bedroom, 0)
+        engine.onFrame(redMug, 100)
+        val first = engine.onFrame(redMug, 1_600)
+        assertThat(first.autoLock).isInstanceOf(LockResult.Graded::class.java)
+        val second = engine.onFrame(redMug, 1_650)
+        assertThat(second.autoLock).isNull()
+        assertThat(second.holdProgress).isLessThan(1.0)
+        assertThat(engine.session.history).hasSize(1)
+    }
+
+    @Test
     fun wrongColorIsGradedButFails() {
         val engine = ColorHuntEngine(target, 85, antiCheat = false)
         engine.onFrame(Frames.solid(Rgb(40, 90, 200)), 0)

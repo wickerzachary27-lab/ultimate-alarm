@@ -165,3 +165,20 @@ them; the file only goes where the user saves it (no network, R-004).
   cancels it. If the process dies, the rescue fires and the alarm rings again with
   its challenge. The event is mirrored, so it also survives a reboot mid-ring. The e2e
   suite kills the process with SIGKILL while ringing and requires a second ring.
+
+## ADR-021 — Review pass: restart, stalls and neutral days
+- **Ringing record.** The service writes the ringing event to device-protected
+  storage when a ring starts and clears it on a clean stop. A sticky restart (null
+  intent) resumes that event, so the right alarm rings and is later disabled. A stop
+  clears *every* mirrored rescue, not only the current ring's.
+- **Mirror writes** go through one process-wide lock (`DirectBootStore.mutate`),
+  because the service, receivers and coordinator each hold an instance.
+- **Camera stalls.** A camera that binds but delivers no frame for 5 s, stops
+  delivering, or whose recognizer fails 10 times in a row counts as unavailable and
+  switches to the backup (`CameraWatchdog`). OCR/QR offer the backup after 60 s.
+- **Streaks.** Days without a finished, non-test ring are neutral; only a bad day
+  (escape, or no challenge dismissal) breaks a run. Weekends without alarms and a
+  ring still in progress no longer reset the streak.
+- **Backups** are decoded in two stages so one bad alarm is skipped, not fatal; a file
+  without `format: "ultimate-alarm-backup"` is refused.
+
