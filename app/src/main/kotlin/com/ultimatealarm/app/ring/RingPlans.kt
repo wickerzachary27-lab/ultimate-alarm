@@ -1,6 +1,7 @@
 package com.ultimatealarm.app.ring
 
 import com.ultimatealarm.app.scheduling.AlarmEventKind
+import com.ultimatealarm.app.scheduling.RingingRecord
 
 /** What a finishing ring does to its stored alarm (R-101). */
 enum class RingFinishPlan {
@@ -79,3 +80,22 @@ fun ringEndsLocked(
     startedLocked: Boolean,
     unlockedNow: Boolean,
 ): Boolean = startedLocked && !unlockedNow
+
+/** How a ring that starts with nothing ringing in this process treats the ring a killed process left behind. */
+object RingStart {
+    /**
+     * A rescue of the alarm whose ring was cut short carries that ring on: same kind (so a locked dismiss consumes
+     * the event that rang), start time and history event.
+     */
+    fun carriedOn(
+        alarmId: Long,
+        fired: AlarmEventKind,
+        interrupted: RingingRecord?,
+    ): RingingRecord? = interrupted?.takeIf { fired == AlarmEventKind.RESCUE && it.alarmId == alarmId }
+
+    /** Another alarm's interrupted ring: queue it to ring after this one instead of overwriting it (never lost). */
+    fun displaced(
+        alarmId: Long,
+        interrupted: RingingRecord?,
+    ): RingingRecord? = interrupted?.takeIf { it.alarmId != alarmId }
+}
