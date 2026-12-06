@@ -384,3 +384,25 @@ small PR each, each with a regression test.
   apart from one that already rang. A ring missed more than 6 h ago is dropped. A
   force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
   come days later, when the user opens it, and must not start a days-old alarm then.
+
+## ADR-028 — Working the deferred list
+
+Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
+or kept as a known limitation with the reason written here.
+
+- **Ring queue: a deleted alarm no longer rings from the queue: fixed.**
+  `AlarmCoordinator.delete` now also removes the alarm's queued ring (its rescue was
+  already cancelled with every other event kind), so an alarm deleted while it waits
+  behind another ring does not ring once more with a fallback challenge.
+- **Ring queue: a claim that is not stored: reduced, the remaining repeat is kept.**
+  A queued ring is claimed when it starts ringing. If that write is lost (the process
+  dies before SharedPreferences reaches disk), the entry used to come back when the ring
+  ended and the alarm rang a second time. The ring's end now drops the finished alarm's
+  own entry and never picks it as the next ring (`nextQueuedRing`). If even that is
+  lost, the alarm rings again: a repeat is the safe failure, a silently dropped ring
+  is not (R-144), so no path removes a queued ring that has not rung.
+- **Dismiss-time reload may ring up to 10 s longer: kept.** This only happens when the
+  alarm did not load within 2 s at ring start and the database is still slow at
+  dismissal. Stopping the sound before the dismissal is applied would add a "silent
+  but still ringing" state that a hung write could leave behind. The delay is bounded
+  by `RELOAD_TIMEOUT_MS` and errs toward sound.

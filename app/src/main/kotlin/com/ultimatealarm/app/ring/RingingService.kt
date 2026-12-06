@@ -19,6 +19,7 @@ import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.scheduling.DirectBootStore
 import com.ultimatealarm.app.scheduling.PendingDismiss
 import com.ultimatealarm.app.scheduling.RingingRecord
+import com.ultimatealarm.app.scheduling.nextQueuedRing
 import com.ultimatealarm.domain.audio.VolumePolicy
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.model.Alarm
@@ -333,7 +334,10 @@ class RingingService : Service() {
      * that alarm, so it gets its own ring and challenge (and survives a kill or reboot like any armed event).
      */
     private fun stopAndRingNext() {
-        val next = runCatching { mirror.queuedRings().firstOrNull() }.getOrNull()
+        val finishedId = RingingSession.state.value?.alarmId
+        // Its ring is over: drop a queue entry it still has (a claim that was not stored), best effort.
+        finishedId?.let { id -> runCatching { mirror.claimQueuedRing(id) } }
+        val next = runCatching { nextQueuedRing(mirror.queuedRings(), finishedId) }.getOrNull()
         if (next != null) {
             runCatching { coordinator.scheduleOneOff(next.alarmId, AlarmEventKind.RESCUE, Instant.now().plusMillis(QUEUE_GAP_MS)) }
                 .onFailure { LocalLog.e("RING_NEXT_ARM_FAIL", t = it) }
