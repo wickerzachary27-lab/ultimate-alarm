@@ -116,3 +116,9 @@ The analysis stream is 320×240 in sensor orientation. In portrait the square
 preview (`FILL_CENTER`) shows the 240 px side across its width, so the 24 px
 sampled patch is drawn as exactly 10 % of the preview width, centred. What the
 user aims at is what gets graded (R-301).
+
+## ADR-022 — CI runs once per change
+Every check used to run twice: on push to `claude/**` and on the pull request.
+Push now triggers CI and emulator tests only for `main` and `v*` tags; branches
+are tested through their pull request. A concurrency group per ref cancels a
+superseded run, so a new push to a pull request replaces its running checks.
