@@ -130,6 +130,9 @@ broadcasts. The confirmed ones:
 - [x] `docs/RELEASING.md`: keystore, the four secrets, `v1.0.0` tag, verifying the signed AAB
 - [x] README fresh-machine setup checklist with expected timings
 
+## Release readiness
+- [x] Play listing draft: descriptions, permission rationale, data safety answers, screenshot slots (`docs/STORE.md`)
+
 ## Deferred
 Found by the final review's fix reviewers and judged not release-blocking; each is a known limitation for v1.0.0.
 - [x] ~~Ring queue: if storing the queue fails, the queued ring can be offered again~~ reduced: an ended ring drops its own leftover entry; a remaining repeat is kept by design (ADR-028)
@@ -142,7 +145,7 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [x] R-307: with more than two Easy hunts a day, colours can repeat within 7 days (14-colour palette) — SPEC amended: best effort with least-recently-used fallback, tested (ADR-028)
 - [x] R-309: Color Hunt anti-cheat strength is fixed per difficulty, not separately configurable — SPEC amended: configured through difficulty (ADR-028)
 - [x] ~~Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings~~ fixed: says "Open settings" (ADR-028)
-- [x] ~~detekt does not analyse `src/debug`~~ fixed: `:app:detektDebug` (after `kspDebugKotlin`, limited to src/debug) runs in CI (ADR-028)
+- [x] ~~detekt does not analyse `src/debug`~~ fixed: `:app:detektDebug` (after `kspDebugKotlin`, main and debug with type resolution) runs in CI (ADR-028)
 - [ ] iOS (Phase 8), see above
 
 ## Needs a human
