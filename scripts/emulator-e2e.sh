@@ -10,6 +10,8 @@ LOG=/data/user_de/0/$PKG/files/logs/ultimate-alarm.log
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 echo "API level: $API"
 
+trap 'rc=$?; echo "e2e failed (exit $rc) at line $LINENO; app log tail:"; log | tail -60; exit $rc' ERR
+
 ctl() { adb shell am broadcast -a $PKG.debug.CONTROL -p $PKG --es cmd "$@" >/dev/null; }
 log() { adb shell run-as $PKG cat "$LOG" 2>/dev/null | tr -d '\r' || true; }
 count() { log | grep -c "$1" || true; }
@@ -31,12 +33,18 @@ grant() {
   adb shell dumpsys deviceidle whitelist -$PKG >/dev/null 2>&1 || true   # make sure we are NOT exempt from Doze
 }
 
-set_tz() {
+current_tz() { adb shell getprop persist.sys.timezone | tr -d '\r'; }
+
+set_tz() { # `cmd alarm set-timezone` is missing on older APIs and may exit 0 anyway, so verify and fall back.
   local tz=$1
-  adb shell cmd alarm set-timezone "$tz" 2>/dev/null \
-    || adb shell service call alarm 3 s16 "$tz" >/dev/null
-  sleep 3
-  echo "timezone now: $(adb shell getprop persist.sys.timezone | tr -d '\r')"
+  adb shell cmd alarm set-timezone "$tz" >/dev/null 2>&1 || true
+  sleep 2
+  if [ "$(current_tz)" != "$tz" ]; then
+    adb shell service call alarm 3 s16 "$tz" >/dev/null || true   # IAlarmManager.setTimeZone
+    sleep 2
+  fi
+  echo "timezone now: $(current_tz)"
+  [ "$(current_tz)" = "$tz" ] || { echo "FAIL could not set time zone to $tz"; exit 1; }
 }
 
 grant
@@ -71,6 +79,7 @@ ctl clear
 ctl alarm --ei minutes 120 --ez repeat true
 sleep 3
 ctl dump; sleep 2
+wait_for "DEBUG_ALARM_SAVED" 1 30
 want=$(log | grep "DEBUG_ALARM_SAVED" | tail -1 | sed -E 's/.*time=([0-9:]+).*/\1/')
 before=$(count "RESCHEDULE reason=TIMEZONE_CHANGED")
 set_tz America/New_York
