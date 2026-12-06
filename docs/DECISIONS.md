@@ -214,3 +214,39 @@ connected-test runtime (`:app:prefetchConnectedTestDependencies`), retrying
 only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
+
+## ADR-NEXT — Platform and accessibility review fixes
+- **Permanently denied permissions.** A runtime permission asked before that has
+  no rationale to show is permanently denied: the system answers "denied" with no
+  dialog. `PermissionFlow.action` then turns the button into "Open settings"
+  (notification settings for notifications, app details otherwise). Which
+  permissions were asked is kept in device-local prefs (`permissions_asked`, not
+  backed up). The scan-registration dialog uses the same rule for the camera.
+- **A ringing alarm is always reachable.** With notifications denied (API 33+) the
+  full-screen intent never shows and the service's background `startActivity` is
+  blocked. `MainActivity` now opens `RingingActivity` whenever it is resumed while
+  `RingingSession` holds a ring (`RingRoute`), so the challenge and the emergency
+  escape are one tap on the launcher icon away. Onboarding warns about this while
+  notifications are off; it is not a hard gate, so setup can still finish.
+- **Re-arm after restore.** Auto Backup restores the alarms DB at install time and
+  no re-arming broadcast follows. `RestoreBackupAgent` (`fullBackupOnly`, so the
+  backup itself is unchanged) asks `RescheduleReceiver` for `ACTION_REARM` 5 s
+  after `onRestoreFinished`, through an inexact `AlarmManager` alarm: the restore
+  process has no Hilt application to reschedule in. `UltimateAlarmApp` also runs
+  the idempotent `rescheduleAll("app_start")` on every start once the user is
+  unlocked (the coordinator is injected lazily so the DB is never opened during
+  direct boot). A restored app that is never opened may stay in the stopped state,
+  in which no broadcast reaches it; opening it once arms everything.
+- **R-200 accessible alternative.** `ChallengeType.accessibleAlternative()` in
+  `:domain` declares one per challenge: Math, Phrase and Memory are already
+  accessible (`SameChallenge`), Color Hunt is `Relaxed` (high-tolerance preset), OCR
+  and QR use `SpokenGuidance`, and Shake and Activity are `Substitute(MATH)`.
+  `ChallengeHost` applies it when a screen reader (touch exploration) or a switch
+  access service is on, and says so on screen. Other accessibility services
+  (password managers, automation) do not count, so they cannot be used to swap a
+  hard challenge for an easier one. The substitute is still a challenge: failing
+  it never dismisses.
+- **Large fonts on the ringing screen.** Snooze and Emergency stop have a minimum
+  height of 56 dp instead of a fixed one, and from font scale 1.5 they stack at
+  full width, so the label, the "or tap in" countdown and the hold progress fit
+  at 200 %.

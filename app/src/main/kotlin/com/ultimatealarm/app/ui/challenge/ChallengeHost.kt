@@ -1,12 +1,19 @@
 package com.ultimatealarm.app.ui.challenge
 
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import com.ultimatealarm.app.core.LocalLog
+import com.ultimatealarm.domain.challenge.AccessibleAlternatives
 import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.Difficulty
 import com.ultimatealarm.domain.challenge.DifficultyPresets
@@ -32,7 +39,18 @@ fun ChallengeHost(
     // Each step gets fresh composable state, even when two steps in a chain share a type.
     val difficulty = alarm?.difficulty ?: Difficulty.NORMAL
     var fallback by remember(stepIndex) { mutableStateOf(false) }
-    val type = if (fallback) (alarm?.backup ?: ChallengeType.MATH).takeIf { it in BACKUP_SAFE } ?: ChallengeType.MATH else step.type
+    val assistive = rememberAssistiveTechOn()
+    val chosen = if (fallback) (alarm?.backup ?: ChallengeType.MATH).takeIf { it in BACKUP_SAFE } ?: ChallengeType.MATH else step.type
+    // R-200/R-207: with a screen reader or switch access on, a challenge that needs a movement runs its declared
+    // accessible alternative instead (still a challenge: never a dismissal).
+    val type = AccessibleAlternatives.effectiveType(chosen, assistive)
+    if (type != chosen) {
+        LaunchedEffect(stepIndex, chosen) { LocalLog.i("CHALLENGE_ACCESSIBLE", "$chosen -> $type") }
+        Text(
+            "Accessibility is on: ${chosen.name.lowercase()} is replaced by ${type.name.lowercase()}.",
+            color = MaterialTheme.colorScheme.secondary,
+        )
+    }
     when (type) {
         ChallengeType.COLOR_HUNT ->
             ColorHuntUi(difficulty, onInteract, onSuccess) { reason ->
@@ -72,6 +90,21 @@ fun ChallengeHost(
             val c = remember(stepIndex, fallback) { MathChallenge(DifficultyPresets.math(difficulty)) }
             MathChallengeUi(c, onInteract, onSuccess)
         }
+    }
+}
+
+/** Screen reader (touch exploration) or switch access on: the accessible alternatives apply. */
+@Composable
+private fun rememberAssistiveTechOn(): Boolean {
+    val context = LocalContext.current
+    return remember {
+        val am = context.getSystemService(AccessibilityManager::class.java)
+        am != null &&
+            AccessibleAlternatives.assistiveTechOn(
+                touchExploration = am.isTouchExplorationEnabled,
+                enabledServiceIds =
+                    am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK).mapNotNull { it.id },
+            )
     }
 }
 

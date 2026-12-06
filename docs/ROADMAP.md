@@ -91,6 +91,13 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Streaks skip days without a ring; missed wake-up checks recorded
 - [x] Registered OCR text needs ≥ 4 letters/digits
 
+## Final review fixes
+- [x] Permanently denied runtime permission: the button becomes "Open settings" (permissions screen and scan dialog)
+- [x] Opening the app while an alarm rings goes to the ringing screen (no notification permission, no full-screen intent)
+- [x] Alarms re-armed after an Auto Backup / device-transfer restore (`RestoreBackupAgent`) and on every app start
+- [x] R-200 `accessibleAlternative()` for every challenge; Shake/Activity become Math with a screen reader or switch access
+- [x] Ringing screen Snooze/Emergency stop grow with the text and stack at large font scales (R-207)
+
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist
 - [x] `scripts/screenshot.sh`: captures into `docs/screenshots/` with the checklist's names; `--check` keeps both in sync
