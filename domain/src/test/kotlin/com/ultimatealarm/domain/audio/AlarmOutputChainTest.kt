@@ -77,7 +77,9 @@ class AlarmOutputChainTest {
             object : AlarmOutputChain.Output {
                 var played = -1
 
-                override fun vibrate() = throw IllegalStateException("no vibrator")
+                override fun vibrate() {
+                    throw IllegalStateException("no vibrator")
+                }
 
                 override fun play(stage: Int) {
                     played = stage
@@ -117,19 +119,25 @@ class AlarmOutputChainTest {
             object : AlarmOutputChain.Output {
                 val events = mutableListOf<String>()
 
-                override fun vibrate() = throw IllegalStateException("no vibrator")
+                override fun vibrate() {
+                    throw IllegalStateException("no vibrator")
+                }
 
                 override fun play(stage: Int) {
                     events += "play$stage"
                     if (stage == 0) throw IllegalStateException("stage 0 broken")
                 }
 
-                override fun retryLater(action: () -> Unit) = Unit
+                override fun retryLater(action: () -> Unit) {
+                    events += "retry"
+                }
 
                 override fun failed(
                     stage: Int,
                     error: Exception,
-                ) = throw IndexOutOfBoundsException("report $stage")
+                ) {
+                    throw IndexOutOfBoundsException("report $stage")
+                }
             }
         AlarmOutputChain(2, out).start()
         assertThat(out.events).containsExactly("play0", "play1").inOrder()
