@@ -16,6 +16,8 @@ import com.ultimatealarm.app.data.AlarmRepository
 import com.ultimatealarm.app.data.StatsRecorder
 import com.ultimatealarm.app.scheduling.AlarmCoordinator
 import com.ultimatealarm.app.scheduling.AlarmEventKind
+import com.ultimatealarm.app.scheduling.DirectBootStore
+import com.ultimatealarm.app.scheduling.RingingRecord
 import com.ultimatealarm.domain.audio.VolumePolicy
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.model.Alarm
@@ -47,6 +49,8 @@ class RingingService : Service() {
     @Inject lateinit var repository: AlarmRepository
 
     @Inject lateinit var coordinator: AlarmCoordinator
+
+    @Inject lateinit var mirror: DirectBootStore
 
     @Inject lateinit var stats: StatsRecorder
 
@@ -83,8 +87,9 @@ class RingingService : Service() {
     }
 
     private fun startRinging(intent: Intent?) {
-        val alarmId = intent?.getLongExtra(EXTRA_ALARM_ID, NO_ID) ?: NO_ID
-        val kind = intent?.getStringExtra(EXTRA_KIND)?.let { runCatching { AlarmEventKind.valueOf(it) }.getOrNull() } ?: AlarmEventKind.MAIN
+        val resumed = resumedRing(intent)
+        val alarmId = resumed?.alarmId ?: intent?.getLongExtra(EXTRA_ALARM_ID, NO_ID) ?: NO_ID
+        val kind = resumed?.kind ?: kindOf(intent)
         if (RingingSession.isRinging) {
             LocalLog.i("RING_MERGED", "id=$alarmId kind=$kind while ringing")
             return
@@ -98,8 +103,12 @@ class RingingService : Service() {
         } catch (e: Exception) {
             LocalLog.e("PLAYER_START_FAIL", t = e)
         }
-        RingingSession.begin(RingState(alarmId, kind, now, alarm = null, locked = locked))
-        LocalLog.i("RING_START", "id=$alarmId kind=$kind locked=$locked")
+        // A resumed ring keeps its start time: the volume stays at full and the challenge time stays honest.
+        val startedAt = resumed?.let { Instant.ofEpochMilli(it.startedAtMillis) } ?: now
+        RingingSession.begin(RingState(alarmId, kind, startedAt, alarm = null, locked = locked))
+        LocalLog.i("RING_START", "id=$alarmId kind=$kind locked=$locked resumed=${resumed != null}")
+        val record = RingingRecord(alarmId, kind, startedAt.toEpochMilli(), resumed?.eventId)
+        runCatching { mirror.ringing = record }.onFailure { LocalLog.e("RINGING_RECORD_FAIL", t = it) }
         // A fired one-off must not stay mirrored, or the next locked boot would ring it again as "missed".
         if (kind.isOneOff) runCatching { coordinator.cancelOneOff(alarmId, kind) }.onFailure { LocalLog.e("ONE_OFF_CLEAR_FAIL", t = it) }
         watchdog(alarmId)
@@ -113,13 +122,37 @@ class RingingService : Service() {
                 }
                 goForeground(titleFor(alarm))
             }
-            val eventId = if (locked || alarmId < 0) null else runCatching { stats.ringStarted(alarmId, now) }.getOrNull()
+            val eventId = recordStart(record, locked, now)
             RingingSession.update { it.copy(alarm = alarm, eventId = eventId) }
+            if (eventId != null && RingingSession.isRinging) runCatching { mirror.ringing = record.copy(eventId = eventId) }
             if (!locked) runCatching { coordinator.rescheduleAll("fired") }
             volumeLoop()
         }
         tryLaunchActivity()
     }
+
+    /** Writes the ring to the wake-up history (R-502) and returns the event it belongs to, if any. */
+    private suspend fun recordStart(
+        record: RingingRecord,
+        locked: Boolean,
+        now: Instant,
+    ): Long? {
+        val alarmId = record.alarmId
+        val resumedEventId = record.eventId
+        return when (RingStatsPlan.of(alarmId, record.kind, locked, resumedEventId)) {
+            RingStatsPlan.NEW_EVENT -> runCatching { stats.ringStarted(alarmId, now) }.getOrNull()
+            RingStatsPlan.WAKE_CHECK_MISSED -> runCatching { stats.wakeCheck(alarmId, passed = false) }.getOrNull()
+            RingStatsPlan.RESUME -> resumedEventId
+            RingStatsPlan.NONE -> null
+        }
+    }
+
+    /** A sticky restart after a kill arrives with a null intent: resume the alarm that was ringing. */
+    private fun resumedRing(intent: Intent?): RingingRecord? =
+        if (intent?.hasExtra(EXTRA_ALARM_ID) == true) null else runCatching { mirror.ringing }.getOrNull()
+
+    private fun kindOf(intent: Intent?): AlarmEventKind =
+        intent?.getStringExtra(EXTRA_KIND)?.let { runCatching { AlarmEventKind.valueOf(it) }.getOrNull() } ?: AlarmEventKind.MAIN
 
     private suspend fun loadAlarm(id: Long): Alarm? =
         withTimeoutOrNull(LOAD_TIMEOUT_MS) {
@@ -193,7 +226,6 @@ class RingingService : Service() {
 
     /** Keeps a rescue event armed while ringing so a crash or kill cannot silence the alarm (R-144, ADR-020). */
     private fun watchdog(alarmId: Long) {
-        rescueId = alarmId
         scope.launch {
             while (isActive && RingingSession.isRinging) {
                 runCatching { coordinator.scheduleOneOff(alarmId, AlarmEventKind.RESCUE, RingWatchdog.rescueAt(Instant.now())) }
@@ -204,8 +236,8 @@ class RingingService : Service() {
     }
 
     private fun stopEverything() {
-        rescueId?.let { id -> runCatching { coordinator.cancelOneOff(id, AlarmEventKind.RESCUE) } }
-        rescueId = null
+        runCatching { coordinator.cancelAllRescues() }.onFailure { LocalLog.e("RESCUE_CLEAR_FAIL", t = it) }
+        runCatching { mirror.ringing = null }
         player?.stop()
         player = null
         RingingSession.end()
@@ -214,8 +246,6 @@ class RingingService : Service() {
         WakeLocks.release()
         stopSelf()
     }
-
-    private var rescueId: Long? = null
 
     override fun onDestroy() {
         // If the system kills us while ringing, START_STICKY restarts us; make sure nothing leaks.

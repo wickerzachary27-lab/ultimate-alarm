@@ -23,11 +23,40 @@ class ColorHuntEngineTest {
         assertThat(reading.holdProgress).isEqualTo(1.0)
         assertThat(reading.percent).isGreaterThan(90.0)
         assertThat(reading.tooDark).isFalse()
-        val result = engine.lockIn() as LockResult.Graded
+        val result = reading.autoLock as LockResult.Graded
         assertThat(result.attempt.passed).isTrue()
         assertThat(engine.session.passed).isTrue()
         // Locking resets the hold so the next frame does not immediately lock again.
         assertThat(engine.onFrame(redMug, 1_700).holdProgress).isEqualTo(0.0)
+    }
+
+    @Test
+    fun aSteadyHoldLocksInExactlyOnce() {
+        // Regression: two frames could both report a full hold before the UI locked in, grading twice.
+        val engine = ColorHuntEngine(target, 99, antiCheat = false)
+        engine.onFrame(bedroom, 0)
+        engine.onFrame(redMug, 100)
+        val first = engine.onFrame(redMug, 1_600)
+        assertThat(first.autoLock).isInstanceOf(LockResult.Graded::class.java)
+        val second = engine.onFrame(redMug, 1_650)
+        assertThat(second.autoLock).isNull()
+        assertThat(second.holdProgress).isLessThan(1.0)
+        assertThat(engine.session.history).hasSize(1)
+    }
+
+    @Test
+    fun noMoreGradingAfterAPass() {
+        // Regression: frames kept arriving during the success pause and a second steady hold graded again
+        // (on the camera thread, while the UI counted the history).
+        val engine = ColorHuntEngine(target, 85, antiCheat = false)
+        engine.onFrame(bedroom, 0)
+        engine.onFrame(redMug, 100)
+        assertThat((engine.onFrame(redMug, 1_600).autoLock as LockResult.Graded).attempt.passed).isTrue()
+        engine.onFrame(redMug, 1_700)
+        val again = engine.onFrame(redMug, 3_300)
+        assertThat(again.autoLock).isNull()
+        assertThat(engine.lockIn()).isEqualTo(LockResult.Finished)
+        assertThat(engine.session.history).hasSize(1)
     }
 
     @Test

@@ -10,10 +10,10 @@ interface ChallengeServices {
     /** When each target hex was last used (R-307). */
     suspend fun colorHistory(): Map<String, Instant>
 
-    /** Stores a finished Color Hunt (R-310). */
+    /** Stores a finished or abandoned Color Hunt (R-307, R-310); [best] is null if nothing was locked in. */
     suspend fun recordColor(
         target: NamedColor,
-        best: Attempt,
+        best: Attempt?,
         at: Instant,
     )
 
@@ -25,7 +25,7 @@ interface ChallengeServices {
 
         override suspend fun recordColor(
             target: NamedColor,
-            best: Attempt,
+            best: Attempt?,
             at: Instant,
         ) = Unit
     }

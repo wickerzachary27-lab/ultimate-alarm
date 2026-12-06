@@ -17,21 +17,28 @@ class StatsChallengeServices(
 
     override suspend fun recordColor(
         target: NamedColor,
-        best: Attempt,
+        best: Attempt?,
         at: Instant,
     ) {
-        runCatching {
-            stats.color(
-                ColorHistoryEntity(
-                    atMillis = at.toEpochMilli(),
-                    targetHex = target.hex,
-                    targetName = target.name,
-                    sampledHex = best.sample.hex,
-                    percent = best.percent.toInt(),
-                    deltaE = best.deltaE,
-                    passed = best.passed,
-                ),
-            )
-        }
+        runCatching { stats.color(entity(target, best, at)) }
+    }
+
+    companion object {
+        /** A target shown but never attempted is still recorded (not passed) so the 7-day no-repeat applies (R-307). */
+        fun entity(
+            target: NamedColor,
+            best: Attempt?,
+            at: Instant,
+        ) = ColorHistoryEntity(
+            atMillis = at.toEpochMilli(),
+            targetHex = target.hex,
+            targetName = target.name,
+            sampledHex = best?.sample?.hex.orEmpty(),
+            percent = best?.percent?.toInt() ?: 0,
+            deltaE = best?.deltaE ?: NO_ATTEMPT_DELTA_E,
+            passed = best?.passed == true,
+        )
+
+        private const val NO_ATTEMPT_DELTA_E = 100.0
     }
 }

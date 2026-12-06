@@ -34,7 +34,10 @@ class ColorCamera(
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private var camera: Camera? = null
     private var provider: ProcessCameraProvider? = null
-    private var buffer: IntArray? = null
+
+    /** Wall time of the latest delivered analysis frame, 0 before the first; read by the stall watchdog. */
+    @Volatile var lastFrameAt: Long = 0L
+        private set
 
     val hasFlash: Boolean get() = camera?.cameraInfo?.hasFlashUnit() == true
 
@@ -64,15 +67,17 @@ class ColorCamera(
         image.use {
             val plane = it.planes[0]
             val frame =
-                FrameConverter.fromRgba(
-                    buffer = plane.buffer,
-                    width = it.width,
-                    height = it.height,
-                    rowStride = plane.rowStride,
-                    pixelStride = plane.pixelStride,
-                    reuse = buffer,
-                )
-            buffer = frame.argb
+                FrameConverter
+                    .fromRgba(
+                        buffer = plane.buffer,
+                        width = it.width,
+                        height = it.height,
+                        rowStride = plane.rowStride,
+                        pixelStride = plane.pixelStride,
+                        // A fresh array per frame: the engine keeps the latest frame for lock-in on the main thread,
+                        // so reusing one buffer would let the next frame overwrite it mid-grade.
+                        reuse = null,
+                    ).also { lastFrameAt = System.currentTimeMillis() }
             onFrame(frame, System.currentTimeMillis())
         }
     }

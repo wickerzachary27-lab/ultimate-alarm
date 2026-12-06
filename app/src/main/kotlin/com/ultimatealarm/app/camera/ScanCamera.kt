@@ -43,11 +43,11 @@ data class CodeScan(
     val format: Int,
 )
 
-/** On-device ML Kit analysis of one camera frame. Implementations must eventually call [done]. */
+/** On-device ML Kit analysis of one camera frame. Implementations must eventually call [done], saying if it worked. */
 fun interface FrameScanner {
     fun scan(
         image: ImageProxy,
-        done: () -> Unit,
+        done: (ok: Boolean) -> Unit,
     )
 }
 
@@ -59,7 +59,12 @@ class ScanCamera(
     private val context: Context,
     private val owner: LifecycleOwner,
     private val scanner: FrameScanner,
+    private val onAnalysis: (ok: Boolean) -> Unit = {},
 ) {
+    /** Wall time of the latest delivered frame, 0 before the first; read by the stall watchdog. */
+    @Volatile var lastFrameAt: Long = 0L
+        private set
+
     private val executor: ExecutorService = Executors.newSingleThreadExecutor()
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
@@ -79,7 +84,13 @@ class ScanCamera(
                         .setResolutionStrategy(ResolutionStrategy(SIZE, ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
                         .build(),
                 ).build()
-        analysis.setAnalyzer(executor) { image -> scanner.scan(image) { image.close() } }
+        analysis.setAnalyzer(executor) { image ->
+            lastFrameAt = System.currentTimeMillis()
+            scanner.scan(image) { ok ->
+                image.close()
+                onAnalysis(ok)
+            }
+        }
         val preview = Preview.Builder().build().also { it.surfaceProvider = surfaceProvider }
         p.unbindAll()
         camera = p.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis)
@@ -109,9 +120,9 @@ class TextFrameScanner(
     @SuppressLint("UnsafeOptInUsageError")
     override fun scan(
         image: ImageProxy,
-        done: () -> Unit,
+        done: (ok: Boolean) -> Unit,
     ) {
-        val media = image.image ?: return done()
+        val media = image.image ?: return done(false)
         val rotation = image.imageInfo.rotationDegrees
         val (w, h) = if (rotation % 180 == 0) image.width to image.height else image.height to image.width
         recognizer
@@ -122,7 +133,7 @@ class TextFrameScanner(
                         block.lines.flatMap { line -> line.elements.mapNotNull { e -> e.boundingBox?.let { box(e.text, it) } } }
                     }
                 onResult(TextScan(result.text, boxes, w, h))
-            }.addOnCompleteListener { done() }
+            }.addOnCompleteListener { done(it.isSuccessful) }
     }
 
     fun close() = recognizer.close()
@@ -142,13 +153,13 @@ class CodeFrameScanner(
     @SuppressLint("UnsafeOptInUsageError")
     override fun scan(
         image: ImageProxy,
-        done: () -> Unit,
+        done: (ok: Boolean) -> Unit,
     ) {
-        val media = image.image ?: return done()
+        val media = image.image ?: return done(false)
         client
             .process(InputImage.fromMediaImage(media, image.imageInfo.rotationDegrees))
             .addOnSuccessListener { codes -> onResult(codes.mapNotNull { c -> c.rawValue?.let { CodeScan(it, c.format) } }) }
-            .addOnCompleteListener { done() }
+            .addOnCompleteListener { done(it.isSuccessful) }
     }
 
     fun close() = client.close()

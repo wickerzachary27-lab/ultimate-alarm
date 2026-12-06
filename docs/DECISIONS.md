@@ -176,6 +176,34 @@ them; the file only goes where the user saves it (no network, R-004).
   its challenge. The event is mirrored, so it also survives a reboot mid-ring. The e2e
   suite kills the process with SIGKILL while ringing and requires a second ring.
 
+## ADR-021 — Review pass: restart, stalls and neutral days
+- **Ringing record.** The service writes the ringing event to device-protected
+  storage when a ring starts and clears it on a clean stop. A sticky restart (null
+  intent) resumes that event, so the right alarm rings and is later disabled. A stop
+  clears *every* mirrored rescue, not only the current ring's.
+  The record keeps the ring's start time and stats event, so a resumed ring keeps
+  full volume and writes to the same wake-up row instead of adding one.
+- **Mirror writes** go through one process-wide lock (`DirectBootStore.mutate`),
+  because the service, receivers and coordinator each hold an instance. One-off
+  schedule/cancel pairs and the reschedule's re-arm of retained one-offs run under
+  the same lock (`locked`), so a reschedule cannot revive a rescue or wake-up
+  deadline cancelled at the same moment.
+- **Camera stalls.** A camera that binds but delivers no frame for 5 s, stops
+  delivering, or whose recognizer fails 10 times in a row counts as unavailable and
+  switches to the backup (`CameraWatchdog`). OCR/QR offer the backup after 60 s.
+  The watchdog runs only while the activity is started and starts afresh each
+  time, so turning the screen off is not a stall (and not a way to skip to the
+  easier backup).
+- **Color Hunt** stops grading once passed (`LockResult.Finished`).
+- **Streaks.** Days without a finished, non-test ring are neutral; only a bad day
+  (escape, or no challenge dismissal) breaks a run. Weekends without alarms and a
+  ring still in progress no longer reset the streak. The "Are you up?" re-ring
+  attaches to the morning's wake-up row: an escape there makes the day bad, and an
+  earlier escape is never overwritten by a later challenge.
+- **Backups** are decoded in two stages so one bad alarm is skipped, not fatal; a file
+  without `format: "ultimate-alarm-backup"` is refused. Settings are read entry by
+  entry; numbers are taken as text and nested values skipped.
+
 ## ADR-022 — CI runs once per change
 Every check used to run twice: on push to `claude/**` and on the pull request.
 Push now triggers CI and emulator tests only for `main` and `v*` tags; branches

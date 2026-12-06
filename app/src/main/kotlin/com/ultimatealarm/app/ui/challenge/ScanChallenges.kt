@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,7 +27,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.ultimatealarm.app.camera.CodeFrameScanner
 import com.ultimatealarm.app.camera.CodeScan
 import com.ultimatealarm.app.camera.FrameScanner
@@ -33,6 +37,7 @@ import com.ultimatealarm.app.camera.ScanCamera
 import com.ultimatealarm.app.camera.TextFrameScanner
 import com.ultimatealarm.app.camera.TextScan
 import com.ultimatealarm.app.core.LocalLog
+import com.ultimatealarm.domain.challenge.CameraWatchdog
 import com.ultimatealarm.domain.challenge.Difficulty
 import com.ultimatealarm.domain.challenge.DifficultyPresets
 import com.ultimatealarm.domain.model.OcrMode
@@ -42,28 +47,90 @@ import com.ultimatealarm.domain.ocr.RegisteredTextMatcher
 import com.ultimatealarm.domain.ocr.StabilityTracker
 import com.ultimatealarm.domain.ocr.TextNormalizer
 import com.ultimatealarm.domain.ocr.WordHunt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Starts [scanner] on a camera bound to this composition; [onError] runs if the camera cannot start (R-205). */
+/** A running scan camera: its preview, plus state for the torch and the "use the backup" offer. */
+class ScanHandle(
+    val previewView: PreviewView,
+    val camera: ScanCamera,
+) {
+    var hasFlash by mutableStateOf(false)
+    var torch by mutableStateOf(false)
+    var offerBackup by mutableStateOf(false)
+}
+
+/**
+ * Starts [scanner] on a camera bound to this composition. [onError] runs if the camera cannot start, never
+ * delivers a frame, stops delivering, or the recognizer keeps failing (R-205), so the user is never stuck.
+ */
 @Composable
 fun rememberScanPreview(
     scanner: FrameScanner,
     onError: (Throwable) -> Unit,
-): PreviewView {
+): ScanHandle {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
-    val camera = remember { ScanCamera(context, owner, scanner) }
-    DisposableEffect(camera) {
-        scope.launch { runCatching { camera.start(previewView.surfaceProvider) }.onFailure(onError) }
+    val watchdog = remember { CameraWatchdog(System.currentTimeMillis()) }
+    val handle =
+        remember {
+            ScanHandle(
+                PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER },
+                ScanCamera(context, owner, scanner) { ok -> watchdog.onAnalysis(ok) },
+            )
+        }
+    DisposableEffect(handle) {
+        scope.launch {
+            runCatching { handle.camera.start(handle.previewView.surfaceProvider) }
+                .onSuccess { handle.hasFlash = handle.camera.hasFlash }
+                .onFailure(onError)
+        }
         onDispose {
-            camera.stop()
+            handle.camera.stop()
             (scanner as? TextFrameScanner)?.close()
             (scanner as? CodeFrameScanner)?.close()
         }
     }
-    return previewView
+    LaunchedEffect(handle, owner) {
+        // Only while started: with the screen off CameraX delivers nothing, and that is not a broken camera.
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val stall = CameraWatchdog(System.currentTimeMillis())
+            while (true) {
+                delay(CameraWatchdog.CHECK_INTERVAL_MS)
+                val now = System.currentTimeMillis()
+                handle.offerBackup = handle.offerBackup || watchdog.offerBackup(now)
+                if (watchdog.isFailing() || stall.check(now, handle.camera.lastFrameAt) == CameraWatchdog.Status.STALLED) {
+                    LocalLog.w("SCAN_CAMERA", "stalled: no frames or repeated recognizer failures")
+                    onError(IllegalStateException("camera stalled"))
+                    break
+                }
+            }
+        }
+    }
+    return handle
+}
+
+/** Torch toggle and, after a while, a way out to the backup challenge for text or codes that will not scan. */
+@Composable
+fun ScanControls(
+    handle: ScanHandle,
+    onInteract: () -> Unit,
+    onBackup: () -> Unit,
+) {
+    if (handle.hasFlash) {
+        OutlinedButton(
+            onClick = {
+                onInteract()
+                handle.torch = !handle.torch
+                handle.camera.setTorch(handle.torch)
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(if (handle.torch) "Flashlight off" else "Too dark? Flashlight on") }
+    }
+    if (handle.offerBackup) {
+        OutlinedButton(onClick = onBackup, modifier = Modifier.fillMaxWidth()) { Text("Can't scan it? Do the backup challenge instead") }
+    }
 }
 
 @Composable
@@ -127,7 +194,7 @@ fun OcrUi(
                 }
             }
         }
-    val previewView =
+    val handle =
         rememberScanPreview(scanner) {
             LocalLog.w("OCR", "camera unavailable: ${it.javaClass.simpleName}")
             onUnavailable("camera")
@@ -140,7 +207,7 @@ fun OcrUi(
     ) {
         Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         if (useRegistered) Text("“$registeredText”", style = MaterialTheme.typography.bodyLarge)
-        ScanPreview(previewView, scan) { box ->
+        ScanPreview(handle.previewView, scan) { box ->
             val words = TextNormalizer.words(box.text)
             matched?.let { m -> m != "registered" && m in words } ?: false
         }
@@ -157,6 +224,7 @@ fun OcrUi(
             val seen = scan?.let { TextNormalizer.words(it.text).take(SPOKEN_WORDS).joinToString(" ") }.orEmpty()
             Text("Seeing: ${seen.ifBlank { "no text" }}", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
+        ScanControls(handle, onInteract) { onUnavailable("could not scan") }
     }
 }
 
@@ -197,7 +265,7 @@ fun CodeUi(
                 }
             }
         }
-    val previewView =
+    val handle =
         rememberScanPreview(scanner) {
             LocalLog.w("CODE", "camera unavailable: ${it.javaClass.simpleName}")
             onUnavailable("camera")
@@ -208,8 +276,9 @@ fun CodeUi(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text("Scan your code", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        ScanPreview(previewView, null)
+        ScanPreview(handle.previewView, null)
         Text(status, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        ScanControls(handle, onInteract) { onUnavailable("could not scan") }
     }
 }
 

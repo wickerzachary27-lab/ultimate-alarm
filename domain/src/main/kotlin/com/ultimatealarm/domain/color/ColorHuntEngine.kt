@@ -6,6 +6,8 @@ data class ColorReading(
     val percent: Double,
     val tooDark: Boolean,
     val holdProgress: Double,
+    /** Set on the one frame where a steady hold completed; the engine has already locked in (R-304). */
+    val autoLock: LockResult? = null,
 )
 
 /** Result of trying to lock in. */
@@ -13,6 +15,9 @@ sealed interface LockResult {
     data object NoFrame : LockResult
 
     data object TooDark : LockResult
+
+    /** The hunt was already passed; nothing more is graded. */
+    data object Finished : LockResult
 
     data class Rejected(
         val verdict: CheatVerdict,
@@ -43,7 +48,7 @@ class ColorHuntEngine(
     private var lastSample: Rgb? = null
     private var lastLuminance: Double = 0.0
 
-    /** Processes one analysis frame. Call [lockIn] when [ColorReading.holdProgress] reaches 1 or on tap. */
+    /** Processes one analysis frame. A completed steady hold locks in by itself ([ColorReading.autoLock]); [lockIn] is for a tap. */
     fun onFrame(
         frame: Frame,
         timeMillis: Long,
@@ -63,7 +68,9 @@ class ColorHuntEngine(
             } else {
                 hold.update(timeMillis, ColorConvert.toLab(sample))
             }
-        return ColorReading(sample, session.preview(sample), tooDark, progress)
+        // Lock in here, atomically with the frame that completed the hold, so it happens exactly once.
+        val autoLock = if (progress >= 1.0 && !session.passed) lockIn() else null
+        return ColorReading(sample, session.preview(sample), tooDark, progress, autoLock)
     }
 
     /** Re-baselines the "scene at ring time", e.g. once exposure has been locked after metering. */
@@ -72,6 +79,7 @@ class ColorHuntEngine(
     }
 
     fun lockIn(): LockResult {
+        if (session.passed) return LockResult.Finished
         val frame = lastFrame
         val sample = lastSample
         hold.reset()

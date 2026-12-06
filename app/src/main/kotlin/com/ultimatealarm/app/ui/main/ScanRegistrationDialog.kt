@@ -97,7 +97,7 @@ private fun TextRegistration(
             }
         }
     val preview = rememberScanPreview(scanner) { error = "The camera is not available." }
-    ScanPreview(preview, scan)
+    ScanPreview(preview.previewView, scan)
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     val c = candidate
     Text(c?.let { "Reading: “$it”" } ?: "No text in the middle yet.", modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -120,7 +120,7 @@ private fun CodeRegistration(
     var error by remember { mutableStateOf<String?>(null) }
     val scanner = remember { CodeFrameScanner { codes -> codes.firstOrNull()?.let { code = it } } }
     val preview = rememberScanPreview(scanner) { error = "The camera is not available." }
-    ScanPreview(preview, null)
+    ScanPreview(preview.previewView, null)
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     val c = code
     Text(

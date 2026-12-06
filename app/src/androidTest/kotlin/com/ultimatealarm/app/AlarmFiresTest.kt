@@ -16,6 +16,7 @@ import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.scheduling.AndroidAlarmScheduler
 import com.ultimatealarm.app.scheduling.DirectBootStore
 import com.ultimatealarm.app.scheduling.MirroredEvent
+import com.ultimatealarm.app.scheduling.RingingRecord
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.schedule.AlarmSchedule
@@ -132,6 +133,95 @@ class AlarmFiresTest {
         assertThat(waitUntil(60_000) { RingingSession.isRinging }).isTrue()
         assertThat(waitUntil(10_000) { mirror.read().none { it.alarmId == -13L && it.kind == AlarmEventKind.TEST } }).isTrue()
     }
+
+    @Test
+    fun restartWithoutExtrasResumesTheRingingAlarm() {
+        // Regression: a sticky restart (null intent) rang as alarm -1, so dismissing never disabled the real alarm.
+        val mirror = DirectBootStore(context)
+        mirror.ringing = RingingRecord(-14, AlarmEventKind.TEST, System.currentTimeMillis())
+        context.startForegroundService(android.content.Intent(context, RingingService::class.java).setAction(RingingService.ACTION_RING))
+        assertThat(waitUntil(30_000) { RingingSession.isRinging }).isTrue()
+        assertThat(RingingSession.state.value!!.alarmId).isEqualTo(-14L)
+        assertThat(RingingSession.state.value!!.kind).isEqualTo(AlarmEventKind.TEST)
+        RingingService.dismiss(context, DismissReason.TEST)
+        assertThat(waitUntil(20_000) { !RingingSession.isRinging }).isTrue()
+        assertThat(waitUntil(5_000) { mirror.ringing == null }).isTrue()
+    }
+
+    @Test
+    fun dismissClearsRescuesArmedForAnyAlarm() {
+        // Regression: only the current ring's rescue was cleared; one left by an earlier ring re-rang later.
+        val mirror = DirectBootStore(context)
+        val stale = Instant.now().plusSeconds(3_600)
+        scheduler.schedule(-15, AlarmEventKind.RESCUE, stale)
+        mirror.upsert(MirroredEvent(-15, stale.toEpochMilli(), AlarmEventKind.RESCUE))
+        scheduler.schedule(-16, AlarmEventKind.TEST, Instant.now().plusSeconds(5))
+        assertThat(waitUntil(60_000) { RingingSession.isRinging }).isTrue()
+        RingingService.dismiss(context, DismissReason.TEST)
+        assertThat(waitUntil(20_000) { !RingingSession.isRinging }).isTrue()
+        assertThat(waitUntil(5_000) { mirror.read().none { it.kind == AlarmEventKind.RESCUE } }).isTrue()
+        val pending = AndroidAlarmScheduler.operationIntent(context, -15, AlarmEventKind.RESCUE, android.app.PendingIntent.FLAG_NO_CREATE)
+        assertThat(pending).isNull()
+    }
+
+    @Test
+    fun concurrentMirrorUpdatesAreNotLost() {
+        val mirror = DirectBootStore(context)
+        mirror.write(emptyList())
+        val threads =
+            (0 until 4).map { t ->
+                Thread {
+                    val own = DirectBootStore(context)
+                    repeat(25) { i -> own.upsert(MirroredEvent(-1_000L - t * 100 - i, 1L, AlarmEventKind.TEST)) }
+                }
+            }
+        threads.forEach(Thread::start)
+        threads.forEach(Thread::join)
+        assertThat(mirror.read()).hasSize(100)
+        mirror.write(emptyList())
+    }
+
+    @Test
+    fun rescheduleReArmsRetainedOneOffs() =
+        runBlocking {
+            // Regression: one-offs were kept in the mirror but never re-armed after a time change or permission regrant.
+            val mirror = DirectBootStore(context)
+            val coordinator =
+                AlarmCoordinator(AlarmRepository(db.alarmDao()), scheduler, mirror, clockProvider = { Clock.systemDefaultZone() })
+            mirror.upsert(MirroredEvent(-17, Instant.now().plusSeconds(3_600).toEpochMilli(), AlarmEventKind.TEST))
+            scheduler.cancel(-17, AlarmEventKind.TEST)
+            coordinator.rescheduleAll("test")
+            val pending = AndroidAlarmScheduler.operationIntent(context, -17, AlarmEventKind.TEST, android.app.PendingIntent.FLAG_NO_CREATE)
+            assertThat(pending).isNotNull()
+            coordinator.cancelOneOff(-17, AlarmEventKind.TEST)
+        }
+
+    @Test
+    fun aRescheduleNeverRevivesARescueCancelledMeanwhile() =
+        runBlocking {
+            // Regression: rescheduleAll re-armed a retained rescue after a concurrent dismiss had cancelled it.
+            val mirror = DirectBootStore(context)
+            val coordinator =
+                AlarmCoordinator(AlarmRepository(db.alarmDao()), scheduler, mirror, clockProvider = { Clock.systemDefaultZone() })
+            repeat(30) {
+                coordinator.scheduleOneOff(-18, AlarmEventKind.RESCUE, Instant.now().plusSeconds(3_600))
+                val resched = Thread { runBlocking { coordinator.rescheduleAll("race") } }
+                resched.start()
+                coordinator.cancelAllRescues()
+                resched.join()
+                val pending =
+                    AndroidAlarmScheduler.operationIntent(
+                        context,
+                        -18,
+                        AlarmEventKind.RESCUE,
+                        android.app.PendingIntent.FLAG_NO_CREATE,
+                    )
+                val mirrored = mirror.read().any { it.kind == AlarmEventKind.RESCUE }
+                // AlarmManager and the mirror must agree, whichever side won.
+                assertThat(pending != null).isEqualTo(mirrored)
+                coordinator.cancelAllRescues()
+            }
+        }
 
     @Test
     fun alarmFiresInDoze() {

@@ -40,4 +40,12 @@ class RegistrationTextTest {
         assertThat(RegistrationText.fromBoxes(listOf(box("edge", 0f, 0f)), 720, 1280)).isNull()
         assertThat(RegistrationText.fromBoxes(emptyList(), 0, 0)).isNull()
     }
+
+    @Test
+    fun tooLittleTextIsNotRegistered() {
+        // Regression: a stray "A" or "1L" registered, and any frame with that glyph passed at ring time.
+        assertThat(RegistrationText.fromBoxes(listOf(box("A", 340f, 625f)), 720, 1280)).isNull()
+        assertThat(RegistrationText.fromBoxes(listOf(box("1L", 340f, 625f), box("-", 380f, 625f)), 720, 1280)).isNull()
+        assertThat(RegistrationText.fromBoxes(listOf(box("MILK", 340f, 625f)), 720, 1280)).isEqualTo("MILK")
+    }
 }

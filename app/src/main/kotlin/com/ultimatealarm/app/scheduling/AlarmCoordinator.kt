@@ -44,7 +44,6 @@ class AlarmCoordinator(
             val now = Instant.now(clock)
             val zone = clock.zone
             val alarms = repository.all()
-            val keep = retainedOneOffs(mirror.read(), now.toEpochMilli())
             val events = mutableListOf<MirroredEvent>()
             for (alarm in alarms) {
                 scheduler.cancel(alarm.id, AlarmEventKind.MAIN)
@@ -61,7 +60,14 @@ class AlarmCoordinator(
                 }
             }
             scheduleBedtime(events, now)
-            mirror.write(events + keep)
+            // Re-arm one-offs too: after a time change or an exact-alarm regrant the system may have dropped them.
+            // Under the mirror lock, which every one-off cancel also takes, so a one-off cancelled meanwhile
+            // (dismiss clearing the rescue, a confirmed wake-up check) is not brought back.
+            mirror.locked {
+                var keep = emptyList<MirroredEvent>()
+                mirror.mutate { current -> (events + retainedOneOffs(current, now.toEpochMilli()).also { keep = it }) }
+                keep.forEach { scheduler.schedule(it.alarmId, it.kind, Instant.ofEpochMilli(it.atMillis)) }
+            }
             onChanged()
             LocalLog.i("RESCHEDULE", "reason=$reason alarms=${alarms.size} events=${events.size} zone=$zone")
         }
@@ -84,8 +90,10 @@ class AlarmCoordinator(
         at: Instant,
         label: String = "",
     ) {
-        scheduler.schedule(alarmId, kind, at)
-        mirror.upsert(MirroredEvent(alarmId, at.toEpochMilli(), kind, label))
+        mirror.locked {
+            scheduler.schedule(alarmId, kind, at)
+            mirror.upsert(MirroredEvent(alarmId, at.toEpochMilli(), kind, label))
+        }
         onChanged()
     }
 
@@ -93,8 +101,10 @@ class AlarmCoordinator(
         alarmId: Long,
         kind: AlarmEventKind,
     ) {
-        scheduler.cancel(alarmId, kind)
-        mirror.remove(alarmId, kind)
+        mirror.locked {
+            scheduler.cancel(alarmId, kind)
+            mirror.remove(alarmId, kind)
+        }
         onChanged()
     }
 
@@ -107,6 +117,15 @@ class AlarmCoordinator(
         val sleep = bedtimeSleepMinutes() ?: return
         val next = events.filter { it.kind == AlarmEventKind.MAIN }.minOfOrNull { it.atMillis }?.let(Instant::ofEpochMilli)
         BedtimePlanner.reminderAt(next, sleep, now)?.let { scheduler.schedule(Bedtime.ID, AlarmEventKind.BEDTIME, it) }
+    }
+
+    /** Clears every rescue event, whichever alarm armed it, so a finished ring leaves nothing to re-ring. */
+    fun cancelAllRescues() {
+        mirror.locked {
+            mirror.read().filter { it.kind == AlarmEventKind.RESCUE }.forEach { scheduler.cancel(it.alarmId, it.kind) }
+            mirror.mutate { events -> events.filterNot { it.kind == AlarmEventKind.RESCUE } }
+        }
+        onChanged()
     }
 
     private fun cancelAll(id: Long) = AlarmEventKind.entries.forEach { cancelOneOff(id, it) }

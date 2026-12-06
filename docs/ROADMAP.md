@@ -80,6 +80,17 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Design notes: `docs/IOS.md` (re-arm loop instead of blocking Stop, KMP `:domain`, platform mapping)
 - [ ] Implementation (optional; not started)
 
+## Review pass (phases 1–7)
+- [x] Direct-boot crash: settings read lazily, bedtime skipped while locked
+- [x] Sticky restart resumes the ringing alarm; dismiss clears every rescue
+- [x] Atomic mirror updates; retained one-offs re-armed on reschedule
+- [x] Chain steps of the same type get fresh state
+- [x] Camera stall watchdog (Color Hunt, OCR, QR); torch and "use backup" for OCR/QR; recognizer failures count
+- [x] Color Hunt: one lock-in per steady hold, no shared frame buffer, abandoned targets recorded
+- [x] Backup import skips single bad alarms; `format` required
+- [x] Streaks skip days without a ring; missed wake-up checks recorded
+- [x] Registered OCR text needs ≥ 4 letters/digits
+
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR
 - [ ] Release keystore created and its secrets added to the repo (see docs/RELEASING.md)

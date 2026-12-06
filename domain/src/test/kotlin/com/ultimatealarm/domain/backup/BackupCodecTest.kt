@@ -80,6 +80,40 @@ class BackupCodecTest {
     }
 
     @Test
+    fun aStructurallyInvalidAlarmIsSkippedNotFatal() {
+        // Regression: one alarm with an unknown enum or wrong type rejected the whole file.
+        val text =
+            """
+            {"format":"ultimate-alarm-backup","version":1,
+             "alarms":[{"time":"07:00"},{"time":"08:00","difficulty":"IMPOSSIBLE"},{"time":"09:00","days":"MONDAY"},
+                       {"time":"10:00","plan":{"kind":"teleport"}},"garbage",{"time":"11:00"}]}
+            """.trimIndent()
+        val r = BackupCodec.decode(text)
+        assertThat(r.alarms.map { it.schedule.time.hour }).containsExactly(7, 11)
+        assertThat(r.rejected).isEqualTo(4)
+    }
+
+    @Test
+    fun oneBadSettingDoesNotDropTheOthers() {
+        val text =
+            """
+            {"format":"ultimate-alarm-backup","version":1,
+             "settings":{"bedtime_enabled":"true","sleep_minutes":480,"nested":{"a":1},"list":[1]}}
+            """.trimIndent()
+        val r = BackupCodec.decode(text)
+        assertThat(r.settings).containsExactly("bedtime_enabled", "true", "sleep_minutes", "480")
+    }
+
+    @Test
+    fun formatIsRequired() {
+        // Regression: `{}` decoded as an empty but valid backup because `format` had a default.
+        assertThrows(BackupException::class.java) { BackupCodec.decode("{}") }
+        assertThrows(BackupException::class.java) { BackupCodec.decode("""{"alarms":[{"time":"07:00"}]}""") }
+        assertThrows(BackupException::class.java) { BackupCodec.decode("[]") }
+        assertThrows(BackupException::class.java) { BackupCodec.decode("""{"format":"ultimate-alarm-backup","alarms":{}}""") }
+    }
+
+    @Test
     fun importSkipsDuplicates() {
         val a = Alarm(schedule = AlarmSchedule(LocalTime.of(7, 0)), label = "A")
         val b = Alarm(schedule = AlarmSchedule(LocalTime.of(8, 0)), label = "B")

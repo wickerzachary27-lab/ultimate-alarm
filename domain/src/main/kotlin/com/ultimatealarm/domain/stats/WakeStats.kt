@@ -38,7 +38,8 @@ data class DayEntry(
 
 /**
  * Aggregates wake-up history. A *good day* has at least one challenge dismissal and no escape; the streak
- * counts consecutive good days ending today (or yesterday, if today has no ringing yet). Test rings are ignored.
+ * counts good days in a row, skipping days without a finished ring (no alarm set, or still ringing). Test rings
+ * are ignored.
  */
 object WakeStats {
     const val HISTORY_DAYS: Int = 14
@@ -54,11 +55,7 @@ object WakeStats {
         val viaChallenge = finished.filter { it.reason == DismissReason.CHALLENGE }
         val times = viaChallenge.mapNotNull { it.challengeMillis }
         val byDay = real.groupBy { it.firedAt.atZone(zone).toLocalDate() }
-        val good =
-            byDay
-                .filterValues { day -> day.any { it.reason == DismissReason.CHALLENGE } && day.none { it.reason?.isEscape == true } }
-                .keys
-        val (current, best) = streaks(good, byDay.keys, today)
+        val (current, best) = streaks(finished.groupBy { it.firedAt.atZone(zone).toLocalDate() }, today)
         return WakeSummary(
             wakeUps = finished.size,
             viaChallenge = viaChallenge.size,
@@ -79,27 +76,23 @@ object WakeStats {
         )
     }
 
+    /**
+     * Walks the days that had a finished (non-test) ring, oldest first. Days without one are neutral: no alarm
+     * on a weekend, or one still ringing today, neither extends nor breaks a run. Only a bad day breaks it.
+     */
     private fun streaks(
-        good: Set<LocalDate>,
-        active: Set<LocalDate>,
+        finishedByDay: Map<LocalDate, List<WakeRecord>>,
         today: LocalDate,
     ): Pair<Int, Int> {
         var best = 0
         var run = 0
-        var prev: LocalDate? = null
-        for (d in good.sorted()) {
-            run = if (prev != null && prev.plusDays(1) == d) run + 1 else 1
+        for (d in finishedByDay.keys.filter { !it.isAfter(today) }.sorted()) {
+            val day = finishedByDay.getValue(d)
+            val good = day.any { it.reason == DismissReason.CHALLENGE } && day.none { it.reason?.isEscape == true }
+            run = if (good) run + 1 else 0
             best = maxOf(best, run)
-            prev = d
         }
-        // Today without any ringing yet does not break the streak.
-        var cursor = if (today in active) today else today.minusDays(1)
-        var current = 0
-        while (cursor in good) {
-            current++
-            cursor = cursor.minusDays(1)
-        }
-        return current to best
+        return run to best
     }
 
     private const val MILLIS = 1000

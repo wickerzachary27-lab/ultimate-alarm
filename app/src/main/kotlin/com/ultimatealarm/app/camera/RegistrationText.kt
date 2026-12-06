@@ -8,6 +8,9 @@ import kotlin.math.abs
  */
 object RegistrationText {
     const val MAX_WORDS: Int = 6
+
+    /** Fewer letters/digits than this would match too much at ring time. */
+    const val MIN_CHARS: Int = 4
     private const val CENTRAL = 0.25f
 
     fun fromBoxes(
@@ -33,13 +36,15 @@ object RegistrationText {
                 .average()
                 .toFloat()
                 .coerceAtLeast(1f)
-        return central
-            .sortedBy {
-                val dx = (it.left + it.right) / 2 - cx
-                val dy = (it.top + it.bottom) / 2 - cy
-                dx * dx + dy * dy
-            }.take(maxWords)
-            .sortedWith(compareBy<TextBox> { ((it.top + it.bottom) / 2 / lineHeight).toInt() }.thenBy { it.left })
-            .joinToString(" ") { it.text }
+        val picked =
+            central
+                .sortedBy {
+                    val dx = (it.left + it.right) / 2 - cx
+                    val dy = (it.top + it.bottom) / 2 - cy
+                    dx * dx + dy * dy
+                }.take(maxWords)
+                .sortedWith(compareBy<TextBox> { ((it.top + it.bottom) / 2 / lineHeight).toInt() }.thenBy { it.left })
+                .joinToString(" ") { it.text }
+        return picked.takeIf { text -> text.count(Char::isLetterOrDigit) >= MIN_CHARS }
     }
 }

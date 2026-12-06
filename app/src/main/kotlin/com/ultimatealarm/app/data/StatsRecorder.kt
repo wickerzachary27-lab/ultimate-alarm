@@ -1,6 +1,7 @@
 package com.ultimatealarm.app.data
 
 import com.ultimatealarm.domain.challenge.DismissReason
+import com.ultimatealarm.domain.stats.isEscape
 import java.time.Duration
 import java.time.Instant
 
@@ -17,6 +18,10 @@ class StatsRecorder(
         dao.event(eventId)?.let { dao.updateEvent(it.copy(snoozes = it.snoozes + 1)) }
     }
 
+    /**
+     * Records how a ring ended. The same row can end twice (the "Are you up?" re-ring attaches to the morning's
+     * wake-up): an escape is never overwritten by a later challenge, and the first challenge time is kept.
+     */
     suspend fun ringEnded(
         eventId: Long,
         at: Instant,
@@ -24,11 +29,12 @@ class StatsRecorder(
         startedAt: Instant,
     ) {
         dao.event(eventId)?.let {
+            val escapedBefore = it.dismissReason?.let { r -> runCatching { DismissReason.valueOf(r).isEscape }.getOrNull() } == true
             dao.updateEvent(
                 it.copy(
                     dismissedAtMillis = at.toEpochMilli(),
-                    dismissReason = reason.name,
-                    challengeMillis = Duration.between(startedAt, at).toMillis(),
+                    dismissReason = if (escapedBefore) it.dismissReason else reason.name,
+                    challengeMillis = it.challengeMillis ?: Duration.between(startedAt, at).toMillis(),
                 ),
             )
         }
@@ -42,12 +48,15 @@ class StatsRecorder(
         dao.event(eventId)?.let { dao.updateEvent(it.copy(challengeTypes = types, failures = failures)) }
     }
 
+    /** Marks the alarm's latest wake-up as checked or missed; returns that event's id so a re-ring can attach to it. */
     suspend fun wakeCheck(
         alarmId: Long,
         passed: Boolean,
-    ) {
-        dao.events().firstOrNull { it.alarmId == alarmId }?.let { dao.updateEvent(it.copy(wakeCheckPassed = passed)) }
-    }
+    ): Long? =
+        dao.events().firstOrNull { it.alarmId == alarmId }?.let {
+            dao.updateEvent(it.copy(wakeCheckPassed = passed))
+            it.id
+        }
 
     suspend fun color(entry: ColorHistoryEntity) = dao.insertColor(entry)
 

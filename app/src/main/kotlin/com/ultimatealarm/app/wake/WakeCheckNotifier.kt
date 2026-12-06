@@ -29,10 +29,12 @@ object WakeCheckNotifier {
         alarmId: Long,
     ) {
         val deadline = WakeUpCheckPolicy().reRingAt(Instant.now())
-        AndroidAlarmScheduler(context).schedule(alarmId, AlarmEventKind.WAKE_CHECK_DEADLINE, deadline)
         DirectBootStore(context).apply {
-            remove(alarmId, AlarmEventKind.WAKE_CHECK)
-            upsert(MirroredEvent(alarmId, deadline.toEpochMilli(), AlarmEventKind.WAKE_CHECK_DEADLINE))
+            locked {
+                AndroidAlarmScheduler(context).schedule(alarmId, AlarmEventKind.WAKE_CHECK_DEADLINE, deadline)
+                remove(alarmId, AlarmEventKind.WAKE_CHECK)
+                upsert(MirroredEvent(alarmId, deadline.toEpochMilli(), AlarmEventKind.WAKE_CHECK_DEADLINE))
+            }
         }
         Notifications.ensureChannels(context)
         val confirm =
@@ -74,8 +76,13 @@ class WakeCheckReceiver : BroadcastReceiver() {
         intent: Intent,
     ) {
         val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1)
-        AndroidAlarmScheduler(context).cancel(alarmId, AlarmEventKind.WAKE_CHECK_DEADLINE)
-        DirectBootStore(context).remove(alarmId, AlarmEventKind.WAKE_CHECK_DEADLINE)
+        // Under the mirror lock, so a concurrent reschedule cannot re-arm the deadline just cancelled (ADR-021).
+        DirectBootStore(context).let { mirror ->
+            mirror.locked {
+                AndroidAlarmScheduler(context).cancel(alarmId, AlarmEventKind.WAKE_CHECK_DEADLINE)
+                mirror.remove(alarmId, AlarmEventKind.WAKE_CHECK_DEADLINE)
+            }
+        }
         WakeCheckNotifier.cancel(context)
         LocalLog.i("WAKE_CHECK_CONFIRMED", "id=$alarmId")
         val pending = goAsync()

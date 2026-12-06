@@ -13,7 +13,13 @@ import com.ultimatealarm.domain.schedule.SnoozePolicy
 import com.ultimatealarm.domain.schedule.WakeUpCheckPolicy
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import java.time.DayOfWeek
 import java.time.LocalTime
 
@@ -92,21 +98,40 @@ object BackupCodec {
      * alarms with invalid values (e.g. out-of-range numbers) are skipped and counted, not fatal.
      */
     fun decode(text: String): RestoreResult {
-        val file =
+        // Two stages: the envelope must be right, but each alarm is decoded on its own so one bad entry
+        // (unknown enum, wrong type, out-of-range value) is skipped and counted instead of failing the import.
+        val root =
             try {
-                json.decodeFromString(BackupFile.serializer(), text)
-            } catch (e: IllegalArgumentException) {
+                json.parseToJsonElement(text) as? JsonObject
+            } catch (e: SerializationException) {
                 throw BackupException("Not a valid backup file", e)
             }
+        val format = (root?.get("format") as? JsonPrimitive)?.takeIf { it.isString }?.content
+        val version = (root?.get("version") as? JsonPrimitive)?.intOrNull ?: BackupFile.VERSION
+        val alarms = root?.get("alarms") ?: JsonArray(emptyList())
         val problem =
             when {
-                file.format != BackupFile.FORMAT -> "Not an Ultimate Alarm backup"
-                file.version > BackupFile.VERSION -> "Backup is from a newer app version"
+                root == null || format != BackupFile.FORMAT -> "Not an Ultimate Alarm backup"
+                version > BackupFile.VERSION -> "Backup is from a newer app version"
+                alarms !is JsonArray -> "Not a valid backup file"
                 else -> null
             }
-        if (problem != null) throw BackupException(problem)
-        val restored = file.alarms.mapNotNull { runCatching { fromBackup(it) }.getOrNull() }
-        return RestoreResult(restored, file.settings, file.alarms.size - restored.size)
+        if (problem != null || alarms !is JsonArray) throw BackupException(problem ?: "Not a valid backup file")
+        val restored =
+            alarms.mapNotNull {
+                runCatching {
+                    fromBackup(
+                        json.decodeFromJsonElement(BackupAlarm.serializer(), it),
+                    )
+                }.getOrNull()
+            }
+        // Entry by entry: a hand-edited number is read as text; a nested value is skipped without losing the rest.
+        val settings =
+            (root?.get("settings") as? JsonObject)
+                .orEmpty()
+                .mapNotNull { (k, v) -> (v as? JsonPrimitive)?.takeIf { it !is JsonNull }?.let { k to it.content } }
+                .toMap()
+        return RestoreResult(restored, settings, alarms.size - restored.size)
     }
 
     /** Alarms already present (same schedule, label and challenges) are not imported twice. */
