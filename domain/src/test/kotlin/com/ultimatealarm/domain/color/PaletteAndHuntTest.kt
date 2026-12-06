@@ -71,6 +71,32 @@ class PaletteAndHuntTest {
     }
 
     @Test
+    fun beyondTwoHuntsADayATargetRepeatsOnlyAfterEveryOtherColorOfItsTier() {
+        // R-307 is best effort above two Easy hunts a day (ADR-028): no finite palette avoids every repeat inside
+        // 7 days at any rate. A target may come back after 7 days, or earlier only once every other color of
+        // its tier has come up (the least-recently-used fallback), never sooner.
+        for (difficulty in Difficulty.entries) {
+            val tierSize = Palette.forDifficulty(difficulty).size
+            for (huntsPerDay in listOf(1, 3, 6, 24)) {
+                val minGap = minOf(tierSize, 7 * huntsPerDay)
+                val lastIndex = mutableMapOf<String, Int>()
+                val history = mutableMapOf<String, Instant>()
+                val random = Random(huntsPerDay)
+                var t = now
+                repeat(huntsPerDay * 30) { i ->
+                    val pick = PaletteSelector.pick(difficulty, history, t, random)
+                    lastIndex[pick.hex]?.let { last ->
+                        assertWithMessage("$difficulty, $huntsPerDay a day: ${pick.name} at $t").that(i - last).isAtLeast(minGap)
+                    }
+                    lastIndex[pick.hex] = i
+                    history[pick.hex] = t
+                    t = t.plus(Duration.ofMinutes(24L * 60 / huntsPerDay))
+                }
+            }
+        }
+    }
+
+    @Test
     fun exhaustedPaletteFallsBackToLeastRecentlyUsed() {
         val easy = Palette.forDifficulty(Difficulty.EASY)
         val history = easy.mapIndexed { i, c -> c.hex to now.minus(Duration.ofHours((i + 1).toLong())) }.toMap()

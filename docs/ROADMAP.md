@@ -129,8 +129,8 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [ ] Re-arm after an Auto Backup restore uses an inexact alarm, which the NEVER standby bucket may delay until the app is opened
 - [ ] Slow, deliberate pumping of the phone can still count as squats or jumping jacks (cadence veto covers only shaking/bouncing)
 - [ ] `HandShakeClassifier` flags about 20 % of windows of the synthetic jumping-jack trace; retune on real traces (docs/TRACES.md)
-- [ ] R-307: with more than two Easy hunts a day, colours can repeat within 7 days (14-colour palette)
-- [ ] R-309: Color Hunt anti-cheat strength is fixed per difficulty, not separately configurable
+- [x] R-307: with more than two Easy hunts a day, colours can repeat within 7 days (14-colour palette) — SPEC amended: best effort with least-recently-used fallback, tested (ADR-028)
+- [x] R-309: Color Hunt anti-cheat strength is fixed per difficulty, not separately configurable — SPEC amended: configured through difficulty (ADR-028)
 - [ ] Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings
 - [ ] detekt does not analyse `src/debug` (`:app:detektDebug` needs a `kspDebugKotlin` task dependency)
 - [ ] iOS (Phase 8), see above
