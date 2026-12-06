@@ -77,6 +77,8 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Privacy policy (`PRIVACY.md`), Play policy notes (`docs/PLAY_POLICY.md`), CHANGELOG
 - [ ] First signed tag build (needs the keystore secrets — human)
 ## Phase 8 — (Optional) iOS via AlarmKit
+- [x] Design notes: `docs/IOS.md` (re-arm loop instead of blocking Stop, KMP `:domain`, platform mapping)
+- [ ] Implementation (optional; not started)
 
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR
