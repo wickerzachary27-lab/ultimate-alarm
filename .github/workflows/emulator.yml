@@ -51,7 +51,7 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: "platforms;android-37.2 build-tools;36.0.0 platform-tools"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       # Everything the emulator step needs is downloaded here; that step runs Gradle --offline. Only a
       # Maven Central rate limit (HTTP 429) is retried, never a compile or test failure.
       - name: Build debug + test APKs, prefetch connected-test dependencies
