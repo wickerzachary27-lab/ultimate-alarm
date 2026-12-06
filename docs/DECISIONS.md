@@ -77,6 +77,12 @@ exists only in the debug source set (`app/src/debug`) lets
 asserts on the local log in device-protected storage (`run-as`). Release builds
 do not contain the receiver. In-process behaviour (fires, keeps ringing, Doze)
 is also covered by instrumented tests in `app/src/androidTest`.
+Boot broadcasts are ordered and can queue behind slow system receivers on a
+loaded CI emulator (one API 26 run logged no boot trigger within 2 minutes while
+another logged it 1 s after boot), so the reboot step accepts either boot
+trigger within 4 minutes and sets its alarm 6 minutes out. On any failure the
+script prints the crash buffer, the app's processes, pending boot broadcasts and
+filtered logcat, so a failure shows its cause instead of only the app log.
 
 ## ADR-013 — The receiver does no I/O before starting the ringing service
 `AlarmReceiver` is not Hilt-injected and does not touch Room: it acquires the wake

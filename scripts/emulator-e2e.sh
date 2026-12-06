@@ -11,7 +11,13 @@ LOG=/data/user_de/0/$PKG/files/logs/ultimate-alarm.log
 API=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
 echo "API level: $API"
 
-trap 'rc=$?; echo "e2e failed (exit $rc) at line $LINENO; app log tail:"; log | tail -60; exit $rc' ERR
+diagnose() { # what the app log cannot show: crashes, the system's view of us, undelivered broadcasts
+  echo "--- crash buffer"; adb logcat -d -b crash 2>/dev/null | tail -40 || true
+  echo "--- processes"; adb shell ps -A 2>/dev/null | grep -E "$PKG|PID" || true
+  echo "--- pending boot broadcasts"; adb shell dumpsys activity broadcasts 2>/dev/null | grep -B2 -A6 "BOOT_COMPLETED" | head -60 || true
+  echo "--- app logcat"; adb logcat -d 2>/dev/null | grep -iE "ultimatealarm|AndroidRuntime|BroadcastQueue" | tail -60 || true
+}
+trap 'rc=$?; echo "e2e failed (exit $rc) at line $LINENO; app log tail:"; log | tail -60; diagnose; exit $rc' ERR
 
 ctl() { adb shell am broadcast -a $PKG.debug.CONTROL -p $PKG --es cmd "$@" >/dev/null; }
 log() { adb shell run-as $PKG cat "$LOG" 2>/dev/null | tr -d '\r' || true; }
@@ -106,7 +112,9 @@ if [ -n "$ORIG_TZ" ]; then set_tz "$ORIG_TZ"; fi
 
 echo "== 4. reboot: re-armed and fires"
 ctl clear
-ctl alarm --ei minutes 3
+# 6 minutes: boot broadcasts are ordered and can queue behind slow system receivers for minutes on a loaded
+# emulator, so the re-arm must have time to land before the alarm is due.
+ctl alarm --ei minutes 6
 sleep 3
 before=$(count "RING_START")
 echo "timezone before reboot: $(current_tz)"
@@ -115,9 +123,10 @@ adb wait-for-device
 until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 3; done
 grant
 echo "timezone after reboot: $(current_tz)"
-wait_for "RESCHEDULE_TRIGGER action=android.intent.action.BOOT_COMPLETED" 1 120
+# Either boot broadcast re-arms (LOCKED_BOOT from the device-protected mirror, BOOT from Room).
+wait_for "RESCHEDULE_TRIGGER action=android.intent.action.[A-Z_]*BOOT_COMPLETED" 1 240
 echo "re-armed after boot:"; log | grep -E "RESCHEDULE|SCHEDULE " | tail -5
-wait_for "RING_START" $((before + 1)) 300
+wait_for "RING_START" $((before + 1)) 480
 stop_ring
 echo "PASS reboot"
 
