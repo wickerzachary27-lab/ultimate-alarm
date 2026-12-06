@@ -83,4 +83,26 @@ class WakeStatsTest {
         assertThat(s.currentStreak).isEqualTo(0)
         assertThat(s.bestStreak).isEqualTo(1)
     }
+
+    @Test
+    fun daysWithoutAlarmsDoNotBreakTheStreak() {
+        // Regression: a weekend with no alarms reset the streak to zero.
+        val records = listOf(1L, 2L, 5L, 6L, 7L).map { rec(it, DismissReason.CHALLENGE) }
+        val s = WakeStats.summarize(records, today, zone)
+        assertThat(s.currentStreak).isEqualTo(5)
+        assertThat(s.bestStreak).isEqualTo(5)
+    }
+
+    @Test
+    fun ringInProgressTodayIsNeutral() {
+        // Regression: while today's alarm was still ringing, the streak showed 0.
+        val s = WakeStats.summarize(listOf(rec(0, null), rec(1, DismissReason.CHALLENGE), rec(2, DismissReason.CHALLENGE)), today, zone)
+        assertThat(s.currentStreak).isEqualTo(2)
+    }
+
+    @Test
+    fun aDayWithOnlyTestRingsIsNeutral() {
+        val s = WakeStats.summarize(listOf(rec(1, DismissReason.TEST), rec(2, DismissReason.CHALLENGE)), today, zone)
+        assertThat(s.currentStreak).isEqualTo(1)
+    }
 }

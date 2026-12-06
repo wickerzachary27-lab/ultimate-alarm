@@ -130,7 +130,12 @@ class RingingService : Service() {
                 }
                 goForeground(titleFor(alarm))
             }
-            val eventId = if (locked || alarmId < 0) null else runCatching { stats.ringStarted(alarmId, now) }.getOrNull()
+            val eventId =
+                when (RingStatsPlan.of(alarmId, kind, locked)) {
+                    RingStatsPlan.NEW_EVENT -> runCatching { stats.ringStarted(alarmId, now) }.getOrNull()
+                    RingStatsPlan.WAKE_CHECK_MISSED -> null.also { runCatching { stats.wakeCheck(alarmId, passed = false) } }
+                    RingStatsPlan.NONE -> null
+                }
             RingingSession.update { it.copy(alarm = alarm, eventId = eventId) }
             if (!locked) runCatching { coordinator.rescheduleAll("fired") }
             volumeLoop()
