@@ -126,7 +126,7 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [ ] An alarm deleted while queued behind another ring still rings once (with Math), then is gone
 - [ ] Dismiss-time reload may ring up to 10 s longer while the next queued alarm loads
 - [ ] The wake-up check (R-403) is not scheduled for a dismissal that was deferred until first unlock
-- [ ] Re-arm after an Auto Backup restore uses an inexact alarm, which the NEVER standby bucket may delay until the app is opened
+- [x] ~~Re-arm after an Auto Backup restore uses an inexact alarm, which the NEVER standby bucket may delay until the app is opened~~ fixed: alarm clock when exact alarms are allowed; inexact fallback documented (ADR-028)
 - [ ] Slow, deliberate pumping of the phone can still count as squats or jumping jacks (cadence veto covers only shaking/bouncing)
 - [ ] `HandShakeClassifier` flags about 20 % of windows of the synthetic jumping-jack trace; retune on real traces (docs/TRACES.md)
 - [ ] R-307: with more than two Easy hunts a day, colours can repeat within 7 days (14-colour palette)

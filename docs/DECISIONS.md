@@ -384,3 +384,21 @@ small PR each, each with a regression test.
   apart from one that already rang. A ring missed more than 6 h ago is dropped. A
   force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
   come days later, when the user opens it, and must not start a days-old alarm then.
+
+## ADR-028 — Working the deferred list
+
+Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
+or kept as a known limitation with the reason written here.
+
+- **Re-arm after a restore: fixed, with a documented limit.** A restored app has never
+  been opened, so it starts in the NEVER standby bucket, which may hold back an inexact
+  alarm until the app is opened, possibly after the restored alarms were due.
+  `RestoreRearm.request` now uses `setAlarmClock` 5 s ahead, which standby never defers,
+  whenever exact alarms are allowed (always below API 31; `USE_EXACT_ALARM` on 33+).
+  This is a re-arm trigger, not an alarm: it briefly shows as the next alarm clock and
+  then reschedules every alarm with `setAlarmClock` as usual. Only when exact alarms are
+  denied (API 31–32 with `SCHEDULE_EXACT_ALARM` revoked) does it fall back to the
+  inexact alarm. In that case the alarms themselves cannot be armed either, and the first
+  app start, which reschedules everything and shows the exact-alarm banner, is the
+  recovery. A force-stopped or never-opened app also gets no `BOOT_COMPLETED`, so a
+  reboot before the re-arm runs leaves the alarms unarmed until the app is opened.
