@@ -358,8 +358,9 @@ class RingingService : Service() {
         runCatching { mirror.ringing = null }
         player?.stop()
         player = null
-        RingingSession.end()
+        // Before the session ends: a fallback posted after this ring is over (another alarm's) must not be cancelled.
         getSystemService(NotificationManager::class.java).cancel(Notifications.ID_FALLBACK)
+        RingingSession.end()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         WakeLocks.release()
         stopSelf()
