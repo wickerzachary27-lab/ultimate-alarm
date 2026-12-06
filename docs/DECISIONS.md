@@ -330,3 +330,28 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
   height of 56 dp instead of a fixed one, and from font scale 1.5 they stack at
   full width, so the label, the "or tap in" countdown and the hold progress fit
   at 200 %.
+
+## ADR-026 — Challenge review fixes: engagement, rep anti-cheat, Easy palette, ΔE
+- **Engagement is user input only (R-203).** `ChallengeInput` in `:domain` lists what
+  happens on a challenge screen and whether it counts as engagement. Taps, "Lock in"
+  and the torch do; steady-hold progress, auto lock-ins, recognized OCR text and a QR
+  code in view do not. A phone lying still with the camera on a static scene used to
+  keep the alarm at 30 % volume forever. Hands-free aiming without a tap now returns
+  to full volume after 30 s, which is what R-203 asks for.
+- **Rep anti-cheat (R-343).** `RepCounter` runs `HandShakeClassifier` and vetoes a
+  candidate squat or jumping jack while it reports shaking or fast bouncing. A squat
+  also needs ≥ 350 ms from dip to rise, and a quicker cycle is discarded. Walking in a
+  pocket no longer earns squats. Walking with the phone flat in the hand can still
+  earn a few (≤ 3 in 40 steps on the synthetic trace). Jumping jacks also go through
+  a `CadenceGuard` on every impact (counted or not, 200 ms debounce): more than 2
+  impacts a second vetoes them. Bouncing the phone at 2.5–3.5 Hz passes the shake
+  classifier (vertical, below 3.5 Hz) and earned ~1.5 jacks/s; no one does jumping
+  jacks that fast. Vertical pumping at ≤ 2 Hz still looks like jumping jacks to an
+  accelerometer; that limit is accepted.
+- **Easy palette has 14 colors (R-307).** With 7, two Easy hunts a day ran out of fresh
+  targets by day 4. Seven findable household colors were added, each ΔE2000 ≥ 12 from
+  every other entry. More than two Easy hunts a day can still repeat a target inside
+  7 days (least-recently-used fallback). Targets stay recorded per screen, including
+  abandoned ones, so a re-ring shows a different color.
+- **Result card shows ΔE (R-306).** `ColorHuntText` formats the result message,
+  e.g. "Match 62 % · ΔE 7.4 — need 70 %", with a locale-independent decimal point.

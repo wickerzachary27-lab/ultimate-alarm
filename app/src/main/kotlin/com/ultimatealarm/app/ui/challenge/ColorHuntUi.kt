@@ -56,10 +56,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.ultimatealarm.app.camera.ColorCamera
 import com.ultimatealarm.app.core.LocalLog
 import com.ultimatealarm.domain.challenge.CameraWatchdog
+import com.ultimatealarm.domain.challenge.ChallengeInput
 import com.ultimatealarm.domain.challenge.Difficulty
 import com.ultimatealarm.domain.challenge.DifficultyPresets
-import com.ultimatealarm.domain.color.CheatVerdict
 import com.ultimatealarm.domain.color.ColorHuntEngine
+import com.ultimatealarm.domain.color.ColorHuntText
 import com.ultimatealarm.domain.color.ColorReading
 import com.ultimatealarm.domain.color.LockResult
 import com.ultimatealarm.domain.color.NamedColor
@@ -127,35 +128,27 @@ private fun ColorHuntContent(
     var torch by remember { mutableStateOf(false) }
     var darkSince by remember { mutableStateOf<Long?>(null) }
     var done by remember { mutableStateOf(false) }
-    var lastEngaged by remember { mutableStateOf(0L) }
     val previewView = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
 
-    fun handle(result: LockResult) {
-        onInteract()
-        when (result) {
-            LockResult.NoFrame -> message = "Point the camera at something first."
-            LockResult.TooDark -> message = "Too dark to grade. Turn on a light or the flashlight."
-            LockResult.Finished -> Unit
-            is LockResult.Rejected ->
-                message =
-                    when (result.verdict) {
-                        CheatVerdict.SAME_SCENE -> "Get up and find it somewhere else — this is where you started."
-                        else -> "That looks like a screen. Find a real object."
-                    }
-            is LockResult.Graded -> {
-                val a = result.attempt
-                val pct = a.percent.toInt()
-                message =
-                    if (a.passed) "Match $pct %. You're up!" else "Match $pct % — need $passPercent %. Try something closer."
-                if (a.passed && !done) {
-                    done = true
-                    scope.launch {
-                        val best = synchronized(engine) { engine.session.best } ?: a
-                        withContext(Dispatchers.IO) { runCatching { services.recordColor(target, best, Instant.now()) } }
-                        delay(RESULT_PAUSE_MS)
-                        onSuccess(synchronized(engine) { engine.session.history }.count { !it.passed })
-                    }
-                }
+    // Only deliberate input keeps the alarm at the engaged volume; camera activity never does (R-203).
+    fun report(input: ChallengeInput) {
+        if (input.countsAsEngagement) onInteract()
+    }
+
+    fun handle(
+        result: LockResult,
+        input: ChallengeInput,
+    ) {
+        report(input)
+        ColorHuntText.result(result, passPercent)?.let { message = it }
+        val a = (result as? LockResult.Graded)?.attempt ?: return
+        if (a.passed && !done) {
+            done = true
+            scope.launch {
+                val best = synchronized(engine) { engine.session.best } ?: a
+                withContext(Dispatchers.IO) { runCatching { services.recordColor(target, best, Instant.now()) } }
+                delay(RESULT_PAUSE_MS)
+                onSuccess(synchronized(engine) { engine.session.history }.count { !it.passed })
             }
         }
     }
@@ -168,11 +161,7 @@ private fun ColorHuntContent(
                     if (done) return@launch
                     reading = r
                     darkSince = if (r.tooDark) darkSince ?: time else null
-                    if (r.holdProgress > 0 && time - lastEngaged > ENGAGE_INTERVAL_MS) {
-                        lastEngaged = time
-                        onInteract()
-                    }
-                    r.autoLock?.let(::handle)
+                    r.autoLock?.let { handle(it, ChallengeInput.AUTO_LOCK) }
                 }
             }
         }
@@ -259,7 +248,7 @@ private fun ColorHuntContent(
             FilledTonalIconToggleButton(
                 checked = torch,
                 onCheckedChange = {
-                    onInteract()
+                    report(ChallengeInput.TORCH_TOGGLE)
                     torch = it
                     camera.setExposureLocked(false)
                     camera.setTorch(it)
@@ -294,7 +283,7 @@ private fun ColorHuntContent(
             )
         }
         Button(
-            onClick = { handle(synchronized(engine) { engine.lockIn() }) },
+            onClick = { handle(synchronized(engine) { engine.lockIn() }, ChallengeInput.LOCK_IN_TAP) },
             enabled = r != null && !r.tooDark && !done,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
         ) { Text("Lock in", fontSize = 20.sp) }
@@ -363,5 +352,4 @@ private fun Reticle(progress: Double) {
 
 private const val RETICLE_FRACTION = 24f / 240f
 private const val RESULT_PAUSE_MS = 1_200L
-private const val ENGAGE_INTERVAL_MS = 1_000L
 private const val DARK_FALLBACK_MS = 20_000L

@@ -38,6 +38,7 @@ import com.ultimatealarm.app.camera.TextFrameScanner
 import com.ultimatealarm.app.camera.TextScan
 import com.ultimatealarm.app.core.LocalLog
 import com.ultimatealarm.domain.challenge.CameraWatchdog
+import com.ultimatealarm.domain.challenge.ChallengeInput
 import com.ultimatealarm.domain.challenge.Difficulty
 import com.ultimatealarm.domain.challenge.DifficultyPresets
 import com.ultimatealarm.domain.model.OcrMode
@@ -164,7 +165,6 @@ fun OcrUi(
     var bestSimilarity by remember { mutableStateOf(0.0) }
     var progress by remember { mutableStateOf(0.0) }
     var done by remember { mutableStateOf(false) }
-    var lastInteract by remember { mutableStateOf(0L) }
     val talkBack = isTalkBackOn()
 
     val scanner =
@@ -183,11 +183,8 @@ fun OcrUi(
                 matched = key
                 val stable = tracker.update(key)
                 progress = tracker.progress
-                val now = System.currentTimeMillis()
-                if (result.text.isNotBlank() && now - lastInteract > INTERACT_INTERVAL_MS) {
-                    lastInteract = now
-                    onInteract()
-                }
+                // Recognized text is camera activity, not user input: it never keeps the alarm quiet (R-203).
+                if (ChallengeInput.TEXT_RECOGNIZED.countsAsEngagement && result.text.isNotBlank()) onInteract()
                 if (stable != null) {
                     done = true
                     onSuccess(0)
@@ -251,7 +248,8 @@ fun CodeUi(
         remember {
             CodeFrameScanner { codes: List<CodeScan> ->
                 if (done) return@CodeFrameScanner
-                if (codes.isNotEmpty()) onInteract()
+                // A code in view is camera activity, not user input (R-203).
+                if (ChallengeInput.CODE_IN_VIEW.countsAsEngagement && codes.isNotEmpty()) onInteract()
                 val hit = codes.any { CodeMatcher.matches(registered.value, registered.format, it.value, it.format) }
                 status =
                     when {
@@ -282,6 +280,5 @@ fun CodeUi(
     }
 }
 
-private const val INTERACT_INTERVAL_MS = 1_000L
 private const val SPOKEN_WORDS = 6
 private const val CODE_STABLE_FRAMES = 2

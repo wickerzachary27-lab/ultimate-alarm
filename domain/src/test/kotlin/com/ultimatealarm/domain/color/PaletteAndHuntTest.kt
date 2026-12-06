@@ -54,6 +54,23 @@ class PaletteAndHuntTest {
     }
 
     @Test
+    fun noRepeatWithinSevenDaysAtTwoEasyHuntsADay() {
+        // Regression (challenges-4, R-307): two Easy Color Hunts a day (e.g. two alarms, or one snooze re-ring)
+        // used to exhaust the 7-color Easy tier by day 4 and repeat a target inside the 7-day window.
+        val history = mutableMapOf<String, Instant>()
+        val random = Random(7)
+        var t = now
+        repeat(60) {
+            val pick = PaletteSelector.pick(Difficulty.EASY, history, t, random)
+            history[pick.hex]?.let { last ->
+                assertWithMessage("${pick.name} at $t").that(Duration.between(last, t)).isAtLeast(Duration.ofDays(7))
+            }
+            history[pick.hex] = t
+            t = t.plus(Duration.ofHours(12))
+        }
+    }
+
+    @Test
     fun exhaustedPaletteFallsBackToLeastRecentlyUsed() {
         val easy = Palette.forDifficulty(Difficulty.EASY)
         val history = easy.mapIndexed { i, c -> c.hex to now.minus(Duration.ofHours((i + 1).toLong())) }.toMap()

@@ -209,8 +209,12 @@ enum class RepKind { SQUAT, JUMPING_JACK }
 /**
  * Rep counter on accelerometer traces (R-342).
  * - Squat: slow vertical cycle; a rep is a dip below −[squatDipMs2] followed by a rise above +[squatDipMs2]
- *   of the smoothed vertical acceleration, cycles ≥ 1 s.
+ *   of the smoothed vertical acceleration, at least 350 ms from dip to rise (walking steps are quicker), cycles ≥ 1 s.
  * - Jumping jack: landing impacts; magnitude spikes above [jackImpactG] g at least 450 ms apart.
+ * Anti-cheat (R-343): a candidate rep is vetoed ([lastVetoed]) while [HandShakeClassifier] reports hand shaking or
+ * fast bouncing, so shaking the phone in bed earns nothing. Jumping jacks are also vetoed while impacts come faster
+ * than 2 a second (a [CadenceGuard] over all impacts, counted or not): bouncing the phone at
+ * 2.5–3.5 Hz passes the shake classifier but is faster than anyone does jumping jacks.
  */
 class RepCounter(
     private val kind: RepKind,
@@ -219,17 +223,30 @@ class RepCounter(
 ) {
     private val splitter = GravitySplitter(alpha = 0.02f)
     private val smooth = LowPass3(0.15f)
+    private val shake = HandShakeClassifier()
+    private val jackCadence = CadenceGuard(maxPerSecond = JACK_MAX_PER_SECOND)
+    private var aboveImpact = false
+    private var lastImpact = Long.MIN_VALUE / 2
+    private var jackTooFast = false
     private var dipped = false
+    private var dipStart = 0L
     private var lastRep = Long.MIN_VALUE / 2
     var count = 0
         private set
 
+    /** True when the last candidate rep was vetoed because the phone was being shaken or bounced (R-343). */
+    var lastVetoed = false
+        private set
+
     fun add(s: AccelSample): Boolean {
-        val rep =
+        shake.add(s)
+        val candidate =
             when (kind) {
                 RepKind.SQUAT -> squat(s)
                 RepKind.JUMPING_JACK -> jack(s)
             }
+        if (candidate) lastVetoed = shake.isShaking() || (kind == RepKind.JUMPING_JACK && jackTooFast)
+        val rep = candidate && !lastVetoed
         if (rep) {
             count++
             lastRep = s.tMillis
@@ -241,19 +258,33 @@ class RepCounter(
         val (v, _) = splitter.split(s)
         smooth.update(AccelSample(s.tMillis, v, 0f, 0f))
         val cur = smooth.x
-        if (cur < -squatDipMs2) dipped = true
-        return if (dipped && cur > squatDipMs2 && s.tMillis - lastRep >= SQUAT_MIN_MS) {
-            dipped = false
-            true
-        } else {
-            false
+        if (cur < -squatDipMs2 && !dipped) {
+            dipped = true
+            dipStart = s.tMillis
         }
+        if (!dipped || cur <= squatDipMs2) return false
+        // A squat's descent is slow; a walking step goes from dip to push-off in a fraction of a second, and
+        // such a quick cycle is discarded rather than carried over into the next one.
+        dipped = false
+        return s.tMillis - dipStart >= SQUAT_MIN_DESCENT_MS && s.tMillis - lastRep >= SQUAT_MIN_MS
     }
 
-    private fun jack(s: AccelSample): Boolean = abs(s.magnitude / GRAVITY) > jackImpactG && s.tMillis - lastRep >= JACK_MIN_MS
+    private fun jack(s: AccelSample): Boolean {
+        val above = abs(s.magnitude / GRAVITY) > jackImpactG
+        // Each impact is one cadence event; ringing within IMPACT_DEBOUNCE_MS of the last one is the same landing.
+        if (above && !aboveImpact && s.tMillis - lastImpact >= IMPACT_DEBOUNCE_MS) {
+            lastImpact = s.tMillis
+            jackTooFast = !jackCadence.accept(s.tMillis)
+        }
+        aboveImpact = above
+        return above && s.tMillis - lastRep >= JACK_MIN_MS
+    }
 
     private companion object {
         const val SQUAT_MIN_MS = 1_000L
+        const val SQUAT_MIN_DESCENT_MS = 350L
         const val JACK_MIN_MS = 450L
+        const val JACK_MAX_PER_SECOND = 2.0
+        const val IMPACT_DEBOUNCE_MS = 200L
     }
 }

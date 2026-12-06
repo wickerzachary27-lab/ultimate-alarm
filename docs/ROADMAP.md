@@ -107,6 +107,10 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Alarms re-armed after an Auto Backup / device-transfer restore (`RestoreBackupAgent`) and on every app start
 - [x] R-200 `accessibleAlternative()` for every challenge; Shake/Activity become Math with a screen reader or switch access
 - [x] Ringing screen Snooze/Emergency stop grow with the text and stack at large font scales (R-207)
+- [x] Camera activity (hold progress, auto lock-in, OCR text, QR in view) no longer counts as engagement (R-203)
+- [x] Squat/jumping-jack reps vetoed while shaking or bouncing; pocket walking no longer counts as squats (R-343)
+- [x] Easy Color Hunt palette 14 colors: no repeat within 7 days at two hunts a day (R-307)
+- [x] Color Hunt result card shows ΔE (R-306)
 
 ## Owner kit
 - [x] `docs/DEMO.md`: real-device script for every challenge, chains, snooze, wake-up check, escape, reboot, Doze, with a checklist
