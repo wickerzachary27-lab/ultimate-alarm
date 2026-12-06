@@ -4,7 +4,24 @@
 set -uo pipefail
 
 status=0
-if ! ./gradlew :app:connectedDebugAndroidTest --stacktrace; then
+
+# Maven Central sometimes answers 429 while Gradle resolves test-runtime artifacts. Retry only that
+# (network resolution) failure, with backoff; real test failures are never retried.
+run_instrumented() {
+  local attempt out=/tmp/connected-$$.log
+  for attempt in 1 2 3 4; do
+    if ./gradlew :app:connectedDebugAndroidTest --stacktrace 2>&1 | tee "$out"; then return 0; fi
+    if grep -qE "status code 429|Could not GET 'https://|Could not resolve all (files|dependencies)" "$out"; then
+      echo "dependency download failed (attempt $attempt); retrying in $((attempt * 30)) s"
+      sleep $((attempt * 30))
+    else
+      return 1
+    fi
+  done
+  return 1
+}
+
+if ! run_instrumented; then
   status=1
   echo "::group::Failed instrumented tests"
   python3 - <<'PY'
