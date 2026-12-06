@@ -131,7 +131,7 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [ ] `HandShakeClassifier` flags about 20 % of windows of the synthetic jumping-jack trace; retune on real traces (docs/TRACES.md)
 - [ ] R-307: with more than two Easy hunts a day, colours can repeat within 7 days (14-colour palette)
 - [ ] R-309: Color Hunt anti-cheat strength is fixed per difficulty, not separately configurable
-- [ ] Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings
+- [x] ~~Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings~~ fixed: says "Open settings" (ADR-028)
 - [ ] detekt does not analyse `src/debug` (`:app:detektDebug` needs a `kspDebugKotlin` task dependency)
 - [ ] iOS (Phase 8), see above
 

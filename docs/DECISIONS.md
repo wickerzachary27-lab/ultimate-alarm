@@ -384,3 +384,14 @@ small PR each, each with a regression test.
   apart from one that already rang. A ring missed more than 6 h ago is dropped. A
   force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
   come days later, when the user opens it, and must not start a days-old alarm then.
+
+## ADR-028 — Working the deferred list
+
+Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
+or kept as a known limitation with the reason written here.
+
+- **Scan registration dialog label: fixed.** The camera button already opened the
+  app's settings once the permission was permanently denied, but still said "Allow
+  camera". It now uses `PermissionAction.labelFor` ("Allow camera" / "Open settings"),
+  and the action is kept in state, recomputed after each permission result and on
+  resume, so the label changes as soon as a denial becomes permanent.
