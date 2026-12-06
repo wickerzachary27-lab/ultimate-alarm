@@ -105,17 +105,24 @@ ones and leaves added files alone.
 
 ## 4. Retune thresholds
 
-All detector constants are in `domain/src/main/kotlin/com/ultimatealarm/domain/activity/`:
+All detector thresholds are constants in one file,
+`domain/src/main/kotlin/com/ultimatealarm/domain/activity/MotionTuning.kt`; the detectors in `Motion.kt` read
+their defaults from it. Retune there, never by passing other numbers at a call site.
 
-| Detector                                  | Constant (file `Motion.kt` unless noted)                                                         | Guarded by (`TraceTest` unless noted) |
-|-------------------------------------------|--------------------------------------------------------------------------------------------------|----------------------------------------|
-| `AccelStepDetector` (R-341)               | `thresholdMs2 = 1.2f` (vertical peak), `minIntervalMillis = 280`; smoothing `LowPass3(0.35f)`     | `accelerometerCountsWalkingSteps`, `handShakingAndBouncingDoNotCount` |
-| `HandShakeClassifier` (R-343)             | `windowMillis = 2_000`, `MIN_SAMPLES = 20`, `STILL_RMS = 0.6`, `HORIZONTAL_DOMINANCE = 1.3`, `MAX_STEP_HZ = 3.5` | `classifierSeparatesWalkingFromShaking`, `hardwareStepEventsAreVetoedWhileShaking`, `hardwareStepEventsCountWhileWalking` |
-| `CadenceGuard` (R-343)                    | `maxPerSecond = 4.0`, `windowMillis = 2_000` (the 4 steps/s is in the spec: change R-343 first)  | `StepChallengeTest.cadenceAboveFourPerSecondIsRejected`, `handShakingAndBouncingDoNotCount` |
-| `GravitySplitter`                          | `alpha = 0.05f` (gravity low-pass); `RepCounter` uses `0.02f`                                    | all of the above |
-| `RepCounter` (R-342)                      | `squatDipMs2 = 1.0f`, `jackImpactG = 1.8f`, `SQUAT_MIN_MS = 1_000L`, `JACK_MIN_MS = 450L`, smoothing `LowPass3(0.15f)` | `reps` |
-| `ShakeCounter` (R-362)                    | `debounceMillis = 60`, `OPPOSITE = -0.5f`, gravity `LowPass3(0.02f)`; per-difficulty `thresholdG` in `domain/.../challenge/DifficultyPresets.kt` (`shake()`: Easy 1.6, Normal 2.0, Hard 2.5 g) | `shakeCounter`, `StepChallengeTest.shakeNeedsADirectionReversal`, `ChallengeResolverTest` |
-| `StepChallenge` (`StepChallenge.kt`)      | `MIN_STEPS = 30`, `MAX_STEPS = 500` (R-340), `MAX_COUNTER_BATCH = 8`                              | `StepChallengeTest` |
+| Detector                                  | Constants in `MotionTuning` | Guarded by (`TraceTest` unless noted) |
+|-------------------------------------------|-----------------------------|----------------------------------------|
+| `AccelStepDetector` (R-341)               | `STEP_THRESHOLD_MS2` (1.2 m/s² vertical peak), `STEP_MIN_INTERVAL_MS` (280), `STEP_SMOOTHING` (0.35) | `accelerometerCountsWalkingSteps`, `handShakingAndBouncingDoNotCount` |
+| `HandShakeClassifier` (R-343)             | `SHAKE_WINDOW_MS` (2 000), `SHAKE_MIN_SAMPLES` (20), `SHAKE_STILL_RMS` (0.6), `SHAKE_HORIZONTAL_DOMINANCE` (1.3), `SHAKE_MAX_STEP_HZ` (3.5) | `classifierSeparatesWalkingFromShaking`, `hardwareStepEventsAreVetoedWhileShaking`, `hardwareStepEventsCountWhileWalking`, ratchet `knownLimitationJumpingJacksLookLikeShakingInAFifthOfWindowsAndMustNotGetWorse` |
+| `CadenceGuard` (R-343)                    | `CADENCE_MAX_PER_SECOND` (4.0, a SPEC number: change R-343 first), `CADENCE_WINDOW_MS` (2 000) | `StepChallengeTest.cadenceAboveFourPerSecondIsRejected`, `handShakingAndBouncingDoNotCount` |
+| `GravitySplitter`                         | `GRAVITY_ALPHA` (0.05); `RepCounter` uses `REP_GRAVITY_ALPHA` (0.02) | all of the above |
+| `RepCounter` (R-342)                      | `SQUAT_DIP_MS2` (1.0), `SQUAT_MIN_MS` (1 000), `SQUAT_MIN_DESCENT_MS` (350), `JACK_IMPACT_G` (1.8), `JACK_MIN_MS` (450), `JACK_MAX_PER_SECOND` (2.0), `JACK_IMPACT_DEBOUNCE_MS` (200), `REP_SMOOTHING` (0.15) | `reps`, `repModesRejectShakingAndBouncing`, `detectorDefaultsAreTheMotionTuningValues` |
+| `ShakeCounter` (R-362)                    | `SHAKE_DEBOUNCE_MS` (60), `SHAKE_OPPOSITE_COS` (−0.5), `SHAKE_GRAVITY_ALPHA` (0.02); per-difficulty `thresholdG` in `domain/.../challenge/DifficultyPresets.kt` (`shake()`: Easy 1.6, Normal 2.0, Hard 2.5 g) | `shakeCounter`, `StepChallengeTest.shakeNeedsADirectionReversal`, `ChallengeResolverTest` |
+| `StepChallenge` (`StepChallenge.kt`)      | `MIN_STEPS = 30`, `MAX_STEPS = 500` (R-340), `MAX_COUNTER_BATCH = 8` | `StepChallengeTest` |
+
+Two weaknesses are known and wait for real traces (ADR-028): slow, deliberate pumping of the phone can count as
+squats or jumping jacks, and the classifier flags about 20 % of jumping-jack windows as shaking (pinned by the
+ratchet above). Record the matching real traces first (a phone pumped slowly by hand, real jumping jacks), then
+retune.
 
 Workflow: add the real trace with the assertion it should meet, watch it fail, change one constant, then rerun
 `./gradlew :domain:test` so every synthetic trace still passes too: a threshold that fits only the new trace

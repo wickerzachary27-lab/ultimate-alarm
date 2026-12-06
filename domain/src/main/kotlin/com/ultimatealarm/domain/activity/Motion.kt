@@ -46,7 +46,7 @@ class LowPass3(
  * and the remainder ("horizontal", typical of a phone being shaken by hand).
  */
 class GravitySplitter(
-    alpha: Float = 0.05f,
+    alpha: Float = MotionTuning.GRAVITY_ALPHA,
 ) {
     private val gravity = LowPass3(alpha)
 
@@ -73,7 +73,7 @@ class GravitySplitter(
  * non-vertical axes and/or a high frequency (> 3.5 Hz). Walking is dominated by vertical motion at 1.4–2.6 Hz.
  */
 class HandShakeClassifier(
-    private val windowMillis: Long = 2_000,
+    private val windowMillis: Long = MotionTuning.SHAKE_WINDOW_MS,
 ) {
     private val splitter = GravitySplitter()
     private val window = ArrayDeque<Triple<Long, Float, Float>>()
@@ -86,10 +86,10 @@ class HandShakeClassifier(
 
     /** True when the recent motion looks like hand shaking rather than walking. */
     fun isShaking(): Boolean {
-        if (window.size < MIN_SAMPLES) return false
+        if (window.size < MotionTuning.SHAKE_MIN_SAMPLES) return false
         val vRms = sqrt(window.sumOf { (it.second * it.second).toDouble() } / window.size)
         val hRms = sqrt(window.sumOf { (it.third * it.third).toDouble() } / window.size)
-        if (vRms + hRms < STILL_RMS) return false
+        if (vRms + hRms < MotionTuning.SHAKE_STILL_RMS) return false
         val spanSec = (window.last().first - window.first().first) / 1000.0
         val vMean = window.sumOf { it.second.toDouble() } / window.size
         var crossings = 0
@@ -100,14 +100,7 @@ class HandShakeClassifier(
             prev = cur
         }
         val frequency = if (spanSec > 0) crossings / 2.0 / spanSec else 0.0
-        return hRms > vRms * HORIZONTAL_DOMINANCE || frequency > MAX_STEP_HZ
-    }
-
-    private companion object {
-        const val MIN_SAMPLES = 20
-        const val STILL_RMS = 0.6
-        const val HORIZONTAL_DOMINANCE = 1.3
-        const val MAX_STEP_HZ = 3.5
+        return hRms > vRms * MotionTuning.SHAKE_HORIZONTAL_DOMINANCE || frequency > MotionTuning.SHAKE_MAX_STEP_HZ
     }
 }
 
@@ -116,8 +109,8 @@ class HandShakeClassifier(
  * [maxPerSecond] over the last [windowMillis]. Bouncing the phone at 6 Hz therefore earns nothing, not 4 steps/s.
  */
 class CadenceGuard(
-    private val maxPerSecond: Double = 4.0,
-    private val windowMillis: Long = 2_000,
+    private val maxPerSecond: Double = MotionTuning.CADENCE_MAX_PER_SECOND,
+    private val windowMillis: Long = MotionTuning.CADENCE_WINDOW_MS,
 ) {
     private val events = ArrayDeque<Long>()
 
@@ -133,11 +126,11 @@ class CadenceGuard(
  * acceleration above a threshold, at least [minIntervalMillis] apart.
  */
 class AccelStepDetector(
-    private val thresholdMs2: Float = 1.2f,
-    private val minIntervalMillis: Long = 280,
+    private val thresholdMs2: Float = MotionTuning.STEP_THRESHOLD_MS2,
+    private val minIntervalMillis: Long = MotionTuning.STEP_MIN_INTERVAL_MS,
 ) {
     private val splitter = GravitySplitter()
-    private val smooth = LowPass3(0.35f)
+    private val smooth = LowPass3(MotionTuning.STEP_SMOOTHING)
     private var prev = 0f
     private var rising = false
     private var lastStep = Long.MIN_VALUE / 2
@@ -166,9 +159,9 @@ class AccelStepDetector(
  */
 class ShakeCounter(
     private val thresholdG: Float,
-    private val debounceMillis: Long = 60,
+    private val debounceMillis: Long = MotionTuning.SHAKE_DEBOUNCE_MS,
 ) {
-    private val gravity = LowPass3(0.02f)
+    private val gravity = LowPass3(MotionTuning.SHAKE_GRAVITY_ALPHA)
     private var armed = true
     private var last = Long.MIN_VALUE / 2
     private var pending: FloatArray? = null
@@ -188,18 +181,13 @@ class ShakeCounter(
         last = s.tMillis
         val dir = floatArrayOf(lx / norm, ly / norm, lz / norm)
         val p = pending
-        if (p != null && p[0] * dir[0] + p[1] * dir[1] + p[2] * dir[2] < OPPOSITE) {
+        if (p != null && p[0] * dir[0] + p[1] * dir[1] + p[2] * dir[2] < MotionTuning.SHAKE_OPPOSITE_COS) {
             pending = null
             count++
             return true
         }
         pending = dir
         return false
-    }
-
-    private companion object {
-        /** cos(120°): the second peak must point roughly the other way. */
-        const val OPPOSITE = -0.5f
     }
 }
 
@@ -218,13 +206,13 @@ enum class RepKind { SQUAT, JUMPING_JACK }
  */
 class RepCounter(
     private val kind: RepKind,
-    private val squatDipMs2: Float = 1.0f,
-    private val jackImpactG: Float = 1.8f,
+    private val squatDipMs2: Float = MotionTuning.SQUAT_DIP_MS2,
+    private val jackImpactG: Float = MotionTuning.JACK_IMPACT_G,
 ) {
-    private val splitter = GravitySplitter(alpha = 0.02f)
-    private val smooth = LowPass3(0.15f)
+    private val splitter = GravitySplitter(alpha = MotionTuning.REP_GRAVITY_ALPHA)
+    private val smooth = LowPass3(MotionTuning.REP_SMOOTHING)
     private val shake = HandShakeClassifier()
-    private val jackCadence = CadenceGuard(maxPerSecond = JACK_MAX_PER_SECOND)
+    private val jackCadence = CadenceGuard(maxPerSecond = MotionTuning.JACK_MAX_PER_SECOND)
     private var aboveImpact = false
     private var lastImpact = Long.MIN_VALUE / 2
     private var jackTooFast = false
@@ -266,25 +254,17 @@ class RepCounter(
         // A squat's descent is slow; a walking step goes from dip to push-off in a fraction of a second, and
         // such a quick cycle is discarded rather than carried over into the next one.
         dipped = false
-        return s.tMillis - dipStart >= SQUAT_MIN_DESCENT_MS && s.tMillis - lastRep >= SQUAT_MIN_MS
+        return s.tMillis - dipStart >= MotionTuning.SQUAT_MIN_DESCENT_MS && s.tMillis - lastRep >= MotionTuning.SQUAT_MIN_MS
     }
 
     private fun jack(s: AccelSample): Boolean {
         val above = abs(s.magnitude / GRAVITY) > jackImpactG
-        // Each impact is one cadence event; ringing within IMPACT_DEBOUNCE_MS of the last one is the same landing.
-        if (above && !aboveImpact && s.tMillis - lastImpact >= IMPACT_DEBOUNCE_MS) {
+        // Each impact is one cadence event; ringing within JACK_IMPACT_DEBOUNCE_MS of the last one is the same landing.
+        if (above && !aboveImpact && s.tMillis - lastImpact >= MotionTuning.JACK_IMPACT_DEBOUNCE_MS) {
             lastImpact = s.tMillis
             jackTooFast = !jackCadence.accept(s.tMillis)
         }
         aboveImpact = above
-        return above && s.tMillis - lastRep >= JACK_MIN_MS
-    }
-
-    private companion object {
-        const val SQUAT_MIN_MS = 1_000L
-        const val SQUAT_MIN_DESCENT_MS = 350L
-        const val JACK_MIN_MS = 450L
-        const val JACK_MAX_PER_SECOND = 2.0
-        const val IMPACT_DEBOUNCE_MS = 200L
+        return above && s.tMillis - lastRep >= MotionTuning.JACK_MIN_MS
     }
 }

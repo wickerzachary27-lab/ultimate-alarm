@@ -76,6 +76,54 @@ class TraceTest {
     }
 
     @Test
+    fun knownLimitationJumpingJacksLookLikeShakingInAFifthOfWindowsAndMustNotGetWorse() {
+        // Ratchet for a known limitation kept until real traces exist (ADR-028): the classifier flags about 20 % of
+        // the synthetic jumping-jack windows as shaking (the arm swing is horizontal). It only vetoes a rep that
+        // lands in such a window, so 15 jacks still count. A retune from real traces must not raise it; lower the
+        // bound once it drops.
+        val k = HandShakeClassifier()
+        val flags =
+            trace("jumping_jacks_15.csv")
+                .map {
+                    k.add(it)
+                    k.isShaking()
+                }.drop(100)
+        assertThat(flags.count { it }.toDouble() / flags.size).isLessThan(0.25)
+    }
+
+    @Test
+    fun detectorDefaultsAreTheMotionTuningValues() {
+        // A retune changes MotionTuning only: on every trace, default detectors behave exactly like ones built
+        // from MotionTuning's values, so no copy of a number is left behind in a detector.
+        val all =
+            listOf(
+                "bounce_3hz_20s.csv",
+                "bounce_fast_20s.csv",
+                "hand_shake_20s.csv",
+                "hand_shake_slow_20s.csv",
+                "jumping_jacks_15.csv",
+                "shake_40_at_4hz.csv",
+                "squats_10.csv",
+                "still_30s.csv",
+                "walk_hand_40_steps.csv",
+                "walk_pocket_60_steps.csv",
+            )
+        for (name in all) {
+            val samples = trace(name)
+            for (kind in RepKind.entries) {
+                val default = RepCounter(kind)
+                val tuned = RepCounter(kind, squatDipMs2 = MotionTuning.SQUAT_DIP_MS2, jackImpactG = MotionTuning.JACK_IMPACT_G)
+                samples.forEach {
+                    assertWithMessage("$kind on $name at ${it.tMillis}").that(default.add(it)).isEqualTo(tuned.add(it))
+                }
+            }
+            val default = AccelStepDetector()
+            val tuned = AccelStepDetector(MotionTuning.STEP_THRESHOLD_MS2, MotionTuning.STEP_MIN_INTERVAL_MS)
+            samples.forEach { assertWithMessage("steps on $name at ${it.tMillis}").that(default.add(it)).isEqualTo(tuned.add(it)) }
+        }
+    }
+
+    @Test
     fun reps() {
         fun count(
             kind: RepKind,
