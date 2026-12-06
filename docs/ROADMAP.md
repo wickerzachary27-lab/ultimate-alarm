@@ -47,6 +47,14 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Spoken "Seeing: …" feedback when TalkBack is on (R-207); camera failure falls back to the backup (R-205)
 - [ ] Real-device demo + screenshots (needs a human)
 ## Phase 4 — Activity + Shake (R-340…R-344, R-362)
+- [x] Step sources in priority: step detector → step counter deltas (batch-capped) → `AccelStepDetector` (R-341)
+- [x] Anti-cheat: observed cadence > 4/s over 2 s rejects steps; gravity-split hand-shake classifier vetoes even hardware step events (R-343)
+- [x] Squat and jumping-jack rep counters; shake counter counting back-and-forths with hysteresis (R-342, R-362)
+- [x] Deterministic sensor traces in `domain/src/test/resources/traces` from `scripts/gen_traces.py`; detectors tested on them (ADR-017)
+- [x] Per-alarm activity mode and custom step target (30–500); Room v2 auto-migration with instrumented `MigrationTest`
+- [x] Progress ring UI; 20 s idle window while Activity is shown (R-344); missing sensors fall back to the backup (R-205)
+- [ ] Add real recorded traces from devices (needs a human: same CSV format)
+- [ ] Real-device demo + screenshots (needs a human)
 ## Phase 5 — Wake-up system + Type-a-phrase + Memory (R-400…R-404, R-361, R-364)
 ## Phase 6 — Extras (R-500…R-504)
 ## Phase 7 — Release hardening

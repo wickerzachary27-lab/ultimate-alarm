@@ -24,6 +24,9 @@ enum class VibrationPattern(
 @Serializable
 enum class OcrMode { REGISTERED_TEXT, WORD_HUNT }
 
+/** What the Activity challenge counts (R-340, R-342). */
+enum class ActivityMode { STEPS, SQUATS, JUMPING_JACKS }
+
 /** A code registered for the QR/Barcode challenge (R-363). */
 @Serializable
 data class RegisteredCode(
@@ -49,14 +52,20 @@ data class Alarm(
     val registeredText: String? = null,
     val registeredCode: RegisteredCode? = null,
     val ocrMode: OcrMode = OcrMode.WORD_HUNT,
+    val activityMode: ActivityMode = ActivityMode.STEPS,
+    /** Custom step target (R-340); null uses the difficulty preset. */
+    val activitySteps: Int? = null,
 ) {
     init {
         require(rampSeconds in 0..MAX_RAMP_SECONDS) { "rampSeconds out of range" }
+        require(activitySteps == null || activitySteps in MIN_STEPS..MAX_STEPS) { "activitySteps out of range" }
         require(label.length <= MAX_LABEL) { "label too long" }
     }
 
     companion object {
         const val MAX_RAMP_SECONDS: Int = 120
         const val MAX_LABEL: Int = 60
+        const val MIN_STEPS: Int = 30
+        const val MAX_STEPS: Int = 500
     }
 }

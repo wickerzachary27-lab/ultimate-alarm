@@ -1,5 +1,6 @@
 package com.ultimatealarm.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -30,6 +31,8 @@ data class AlarmEntity(
     val registeredCode: String? = null,
     val registeredCodeFormat: Int? = null,
     val ocrMode: String = "WORD_HUNT",
+    @ColumnInfo(defaultValue = "STEPS") val activityMode: String = "STEPS",
+    val activitySteps: Int? = null,
 )
 
 /** One ringing, from fire to final dismissal (stats, R-502). */

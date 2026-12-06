@@ -110,3 +110,21 @@ The analysis stream is 320×240 in sensor orientation. In portrait the square
 preview (`FILL_CENTER`) shows the 240 px side across its width, so the 24 px
 sampled patch is drawn as exactly 10 % of the preview width, centred. What the
 user aims at is what gets graded (R-301).
+
+## ADR-017 — Synthetic sensor traces, real ones welcome
+The motion detectors are tested on accelerometer traces (CSV `t_ms,x,y,z`, m/s²,
+50 Hz). Without a device in CI, `scripts/gen_traces.py` generates them
+deterministically from simple physical models (walking with the phone in a pocket
+or hand, hand shaking at 2 and 5 Hz, fast bouncing, squats, jumping jacks,
+stillness, strong shakes). They pin down the intended behaviour; thresholds may
+need tuning against real recordings, which can be dropped into the same folder
+and asserted in `TraceTest`.
+
+Design choices the traces enforce:
+- Steps are rejected while the *observed* cadence (all events) exceeds 4/s, so a
+  cheater earns nothing rather than 4 steps/s.
+- Linear acceleration is split along the tracked gravity vector; walking is
+  vertical-dominant at 1.4–2.6 Hz, hand shaking is horizontal-dominant or > 3.5 Hz.
+  The classifier also vetoes hardware step-detector events.
+- One shake is a back-and-forth (peak, then an opposing peak), so the count does
+  not depend on shaking speed.
