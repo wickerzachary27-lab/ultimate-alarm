@@ -40,6 +40,11 @@ class AlarmCoordinator(
         cancelAll(id)
         // A deleted alarm waiting behind another ring must not ring once more afterwards.
         runCatching { mirror.claimQueuedRing(id) }.onFailure { LocalLog.e("RING_QUEUE_CLEAR_FAIL", t = it) }
+        // Nor a ring of it that a force-stop cut off: the next ring of another alarm would queue that record.
+        runCatching {
+            val ringing = mirror.ringing
+            if (ringing != null && ringingAfterDelete(ringing, id) == null) mirror.ringing = null
+        }.onFailure { LocalLog.e("RINGING_RECORD_CLEAR_FAIL", t = it) }
         repository.delete(id)
         rescheduleAll("delete")
     }
@@ -105,7 +110,7 @@ class AlarmCoordinator(
         recoverMissedRings()
         val now = Instant.now(clock).toEpochMilli()
         val events = mirror.read()
-        mirrorRearm(events, now, ringMissed, MISSED_GRACE_MS).forEach { (ev, at) ->
+        mirrorRearm(events, now, ringMissed, MISSED_GRACE_MS, MISSED_MAX_AGE_MS).forEach { (ev, at) ->
             scheduler.schedule(ev.alarmId, ev.kind, Instant.ofEpochMilli(at))
         }
         LocalLog.i("RESCHEDULE_MIRROR", "reason=$reason events=${events.size} ringMissed=$ringMissed")
@@ -134,7 +139,11 @@ class AlarmCoordinator(
 
     private fun ringMissed() {
         val now = Instant.now(clock).toEpochMilli()
-        val plan = missedRings(mirror.read(), runCatching { mirror.ringing }.getOrNull(), now, MISSED_MAX_AGE_MS) ?: return
+        val ringing = runCatching { mirror.ringing }.getOrNull()
+        val kept = ringingAfterBoot(ringing, now, MISSED_MAX_AGE_MS)
+        // A ring cut off too long ago is not rung, so it must not be queued by the next ring either.
+        if (ringing != null && kept == null) runCatching { mirror.ringing = null }
+        val plan = missedRings(mirror.read(), kept, now, MISSED_MAX_AGE_MS) ?: return
         plan.queued.forEach { mirror.enqueueRing(it) }
         val at = now + MISSED_GRACE_MS
         scheduler.schedule(plan.rescueFor, AlarmEventKind.RESCUE, Instant.ofEpochMilli(at))
