@@ -152,3 +152,16 @@ alarm is skipped and counted rather than failing the whole import, and alarms th
 already exist (same time, days, label, challenges, difficulty) are not duplicated.
 Registered OCR text and QR payloads are included because the user chose to export
 them; the file only goes where the user saves it (no network, R-004).
+
+## ADR-020 — Release confidence: R8 e2e and a ringing watchdog
+- **R8.** Shrinking and obfuscation can break kotlinx.serialization, Hilt or
+  manifest-referenced classes in ways debug builds never show. PR CI assembles the
+  release build, and an `r8Test` build type (release config, debug-signed,
+  debuggable for `run-as`, plus the debug control receiver) runs the same
+  end-to-end script on the API 34 emulator.
+- **Watchdog.** `START_STICKY` alone is not enough: restarts after a kill can be
+  delayed or blocked from the background. While ringing, the service keeps a
+  `RESCUE` alarm-clock event 90 s ahead and re-arms it every 60 s; a clean stop
+  cancels it. If the process dies, the rescue fires and the alarm rings again with
+  its challenge. The event is mirrored, so it also survives a reboot mid-ring. The e2e
+  suite kills the process with SIGKILL while ringing and requires a second ring.

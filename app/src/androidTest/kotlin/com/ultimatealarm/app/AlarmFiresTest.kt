@@ -109,6 +109,20 @@ class AlarmFiresTest {
     }
 
     @Test
+    fun rescueIsArmedWhileRingingAndClearedOnDismiss() {
+        val mirror = DirectBootStore(context)
+
+        fun rescue() = mirror.read().firstOrNull { it.alarmId == -12L && it.kind == AlarmEventKind.RESCUE }
+        scheduler.schedule(-12, AlarmEventKind.TEST, Instant.now().plusSeconds(5))
+        assertThat(waitUntil(60_000) { RingingSession.isRinging }).isTrue()
+        assertThat(waitUntil(10_000) { rescue() != null }).isTrue()
+        assertThat(rescue()!!.atMillis).isGreaterThan(System.currentTimeMillis())
+        RingingService.dismiss(context, DismissReason.TEST)
+        assertThat(waitUntil(20_000) { !RingingSession.isRinging }).isTrue()
+        assertThat(waitUntil(5_000) { rescue() == null }).isTrue()
+    }
+
+    @Test
     fun alarmFiresInDoze() {
         shell("dumpsys battery unplug")
         shell("dumpsys deviceidle force-idle")

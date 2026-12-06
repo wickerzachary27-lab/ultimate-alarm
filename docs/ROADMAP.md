@@ -71,6 +71,11 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Fixed: request codes now use a fixed stride; one-off events (nap/test) are no longer dropped from the mirror on reschedule (regression tests in `AlarmEventKindTest`)
 - [ ] Real-device demo + screenshots (needs a human)
 ## Phase 7 — Release hardening
+- [x] R8 release build in PR CI; minified `r8Test` build runs the full emulator e2e suite on API 34 (ADR-020)
+- [x] Crash safety: rescue alarm-clock event re-armed every 60 s while ringing; e2e kills the process mid-ring (ADR-020)
+- [x] Release workflow also runs app unit tests and the release no-network check before signing
+- [x] Privacy policy (`PRIVACY.md`), Play policy notes (`docs/PLAY_POLICY.md`), CHANGELOG
+- [ ] First signed tag build (needs the keystore secrets — human)
 ## Phase 8 — (Optional) iOS via AlarmKit
 
 ## Needs a human

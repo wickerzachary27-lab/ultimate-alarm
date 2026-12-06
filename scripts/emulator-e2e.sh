@@ -2,6 +2,7 @@
 # End-to-end alarm reliability checks on a running emulator (R-601):
 #   1. alarm fires          2. fires in Doze          3. survives a time-zone change
 #   4. survives a reboot (re-armed by BOOT/LOCKED_BOOT receivers and fires)
+#   5. killed while ringing (SIGKILL, like a low-memory kill or crash) → rings again (rescue / sticky restart)
 # Requires a debug build installed (it contains the debug-only control receiver).
 set -euo pipefail
 
@@ -119,5 +120,19 @@ echo "re-armed after boot:"; log | grep -E "RESCHEDULE|SCHEDULE " | tail -5
 wait_for "RING_START" $((before + 1)) 300
 stop_ring
 echo "PASS reboot"
+
+echo "== 5. process killed while ringing rings again"
+before=$(count "RING_START")
+ctl test --ei seconds 10
+wait_for "RING_START" $((before + 1)) 60
+sleep 3
+pid=$(adb shell pidof $PKG | tr -d '\r' | awk '{print $1}')
+echo "killing pid $pid"
+adb shell run-as $PKG kill -9 "$pid"
+sleep 2
+wait_for "RING_START" $((before + 2)) 180
+log | grep -E "RING_START|FIRE" | tail -4
+stop_ring
+echo "PASS killed"
 
 echo "ALL E2E CHECKS PASSED (API $API)"

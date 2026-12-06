@@ -20,6 +20,7 @@ import com.ultimatealarm.domain.audio.VolumePolicy
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.model.Alarm
 import com.ultimatealarm.domain.model.RingTransitions
+import com.ultimatealarm.domain.model.RingWatchdog
 import com.ultimatealarm.domain.model.VibrationPattern
 import com.ultimatealarm.domain.schedule.WakeUpCheckMachine
 import com.ultimatealarm.domain.schedule.WakeUpCheckState
@@ -99,6 +100,7 @@ class RingingService : Service() {
         }
         RingingSession.begin(RingState(alarmId, kind, now, alarm = null, locked = locked))
         LocalLog.i("RING_START", "id=$alarmId kind=$kind locked=$locked")
+        watchdog(alarmId)
         scope.launch {
             val alarm = if (locked || alarmId < 0) null else loadAlarm(alarmId)
             if (alarm != null) {
@@ -187,7 +189,21 @@ class RingingService : Service() {
         }
     }
 
+    /** Keeps a rescue event armed while ringing so a crash or kill cannot silence the alarm (R-144, ADR-020). */
+    private fun watchdog(alarmId: Long) {
+        rescueId = alarmId
+        scope.launch {
+            while (isActive && RingingSession.isRinging) {
+                runCatching { coordinator.scheduleOneOff(alarmId, AlarmEventKind.RESCUE, RingWatchdog.rescueAt(Instant.now())) }
+                    .onFailure { LocalLog.e("RESCUE_ARM_FAIL", t = it) }
+                delay(RingWatchdog.HEARTBEAT.toMillis())
+            }
+        }
+    }
+
     private fun stopEverything() {
+        rescueId?.let { id -> runCatching { coordinator.cancelOneOff(id, AlarmEventKind.RESCUE) } }
+        rescueId = null
         player?.stop()
         player = null
         RingingSession.end()
@@ -196,6 +212,8 @@ class RingingService : Service() {
         WakeLocks.release()
         stopSelf()
     }
+
+    private var rescueId: Long? = null
 
     override fun onDestroy() {
         // If the system kills us while ringing, START_STICKY restarts us; make sure nothing leaks.
