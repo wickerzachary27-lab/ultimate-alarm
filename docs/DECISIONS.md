@@ -175,3 +175,9 @@ them; the file only goes where the user saves it (no network, R-004).
   cancels it. If the process dies, the rescue fires and the alarm rings again with
   its challenge. The event is mirrored, so it also survives a reboot mid-ring. The e2e
   suite kills the process with SIGKILL while ringing and requires a second ring.
+
+## ADR-022 — CI runs once per change
+Every check used to run twice: on push to `claude/**` and on the pull request.
+Push now triggers CI and emulator tests only for `main` and `v*` tags; branches
+are tested through their pull request. A concurrency group per ref cancels a
+superseded run, so a new push to a pull request replaces its running checks.
