@@ -11,10 +11,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.ultimatealarm.app.ring.ChallengeRun
 import com.ultimatealarm.app.ring.RingState
 import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.ui.ringing.RingingScreen
-import com.ultimatealarm.domain.challenge.ChainProgress
 import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.EscapePolicy
 import com.ultimatealarm.domain.challenge.ResolvedChallenge
@@ -40,7 +40,7 @@ class RingingScreenFontScaleTest {
             CompositionLocalProvider(LocalDensity provides Density(base.density, fontScale = 2f)) {
                 RingingScreen(
                     state = state,
-                    chain = ChainProgress(listOf(ResolvedChallenge(ChallengeType.MATH))),
+                    run = ChallengeRun(listOf(ResolvedChallenge(ChallengeType.MATH))),
                     escape = EscapePolicy(),
                     onInteract = {},
                     onChainComplete = { _, _ -> },
