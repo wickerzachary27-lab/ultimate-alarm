@@ -32,8 +32,8 @@ wait_for() { # pattern, min count, timeout seconds
 }
 stop_ring() { ctl stop; sleep 3; }
 pids() { adb shell pidof $PKG 2>/dev/null | tr -d '\r' || true; }
-kill_app() { # SIGKILL, like a low-memory kill. Look up and kill in one device shell so the pid cannot go stale
-  # between two adb calls (an API 31 run failed with "kill: unknown pid"); root where the image allows it.
+kill_app() { # SIGKILL, like a low-memory kill. As root where the image allows it: on API 31 a run-as kill of the
+  # app always failed ("kill: unknown pid") while it worked on API 37. Pid lookup and kill share one device shell.
   local old now p i
   old=$(pids)
   echo "app pids before kill: ${old:-none}"
