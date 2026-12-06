@@ -52,7 +52,7 @@ class DirectBootStore(
         }
 
     fun read(): List<MirroredEvent> =
-        prefs.getString(KEY, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() } ?: emptyList()
+        prefs.getString(KEY, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
 
     fun upsert(event: MirroredEvent) {
         mutate { events -> events.filterNot { it.alarmId == event.alarmId && it.kind == event.kind } + event }
@@ -129,7 +129,7 @@ class DirectBootStore(
     private fun <T> readList(
         key: String,
         serializer: KSerializer<List<T>>,
-    ): List<T> = prefs.getString(key, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() } ?: emptyList()
+    ): List<T> = prefs.getString(key, null)?.let { runCatching { json.decodeFromString(serializer, it) }.getOrNull() }.orEmpty()
 
     private fun <T> mutateList(
         key: String,

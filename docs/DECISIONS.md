@@ -396,6 +396,19 @@ small PR each, each with a regression test.
 Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
 or kept as a known limitation with the reason written here.
 
+- **detekt on src/debug: fixed.** The plain `detekt` task skips `src/debug` (the trace
+  recorder and the debug control receiver). `:app:detektDebug` now runs in CI next to
+  `detekt`, after `kspDebugKotlin` (its classpath includes KSP output). It analyses main
+  and debug together with type resolution: limited to `src/debug`, main's types did not
+  resolve and calls into main were misreported. Its rules found 16 issues in main that
+  plain detekt cannot see. One was a small display bug: the escape countdown formatted
+  seconds with the default locale but minutes without, mixing digit scripts in some
+  locales (now `Locale.ROOT`). The rest were safe as written: `!!` inside `runCatching`
+  or behind `enabled = c != null` (now `checkNotNull` and explicit null checks),
+  `?: ""` (now `orEmpty()`) and a shadowed `it`. Like `LongMethod`, `LongParameterList`
+  now ignores composables, which take one callback per action. `InjectDispatcher` is
+  off: framework-created receivers, activities and services have nothing to inject a
+  dispatcher into.
 - **Wake-up check after a dismissal before first unlock (R-403): fixed.** A ring that
   ends before the first unlock cannot read its alarm from the credential-encrypted
   database, so `applyDismiss` never ran and no "Are you up?" was armed: exactly the

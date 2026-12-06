@@ -48,7 +48,7 @@ object LocalLog {
     ) {
         val line = "${Instant.now()} $level $event ${detail.take(300)}${t?.let {
             " ${it.javaClass.simpleName}: ${it.message?.take(200)}"
-        } ?: ""}"
+        }.orEmpty()}"
         when (level) {
             "E" -> Log.e(TAG, line, t)
             "W" -> Log.w(TAG, line, t)
