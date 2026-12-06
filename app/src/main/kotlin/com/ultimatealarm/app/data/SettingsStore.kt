@@ -5,9 +5,11 @@ import com.ultimatealarm.domain.wake.BedtimePlanner
 
 /** App-wide settings (bedtime reminder, R-500). Included in JSON backups as plain key/value pairs (R-503). */
 class SettingsStore(
-    context: Context,
+    private val context: Context,
 ) {
-    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    // Lazy: credential-encrypted prefs throw before first unlock, and the coordinator (built at locked boot)
+    // depends on this store. Nothing may touch them on the direct-boot path.
+    private val prefs by lazy { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
 
     var bedtimeEnabled: Boolean
         get() = prefs.getBoolean(KEY_BEDTIME, false)
@@ -18,6 +20,9 @@ class SettingsStore(
         set(
         value
         ) = prefs.edit().putInt(KEY_SLEEP, value.coerceIn(BedtimePlanner.MIN_SLEEP_MINUTES, BedtimePlanner.MAX_SLEEP_MINUTES)).apply()
+
+    /** Sleep target when the bedtime reminder is on; null when off or while storage is still locked. */
+    fun bedtimeSleepMinutesOrNull(): Int? = runCatching { sleepMinutes.takeIf { bedtimeEnabled } }.getOrNull()
 
     fun export(): Map<String, String> = mapOf(KEY_BEDTIME to bedtimeEnabled.toString(), KEY_SLEEP to sleepMinutes.toString())
 
