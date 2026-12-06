@@ -107,6 +107,10 @@ class TraceTest {
         for (kind in RepKind.entries) {
             cheats.forEach { assertWithMessage("$kind on $it").that(count(kind, it)).isEqualTo(0) }
         }
+        // Bouncing the phone at 3 Hz is below the shake classifier's step-frequency limit, but no one does three
+        // jumping jacks a second: the impact cadence vetoes it (it used to earn 30 jacks in 20 s). Up to 2 slip
+        // through while the 2 s cadence window fills.
+        RepKind.entries.forEach { assertWithMessage("$it on bounce_3hz").that(count(it, "bounce_3hz_20s.csv")).isAtMost(2) }
         // Walking is not squatting: 60 steps used to earn 30 squats; a few may slip through at walk start/stop.
         assertThat(count(RepKind.SQUAT, "walk_pocket_60_steps.csv")).isEqualTo(0)
         assertThat(count(RepKind.SQUAT, "walk_hand_40_steps.csv")).isAtMost(3)

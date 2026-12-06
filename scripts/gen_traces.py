@@ -117,6 +117,7 @@ if __name__ == "__main__":
     hand_shake("hand_shake_20s.csv", 20, 5.0, 6.0, 3)
     hand_shake("hand_shake_slow_20s.csv", 20, 2.0, 7.0, 4)
     bounce("bounce_fast_20s.csv", 20, 5.0, 4.0, 5)
+    bounce("bounce_3hz_20s.csv", 20, 3.0, 9.0, 10)  # strong in-hand bounce below the shake classifier's 3.5 Hz
     squats("squats_10.csv", 10, 2.0, 0.4, 6)
     jumping_jacks("jumping_jacks_15.csv", 15, 0.9, 7)
     still("still_30s.csv", 30, 8)

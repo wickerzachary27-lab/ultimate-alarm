@@ -226,9 +226,12 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
   candidate squat or jumping jack while it reports shaking or fast bouncing. A squat
   also needs ≥ 350 ms from dip to rise, and a quicker cycle is discarded. Walking in a
   pocket no longer earns squats. Walking with the phone flat in the hand can still
-  earn a few (≤ 3 in 40 steps on the synthetic trace). Minimum rep intervals
-  (450 ms jacks, 1 s squats) already cap the rep rate, so no separate cadence guard
-  was added.
+  earn a few (≤ 3 in 40 steps on the synthetic trace). Jumping jacks also go through
+  a `CadenceGuard` on every impact (counted or not, 200 ms debounce): more than 2
+  impacts a second vetoes them. Bouncing the phone at 2.5–3.5 Hz passes the shake
+  classifier (vertical, below 3.5 Hz) and earned ~1.5 jacks/s; no one does jumping
+  jacks that fast. Vertical pumping at ≤ 2 Hz still looks like jumping jacks to an
+  accelerometer; that limit is accepted.
 - **Easy palette has 14 colors (R-307).** With 7, two Easy hunts a day ran out of fresh
   targets by day 4. Seven findable household colors were added, each ΔE2000 ≥ 12 from
   every other entry. More than two Easy hunts a day can still repeat a target inside
