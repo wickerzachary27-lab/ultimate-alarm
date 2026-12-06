@@ -2,11 +2,15 @@ package com.ultimatealarm.domain.model
 
 import com.google.common.truth.Truth.assertThat
 import com.ultimatealarm.domain.schedule.AlarmSchedule
+import com.ultimatealarm.domain.schedule.Fire
+import com.ultimatealarm.domain.schedule.FireKind
+import com.ultimatealarm.domain.schedule.NextFireCalculator
 import com.ultimatealarm.domain.schedule.SnoozePolicy
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalTime
+import java.time.ZoneOffset
 
 class RingTransitionsTest {
     private val now = Instant.parse("2026-03-02T07:00:00Z")
@@ -39,6 +43,18 @@ class RingTransitionsTest {
         assertThat(a.schedule.snoozedUntil).isEqualTo(now.plusSeconds(300))
         assertThat(RingTransitions.onSnoozed(a, now)).isNull()
         assertThat(RingTransitions.onSnoozed(daily.copy(snooze = SnoozePolicy.NO_SNOOZE), now)).isNull()
+    }
+
+    @Test
+    fun snoozingADismissedOneShotStillArmsTheSnooze() {
+        // Regression: a one-shot is disabled on dismiss; its wake-up check can ring it again, and
+        // snoozing that ring must arm a snooze instead of ending the ring with nothing scheduled.
+        val dismissed = RingTransitions.onDismissed(oneShot.copy(snooze = SnoozePolicy(3, listOf(5))), now)
+        val later = now.plusSeconds(600)
+        val snoozed = RingTransitions.onSnoozed(dismissed, later)!!
+        assertThat(NextFireCalculator.nextFire(snoozed.schedule, later, ZoneOffset.UTC))
+            .isEqualTo(Fire(later.plusSeconds(300), FireKind.SNOOZE))
+        assertThat(RingTransitions.onDismissed(snoozed, later.plusSeconds(300)).schedule.enabled).isFalse()
     }
 
     @Test
