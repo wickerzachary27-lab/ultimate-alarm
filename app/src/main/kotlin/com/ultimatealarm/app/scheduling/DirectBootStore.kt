@@ -78,6 +78,15 @@ class DirectBootStore(
             edit.commit()
         }
 
+    /** The boot whose missed rings were already handled (ADR-027); null before the first reschedule records one. */
+    var lastBoot: Long?
+        get() = if (prefs.contains(KEY_LAST_BOOT)) prefs.getLong(KEY_LAST_BOOT, 0) else null
+        set(value) {
+            val edit = prefs.edit()
+            if (value == null) edit.remove(KEY_LAST_BOOT) else edit.putLong(KEY_LAST_BOOT, value)
+            edit.commit()
+        }
+
     private fun decodeRinging(text: String): RingingRecord? =
         runCatching { json.decodeFromString(RingingRecord.serializer(), text) }.getOrNull()
 
@@ -126,6 +135,7 @@ class DirectBootStore(
         const val KEY_RINGING = "ringing"
         const val KEY_PENDING_DISMISS = "pending_dismiss"
         const val KEY_QUEUED = "queued_rings"
+        const val KEY_LAST_BOOT = "last_boot"
         val LOCK = Any()
     }
 }

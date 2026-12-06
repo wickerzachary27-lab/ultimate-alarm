@@ -369,3 +369,16 @@ small PR each, each with a regression test.
   for a disabled schedule, so no snooze was armed. Both the save and the reschedule had
   succeeded, so the ring stopped and the alarm went silent. `RingTransitions.onSnoozed`
   now sets `enabled = true`, and the final dismissal disables the one-shot again.
+- **Rings missed at boot ring whether or not the user is locked (R-120, R-122).** Before
+  this fix, only the locked-boot path rang a missed event. On a boot where the user is
+  already unlocked (no secure lock screen, or a late LOCKED_BOOT dispatch), and on every
+  app start, `rescheduleAll` armed only future events and rewrote the mirror. An alarm
+  missed while the phone was off, or a ring cut off by a reboot, was dropped. Unlocking
+  within the 5 s grace also replaced the missed MAIN with the next occurrence, because both
+  use the same PendingIntent. Now the first reschedule of each boot, locked or not, turns
+  the missed events into a rescue and queued rings (`missedRings`). The boot is identified
+  by `Settings.Global.BOOT_COUNT`, kept as `lastBoot` in the device-protected mirror. Rings
+  already queued or rescued survive every later reschedule, each alarm rings once, oldest
+  first, and a ring cut off by the reboot resumes first (`RingStart.carriedOn`). The first
+  run of this version only records the boot: at that point nothing tells a past event
+  apart from one that already rang.

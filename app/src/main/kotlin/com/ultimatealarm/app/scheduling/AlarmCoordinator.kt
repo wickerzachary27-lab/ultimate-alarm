@@ -21,6 +21,8 @@ class AlarmCoordinator(
     private val clockProvider: () -> Clock,
     private val bedtimeSleepMinutes: () -> Int? = { null },
     private val onChanged: () -> Unit = {},
+    /** Identifies the current boot ([BootId]); null turns off ringing what a boot missed. */
+    private val bootId: () -> Long? = { null },
 ) {
     private val clock: Clock get() = clockProvider()
 
@@ -43,6 +45,7 @@ class AlarmCoordinator(
     /** Recomputes every alarm's next events. Safe to call any time; idempotent. */
     suspend fun rescheduleAll(reason: String) =
         mutex.withLock {
+            recoverMissedRings()
             val now = Instant.now(clock)
             val zone = clock.zone
             runCatching { applyPendingDismissals() }.onFailure { LocalLog.e("PENDING_DISMISS_FAIL", t = it) }
@@ -96,12 +99,48 @@ class AlarmCoordinator(
         reason: String,
         ringMissed: Boolean,
     ) {
+        recoverMissedRings()
         val now = Instant.now(clock).toEpochMilli()
         val events = mirror.read()
         mirrorRearm(events, now, ringMissed, MISSED_GRACE_MS).forEach { (ev, at) ->
             scheduler.schedule(ev.alarmId, ev.kind, Instant.ofEpochMilli(at))
         }
         LocalLog.i("RESCHEDULE_MIRROR", "reason=$reason events=${events.size} ringMissed=$ringMissed")
+    }
+
+    /**
+     * Once per boot, before anything re-arms: rings what the phone missed while it was off or rebooting
+     * (ADR-027). The missed events become a rescue plus queued rings, which a reschedule keeps, whether the
+     * user is locked or not; past events in the mirror would otherwise be dropped (unlocked) or have their
+     * PendingIntent re-armed for the next occurrence by the unlock's reschedule. A failure is retried by the
+     * next reschedule of the same boot.
+     */
+    private fun recoverMissedRings() {
+        val boot = runCatching { bootId() }.getOrNull() ?: return
+        runCatching {
+            mirror.locked {
+                val last = mirror.lastBoot
+                if (last == boot) return@locked
+                // No boot recorded yet (first run of this version): nothing tells a past event apart from one
+                // that already rang, so only record this boot.
+                if (last != null) ringMissed()
+                mirror.lastBoot = boot
+            }
+        }.onFailure { LocalLog.e("MISSED_RING_FAIL", t = it) }
+    }
+
+    private fun ringMissed() {
+        val now = Instant.now(clock).toEpochMilli()
+        val plan = missedRings(mirror.read(), runCatching { mirror.ringing }.getOrNull(), now) ?: return
+        plan.queued.forEach { mirror.enqueueRing(it) }
+        val at = now + MISSED_GRACE_MS
+        scheduler.schedule(plan.rescueFor, AlarmEventKind.RESCUE, Instant.ofEpochMilli(at))
+        // Under the mirror lock (recoverMissedRings), so plan.mirror is still the current mirror.
+        mirror.write(
+            plan.mirror.filterNot { it.alarmId == plan.rescueFor && it.kind == AlarmEventKind.RESCUE } +
+                MirroredEvent(plan.rescueFor, at, AlarmEventKind.RESCUE),
+        )
+        LocalLog.i("MISSED_RINGS", "rescue=${plan.rescueFor} queued=${plan.queued.map { it.alarmId }}")
     }
 
     /** A ring ended before first unlock (no reschedule possible): drop the event that rang from the mirror. */
