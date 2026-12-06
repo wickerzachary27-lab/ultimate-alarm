@@ -9,7 +9,7 @@ import com.ultimatealarm.app.MainActivity
 import com.ultimatealarm.app.core.LocalLog
 import java.time.Instant
 
-/** Thin wrapper over AlarmManager. Only ever uses [AlarmManager.setAlarmClock] (ADR-003, R-003). */
+/** Thin wrapper over AlarmManager. Alarms only ever use [AlarmManager.setAlarmClock] (ADR-003, R-003). */
 interface AlarmScheduler {
     fun canScheduleExact(): Boolean
 
@@ -46,6 +46,12 @@ class AndroidAlarmScheduler(
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         try {
+            if (!kind.isAlarmClock) {
+                // A reminder, not an alarm: Doze-tolerant, no exact-alarm permission, not shown as the next alarm.
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toEpochMilli(), operation)
+                LocalLog.i("SCHEDULE_REMINDER", "id=$alarmId kind=$kind at=$at")
+                return
+            }
             alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(at.toEpochMilli(), show), operation)
             LocalLog.i("SCHEDULE", "id=$alarmId kind=$kind at=$at")
         } catch (e: SecurityException) {

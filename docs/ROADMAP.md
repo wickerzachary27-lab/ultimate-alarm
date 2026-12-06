@@ -35,7 +35,7 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] CameraX adapter: RGBA analysis 320×240, AE/AWB lock after 1 s metering, torch; no ImageCapture (R-005, R-308)
 - [x] Compose UI with reticle at true sample size, live swatch/%, result card; TalkBack mode uses the 55 % accessible preset with spoken match + nearest color name (R-207)
 - [x] Falls back in place to the backup challenge on camera error or 20 s too dark (R-205)
-- [ ] Streak shown in stats screen (Phase 6 stats work)
+- [x] Streak shown in stats screen (Phase 6 stats work)
 - [ ] Real-device demo + screenshots (needs a human)
 ## Phase 3 — OCR + QR/Barcode (R-320…R-325, R-363)
 - [x] NFKC normalisation, Levenshtein similarity, best-window match of registered text among other print (R-320, R-325)
@@ -62,6 +62,14 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Phrase and Memory are offered as backups alongside Math (no hardware needed)
 - [ ] Real-device demo + screenshots (needs a human)
 ## Phase 6 — Extras (R-500…R-504)
+- [x] Bedtime reminder: `next alarm − target sleep − 15 min`, reminder (not alarm-clock) scheduling, settings screen (R-500)
+- [x] Nap timer 5–90 min (presets), rings like an alarm, survives reboot via the mirror (R-501)
+- [x] Home-screen widget (Glance) and Quick Settings tile showing the next alarm from the device-protected mirror (R-501)
+- [x] Stats: streaks, wake-ups, average challenge time, failed tries, snoozes, escapes, wake-up checks, 14-day bars, Color Hunt history + streak (R-502)
+- [x] JSON export/import via SAF: versioned format, per-alarm validation, duplicate skipping, settings included; Auto Backup covers settings (R-503)
+- [x] Onboarding permissions + "Test my alarm" (landed in Phase 1, R-504)
+- [x] Fixed: request codes now use a fixed stride; one-off events (nap/test) are no longer dropped from the mirror on reschedule (regression tests in `AlarmEventKindTest`)
+- [ ] Real-device demo + screenshots (needs a human)
 ## Phase 7 — Release hardening
 ## Phase 8 — (Optional) iOS via AlarmKit
 

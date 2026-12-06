@@ -5,12 +5,14 @@ import androidx.room.Room
 import com.ultimatealarm.app.data.AlarmDao
 import com.ultimatealarm.app.data.AlarmRepository
 import com.ultimatealarm.app.data.AppDatabase
+import com.ultimatealarm.app.data.SettingsStore
 import com.ultimatealarm.app.data.StatsDao
 import com.ultimatealarm.app.data.StatsRecorder
 import com.ultimatealarm.app.scheduling.AlarmCoordinator
 import com.ultimatealarm.app.scheduling.AlarmScheduler
 import com.ultimatealarm.app.scheduling.AndroidAlarmScheduler
 import com.ultimatealarm.app.scheduling.DirectBootStore
+import com.ultimatealarm.app.surfaces.NextAlarmSurfaces
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -54,9 +56,24 @@ object AppModule {
 
     @Provides @Singleton
     fun coordinator(
+        @ApplicationContext context: Context,
         repo: AlarmRepository,
         scheduler: AlarmScheduler,
         mirror: DirectBootStore,
         clock: javax.inject.Provider<Clock>,
-    ): AlarmCoordinator = AlarmCoordinator(repo, scheduler, mirror) { clock.get() }
+        settings: javax.inject.Provider<SettingsStore>,
+    ): AlarmCoordinator =
+        AlarmCoordinator(
+            repo,
+            scheduler,
+            mirror,
+            clockProvider = { clock.get() },
+            bedtimeSleepMinutes = { settings.get().bedtimeSleepMinutesOrNull() },
+            onChanged = { NextAlarmSurfaces.refresh(context) },
+        )
+
+    @Provides @Singleton
+    fun settings(
+        @ApplicationContext context: Context,
+    ): SettingsStore = SettingsStore(context)
 }

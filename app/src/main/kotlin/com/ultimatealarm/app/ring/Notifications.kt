@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import com.ultimatealarm.app.MainActivity
 import com.ultimatealarm.app.R
 import com.ultimatealarm.app.core.LocalLog
 
@@ -64,6 +65,32 @@ object Notifications {
             .setFullScreenIntent(open, true)
             .setContentIntent(open)
             .build()
+    }
+
+    /** Bedtime reminder (R-500); tapping opens the app. */
+    fun bedtime(context: Context) {
+        ensureChannels(context)
+        val open =
+            PendingIntent.getActivity(
+                context,
+                ID_BEDTIME,
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+        val n =
+            NotificationCompat
+                .Builder(context, CHANNEL_REMINDERS)
+                .setSmallIcon(R.drawable.ic_alarm)
+                .setContentTitle(context.getString(R.string.bedtime_title))
+                .setContentText(context.getString(R.string.bedtime_text))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+        try {
+            context.getSystemService(NotificationManager::class.java).notify(ID_BEDTIME, n)
+        } catch (e: SecurityException) {
+            LocalLog.e("BEDTIME_NOTIFY_DENIED", t = e)
+        }
     }
 
     /** Last-resort path when the foreground service could not start (R-144). */
