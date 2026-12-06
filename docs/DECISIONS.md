@@ -398,8 +398,9 @@ or kept as a known limitation with the reason written here.
 
 - **detekt on src/debug: fixed.** The plain `detekt` task skips `src/debug` (the trace
   recorder and the debug control receiver). `:app:detektDebug` now depends on
-  `kspDebugKotlin` (its classpath includes KSP output), is limited to `src/debug`, and
-  runs in CI next to `detekt`. Run over main too, its type-resolved rules reported 35
+  `kspDebugKotlin` (its classpath includes KSP output) and has main's compiled classes on
+  its classpath, so calls into main resolve; it is limited to `src/debug` and runs in CI
+  next to `detekt`. Run over main too, its type-resolved rules reported 35
   findings that plain detekt cannot see. They were triaged and none is a bug: the `!!`
   calls sit inside `runCatching` or behind `enabled = c != null`; the rest is style
   (`orEmpty`, shadowed `it`, a 13-parameter screen) plus `InjectDispatcher`.
