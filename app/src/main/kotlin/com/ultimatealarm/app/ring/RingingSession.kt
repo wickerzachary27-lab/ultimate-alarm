@@ -63,6 +63,8 @@ object RingingSession {
     @Synchronized
     fun restartChallenges() {
         val old = run ?: return
+        // Only a finished challenge-to-snooze chain is stuck; any other progress toward dismissing is kept.
+        if (!(old.snoozeMode && old.chain.isComplete)) return
         run = ChallengeRun(old.steps).also { it.failures = old.failures }
         _runGeneration.value++
     }
