@@ -122,6 +122,10 @@ Consequences:
   `app-release-aab-debug-signed-dry-run`. That bundle proves the pipeline (tests,
   R8, bundling, signature check) and must never be uploaded to Play. A tag build
   without the secrets still fails at the keystore step.
+- A pull request that changes the release workflow, `app/build.gradle.kts`,
+  `app/proguard-rules.pro` or the version catalog runs the same job as a
+  debug-signed dry run, even when the secrets are set, so a broken release
+  pipeline shows up before the tag.
 
 ## 3. Cut the release
 Make sure `main` is green in CI and `docs/ROADMAP.md` is current, then:
