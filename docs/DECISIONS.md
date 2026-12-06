@@ -248,10 +248,14 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 ## ADR-024 — Never silent when the ringing path breaks
 - **Service start fails** (e.g. `ForegroundServiceStartNotAllowedException`). The
   receiver now posts the fallback on its own channel (`ringing_fallback`), which has
-  the default alarm sound on the alarm stream and vibration, and marks it insistent,
+  the bundled alarm tone (never the system default, which the user may have set to
+  "None") on the alarm stream and vibration, and marks it insistent,
   so the notification itself keeps sounding until a ring starts or ends. The receiver
   also arms a RESCUE event 30 s ahead (`RingRecovery.retryAfterServiceStartFailure`),
-  so the alarm rings again even if nobody touches the phone. The service's own
+  so the alarm rings again even if nobody touches the phone, and queues the alarm
+  as the kind that fired (ADR-023's ring queue). So the rescue rings as that kind (a
+  locked dismiss consumes the right mirror event), and if another alarm's ring is on
+  when the rescue arrives (it merges there), this alarm still rings after it. The service's own
   fallback (FGS start failed inside the service) stays silent, because the service
   already plays.
 - **Ringing screen without a session.** Opened from that fallback (intent extra) while
@@ -277,7 +281,9 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
   challenge-to-snooze mode live in `RingingSession` (`ChallengeRun`), resolved once per
   ring. Rotation no longer restarts a chain or re-rolls a RandomOf. We did not add
   `configChanges`: the camera challenges rely on re-creation to update the analysis
-  rotation.
+  rotation. If a finished challenge-to-snooze chain does not end the ring (the snooze
+  could not be stored or was refused), `RingingSession.restartChallenges` starts the
+  same challenges over with the Snooze button back, and the screen picks it up.
 - **Tests.** JVM tests cover the decisions (`AlarmOutputChainTest`,
   `RingRecoveryTest`, `PreAlarmPolicyTest`, `ChallengeRunTest`); the Android side is
   in the instrumented `RingFallbackTest`.
