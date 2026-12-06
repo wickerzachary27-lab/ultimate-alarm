@@ -43,6 +43,7 @@ class RingFallbackTest {
         val mirror = DirectBootStore(context)
         mirror.read().filter { it.kind == AlarmEventKind.RESCUE }.forEach { AndroidAlarmScheduler(context).cancel(it.alarmId, it.kind) }
         mirror.mutate { events -> events.filterNot { it.kind == AlarmEventKind.RESCUE } }
+        listOf(-21L, -23L, -24L, -25L).forEach { mirror.claimQueuedRing(it) }
     }
 
     private fun waitUntil(
@@ -79,6 +80,33 @@ class RingFallbackTest {
         val channel = nm.getNotificationChannel(Notifications.CHANNEL_FALLBACK)
         assertThat(channel.sound).isEqualTo(Notifications.fallbackSound(context))
         assertThat(channel.sound.toString()).isEqualTo("android.resource://${context.packageName}/raw/fallback_alarm")
+    }
+
+    @Test
+    fun theFallbackRescueRingsAsTheKindThatFired() {
+        // Regression: the fallback rescue rang as RESCUE, so a locked dismiss consumed the rescue and left the
+        // MAIN event mirrored; a reboot before unlock rang the dismissed alarm again.
+        val mirror = DirectBootStore(context)
+        AlarmReceiver.onServiceStartFailed(context, -23, AlarmEventKind.MAIN)
+        assertThat(mirror.queuedRings().any { it.alarmId == -23L && it.kind == AlarmEventKind.MAIN }).isTrue()
+        RingingService.ring(context, -23, AlarmEventKind.RESCUE)
+        assertThat(waitUntil(20_000) { RingingSession.state.value?.alarmId == -23L }).isTrue()
+        assertThat(RingingSession.state.value!!.kind).isEqualTo(AlarmEventKind.MAIN)
+        assertThat(mirror.queuedRings().none { it.alarmId == -23L }).isTrue()
+    }
+
+    @Test
+    fun aFallbackRescueArrivingDuringAnotherRingStillRingsItsAlarm() {
+        // Regression: the rescue of an alarm whose service never started merged into another alarm's ring and was lost.
+        RingingService.ring(context, -24, AlarmEventKind.TEST)
+        assertThat(waitUntil(20_000) { RingingSession.state.value?.alarmId == -24L }).isTrue()
+        AlarmReceiver.onServiceStartFailed(context, -25, AlarmEventKind.MAIN)
+        RingingService.ring(context, -25, AlarmEventKind.RESCUE)
+        Thread.sleep(2_000)
+        assertThat(RingingSession.state.value!!.alarmId).isEqualTo(-24L)
+        RingingService.dismiss(context, DismissReason.TEST)
+        assertThat(waitUntil(60_000) { RingingSession.state.value?.alarmId == -25L }).isTrue()
+        assertThat(RingingSession.state.value!!.kind).isEqualTo(AlarmEventKind.MAIN)
     }
 
     @Test
