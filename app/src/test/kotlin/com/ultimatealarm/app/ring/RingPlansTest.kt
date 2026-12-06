@@ -2,6 +2,7 @@ package com.ultimatealarm.app.ring
 
 import com.google.common.truth.Truth.assertThat
 import com.ultimatealarm.app.scheduling.AlarmEventKind
+import com.ultimatealarm.app.scheduling.RingingRecord
 import org.junit.Test
 
 class RingPlansTest {
@@ -54,5 +55,26 @@ class RingPlansTest {
         assertThat(ringEndsLocked(startedLocked = true, unlockedNow = true)).isFalse()
         assertThat(ringEndsLocked(startedLocked = true, unlockedNow = false)).isTrue()
         assertThat(ringEndsLocked(startedLocked = false, unlockedNow = true)).isFalse()
+    }
+
+    @Test
+    fun aRescueAfterAKillCarriesOnTheInterruptedRingOfItsAlarm() {
+        // Regression: after a kill the watchdog's rescue rang as RESCUE, so a locked dismiss consumed only the rescue
+        // and left the MAIN event mirrored; a reboot before unlock rang the dismissed alarm again.
+        val interrupted = RingingRecord(7, AlarmEventKind.MAIN, startedAtMillis = 1_000, eventId = 3)
+        assertThat(RingStart.carriedOn(7, AlarmEventKind.RESCUE, interrupted)).isEqualTo(interrupted)
+        assertThat(RingStart.carriedOn(8, AlarmEventKind.RESCUE, interrupted)).isNull()
+        assertThat(RingStart.carriedOn(7, AlarmEventKind.MAIN, interrupted)).isNull()
+        assertThat(RingStart.carriedOn(7, AlarmEventKind.RESCUE, null)).isNull()
+    }
+
+    @Test
+    fun anotherAlarmsInterruptedRingIsQueuedNotOverwritten() {
+        // Regression: a ring cut short by a kill was overwritten when another alarm started in the new process,
+        // and its rescue then merged into that ring: the interrupted alarm never rang again.
+        val interrupted = RingingRecord(7, AlarmEventKind.MAIN, startedAtMillis = 1_000)
+        assertThat(RingStart.displaced(8, interrupted)).isEqualTo(interrupted)
+        assertThat(RingStart.displaced(7, interrupted)).isNull()
+        assertThat(RingStart.displaced(8, null)).isNull()
     }
 }

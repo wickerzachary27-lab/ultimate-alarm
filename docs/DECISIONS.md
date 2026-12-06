@@ -240,6 +240,11 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
   later and its rescue is kept through the stop. When it rings, the queue entry
   is claimed and the ring takes its original kind, with its own challenge, stats row
   and dismissal.
+- **A ring cut short by a kill** (no sticky restart yet) is still recorded as ringing.
+  If its alarm's rescue starts the next ring, that ring carries it on: same kind,
+  start time and history event, so a locked dismiss consumes the event that rang
+  (`RingStart.carriedOn`). If another alarm starts first, the interrupted ring is
+  queued to ring after it instead of being overwritten (`RingStart.displaced`).
 - **Snooze never silences on a storage failure** (`SnoozeOutcome`). If the snoozed
   alarm cannot be saved, the snooze is refused and the alarm keeps ringing. If it was
   saved but the reschedule failed, the SNOOZE event is armed directly; if that also

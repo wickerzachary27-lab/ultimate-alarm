@@ -93,7 +93,8 @@ class RingingService : Service() {
         val fired = resumed?.kind ?: kindOf(intent)
         val current = RingingSession.state.value
         if (current != null) return ringWhileRinging(current, alarmId, fired)
-        val kind = claimQueued(alarmId, fired)
+        val carried = carriedRing(alarmId, fired, resumed)
+        val kind = claimQueued(alarmId, fired, carried)
         val now = Instant.now()
         val locked = !isUnlocked()
         // Start sound immediately with defaults; never wait on storage before making noise.
@@ -104,10 +105,10 @@ class RingingService : Service() {
             LocalLog.e("PLAYER_START_FAIL", t = e)
         }
         // A resumed ring keeps its start time: the volume stays at full and the challenge time stays honest.
-        val startedAt = resumed?.let { Instant.ofEpochMilli(it.startedAtMillis) } ?: now
+        val startedAt = carried?.let { Instant.ofEpochMilli(it.startedAtMillis) } ?: now
         RingingSession.begin(RingState(alarmId, kind, startedAt, alarm = null, locked = locked))
-        LocalLog.i("RING_START", "id=$alarmId kind=$kind locked=$locked resumed=${resumed != null}")
-        val record = RingingRecord(alarmId, kind, startedAt.toEpochMilli(), resumed?.eventId)
+        LocalLog.i("RING_START", "id=$alarmId kind=$kind locked=$locked resumed=${carried != null}")
+        val record = RingingRecord(alarmId, kind, startedAt.toEpochMilli(), carried?.eventId)
         runCatching { mirror.ringing = record }.onFailure { LocalLog.e("RINGING_RECORD_FAIL", t = it) }
         // A fired one-off must not stay mirrored, or the next locked boot would ring it again as "missed".
         if (kind.isOneOff) runCatching { coordinator.cancelOneOff(alarmId, kind) }.onFailure { LocalLog.e("ONE_OFF_CLEAR_FAIL", t = it) }
@@ -132,15 +133,38 @@ class RingingService : Service() {
     }
 
     /**
+     * The ring this one carries on: a sticky restart's [resumed] ring, or else the ring a killed process left behind
+     * (no sticky restart yet). A rescue of that alarm carries it on; another alarm queues it to ring next.
+     */
+    private fun carriedRing(
+        alarmId: Long,
+        fired: AlarmEventKind,
+        resumed: RingingRecord?,
+    ): RingingRecord? {
+        if (resumed != null) return resumed
+        val interrupted = runCatching { mirror.ringing }.getOrNull()
+        RingStart.displaced(alarmId, interrupted)?.let { other ->
+            runCatching { mirror.enqueueRing(other) }.onFailure { LocalLog.e("RING_QUEUE_FAIL", t = it) }
+            LocalLog.i("RING_QUEUED", "id=${other.alarmId} kind=${other.kind} interrupted by id=$alarmId")
+        }
+        return RingStart.carriedOn(alarmId, fired, interrupted)
+    }
+
+    /**
      * This alarm is ringing now, so it no longer waits in the queue. A queued ring arrives as a rescue of its alarm:
-     * it rings as what it originally was.
+     * it rings as what it originally was. A carried-on ring keeps its own kind.
      */
     private fun claimQueued(
         alarmId: Long,
         fired: AlarmEventKind,
+        carried: RingingRecord?,
     ): AlarmEventKind {
         val queued = runCatching { mirror.claimQueuedRing(alarmId) }.getOrNull()
-        return if (fired == AlarmEventKind.RESCUE && queued != null) queued.kind else fired
+        return when {
+            carried != null -> carried.kind
+            fired == AlarmEventKind.RESCUE && queued != null -> queued.kind
+            else -> fired
+        }
     }
 
     private fun ringWhileRinging(
