@@ -215,7 +215,7 @@ only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 
-## ADR-NEXT — Never silent when the ringing path breaks
+## ADR-024 — Never silent when the ringing path breaks
 - **Service start fails** (e.g. `ForegroundServiceStartNotAllowedException`). The
   receiver now posts the fallback on its own channel (`ringing_fallback`), which has
   the default alarm sound on the alarm stream and vibration, and marks it insistent,
