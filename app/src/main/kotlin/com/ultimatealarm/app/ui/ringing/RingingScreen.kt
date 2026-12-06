@@ -53,7 +53,6 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.random.Random
 
 @Composable
@@ -227,7 +226,7 @@ private fun EscapeButton(
             if (!timeOk) {
                 val left = escape.remaining(startedAt, now)
                 Text(
-                    "or tap in ${left.toMinutes()}:${"%02d".format(Locale.ROOT, left.seconds % 60)}",
+                    "or tap in ${RingingControlsLayout.countdown(left)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
