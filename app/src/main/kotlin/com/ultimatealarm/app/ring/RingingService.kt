@@ -19,6 +19,7 @@ import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.scheduling.DirectBootStore
 import com.ultimatealarm.app.scheduling.PendingDismiss
 import com.ultimatealarm.app.scheduling.RingingRecord
+import com.ultimatealarm.app.scheduling.deferredWakeCheckAt
 import com.ultimatealarm.domain.audio.VolumePolicy
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.model.Alarm
@@ -293,6 +294,8 @@ class RingingService : Service() {
                     // Applied by the next unlocked reschedule, so a dismissed one-shot is disabled, not re-armed (R-101).
                     runCatching { mirror.addPendingDismiss(PendingDismiss(s.alarmId, now.toEpochMilli())) }
                         .onFailure { LocalLog.e("PENDING_DISMISS_STORE_FAIL", t = it) }
+                    // Not loaded, so applyDismiss did not run: arm the wake-up check from the mirror (R-403).
+                    if (alarm == null) armDeferredWakeCheck(s.alarmId, now, reason)
                 }
                 runCatching { s.eventId?.let { stats.ringEnded(it, now, reason, s.startedAt) } }
                 if (locked) {
@@ -323,6 +326,18 @@ class RingingService : Service() {
                 .onFailure { LocalLog.e("WAKE_CHECK_ARM_FAIL", t = it) }
         }
         return saved
+    }
+
+    /** The wake-up check of an alarm that could not be loaded (before first unlock), from the mirrored delays. */
+    private fun armDeferredWakeCheck(
+        alarmId: Long,
+        now: Instant,
+        reason: DismissReason,
+    ) {
+        val at = runCatching { deferredWakeCheckAt(mirror.wakeCheckMinutes, alarmId, now, reason) }.getOrNull() ?: return
+        runCatching { coordinator.scheduleOneOff(alarmId, AlarmEventKind.WAKE_CHECK, at) }
+            .onFailure { LocalLog.e("WAKE_CHECK_ARM_FAIL", t = it) }
+        LocalLog.i("WAKE_CHECK_DEFERRED_ARMED", "id=$alarmId at=$at")
     }
 
     private suspend fun reloadAlarm(id: Long): Alarm? =

@@ -384,3 +384,20 @@ small PR each, each with a regression test.
   apart from one that already rang. A ring missed more than 6 h ago is dropped. A
   force-stopped app gets no boot broadcast, so its first reschedule after a reboot can
   come days later, when the user opens it, and must not start a days-old alarm then.
+
+## ADR-028 — Working the deferred list
+
+Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
+or kept as a known limitation with the reason written here.
+
+- **Wake-up check after a dismissal before first unlock (R-403): fixed.** A ring that
+  ends before the first unlock cannot read its alarm from the credential-encrypted
+  database, so `applyDismiss` never ran and no "Are you up?" was armed: exactly the
+  sleepy, still-locked user the check exists for. Every reschedule now mirrors each
+  alarm's wake-up check delay into device-protected storage (`wakeCheckMinutes`), and a
+  dismissal whose alarm was not loaded arms `WAKE_CHECK` from it
+  (`deferredWakeCheckAt`). The WAKE_CHECK and deadline paths already worked from the
+  mirror alone. A test ring never arms it; a corrupt stored delay is clamped to
+  1–60 minutes rather than thrown. An alarm whose delay was never mirrored (the first
+  locked ring after updating to this version) still gets no check until its next
+  reschedule.

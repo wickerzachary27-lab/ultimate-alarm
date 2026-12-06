@@ -40,5 +40,8 @@ First release. Android 8.0 (API 26) through API 37; offline, no accounts, no ana
 - Squat and jumping-jack reps are vetoed while the phone is shaken or bounced.
 - Easy Color Hunt palette has 14 colours; the result card shows ΔE.
 
+### Deferred items fixed (ADR-028)
+- The wake-up check is armed also for an alarm dismissed before the first unlock.
+
 ### Known limitations
 See "Deferred" in docs/ROADMAP.md.
