@@ -73,6 +73,15 @@ class RingFallbackTest {
     }
 
     @Test
+    fun theFallbackChannelPlaysTheBundledAlarmSound() {
+        // Regression: the channel used the system default alarm sound, which is silent when the user set it to "None".
+        Notifications.ensureChannels(context)
+        val channel = nm.getNotificationChannel(Notifications.CHANNEL_FALLBACK)
+        assertThat(channel.sound).isEqualTo(Notifications.fallbackSound(context))
+        assertThat(channel.sound.toString()).isEqualTo("android.resource://${context.packageName}/raw/fallback_alarm")
+    }
+
+    @Test
     fun theFallbackScreenStartsTheRingInsteadOfClosing() {
         // Regression: the fallback's full-screen intent opened a ringing screen that finished at once, silently.
         assertThat(RingingSession.isRinging).isFalse()

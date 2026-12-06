@@ -7,8 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
-import android.media.RingtoneManager
-import android.provider.Settings
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import com.ultimatealarm.app.MainActivity
 import com.ultimatealarm.app.R
@@ -38,6 +37,12 @@ object Notifications {
     const val EXTRA_ALARM_ID = "alarm_id"
     const val EXTRA_KIND = "kind"
 
+    /**
+     * The fallback channel's sound: the bundled alarm tone, never the system default, which the user may have set to
+     * "None" (R-143). A channel's sound cannot change after creation, so it must be right the first time.
+     */
+    fun fallbackSound(context: Context): Uri = Uri.parse("android.resource://${context.packageName}/raw/fallback_alarm")
+
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
@@ -60,8 +65,7 @@ object Notifications {
                         .setUsage(AudioAttributes.USAGE_ALARM)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
-                val sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) ?: Settings.System.DEFAULT_ALARM_ALERT_URI
-                setSound(sound, alarmAttributes)
+                setSound(fallbackSound(context), alarmAttributes)
                 enableVibration(true)
                 vibrationPattern = VibrationPattern.STANDARD.timings
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
