@@ -80,4 +80,24 @@ class MissedRingsTest {
         assertThat(plan.rescueFor).isEqualTo(10L)
         assertThat(plan.mirror).isEmpty()
     }
+
+    @Test
+    fun aRingCutOffLongAgoIsForgottenAtTheNextBoot() {
+        // Regression: a ring cut off by a power-off (or force-stop) more than 6 h before the boot was not rung, but
+        // its record stayed, so the next ring of another alarm queued it and the old alarm rang afterwards.
+        val stale = RingingRecord(3, AlarmEventKind.MAIN, now - maxAge - 1)
+        val fresh = RingingRecord(3, AlarmEventKind.MAIN, now - maxAge)
+        assertThat(ringingAfterBoot(stale, now, maxAge)).isNull()
+        assertThat(ringingAfterBoot(fresh, now, maxAge)).isEqualTo(fresh)
+        assertThat(ringingAfterBoot(null, now, maxAge)).isNull()
+    }
+
+    @Test
+    fun deletingAnAlarmForgetsItsInterruptedRing() {
+        // Regression: a deleted alarm whose ring a force-stop cut off was queued by the next alarm and rang again.
+        val record = RingingRecord(3, AlarmEventKind.MAIN, now - 60_000)
+        assertThat(ringingAfterDelete(record, deletedId = 3)).isNull()
+        assertThat(ringingAfterDelete(record, deletedId = 4)).isEqualTo(record)
+        assertThat(ringingAfterDelete(null, deletedId = 3)).isNull()
+    }
 }
