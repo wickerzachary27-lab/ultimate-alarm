@@ -1,8 +1,10 @@
 package com.ultimatealarm.app
 
 import android.Manifest
+import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.media.AudioAttributes
 import android.os.Build
 import android.service.notification.StatusBarNotification
@@ -45,6 +47,30 @@ class RingFallbackTest {
         mirror.read().filter { it.kind == AlarmEventKind.RESCUE }.forEach { AndroidAlarmScheduler(context).cancel(it.alarmId, it.kind) }
         mirror.mutate { events -> events.filterNot { it.kind == AlarmEventKind.RESCUE } }
         listOf(-21L, -23L, -24L, -25L).forEach { mirror.claimQueuedRing(it) }
+    }
+
+    /**
+     * SystemUI sends the notification's intent on a tap or as a full-screen intent, with the right to start an
+     * activity from the background. This test process is in the background, so on API 34+ it must opt in to
+     * granting that right, and hold it (the shell's START_ACTIVITIES_FROM_BACKGROUND), as SystemUI does.
+     */
+    private fun sendAsSystemUi(intent: PendingIntent) {
+        val ui = instrumentation.uiAutomation
+        ui.adoptShellPermissionIdentity("android.permission.START_ACTIVITIES_FROM_BACKGROUND")
+        try {
+            val options =
+                if (Build.VERSION.SDK_INT >= 34) {
+                    ActivityOptions
+                        .makeBasic()
+                        .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                        .toBundle()
+                } else {
+                    null
+                }
+            intent.send(context, 0, null, null, null, null, options)
+        } finally {
+            ui.dropShellPermissionIdentity()
+        }
     }
 
     /** Posting is asynchronous (slow on API 26 emulators): wait for the system to list it. */
@@ -123,7 +149,7 @@ class RingFallbackTest {
         Notifications.postFallbackFullScreen(context, "Alarm", -22, AlarmEventKind.TEST)
         val posted = postedFallback()
         assertThat(posted).isNotNull()
-        posted!!.notification.contentIntent.send()
+        sendAsSystemUi(posted!!.notification.contentIntent)
         assertThat(waitUntil(30_000) { RingingSession.isRinging }).isTrue()
         assertThat(RingingSession.state.value!!.alarmId).isEqualTo(-22L)
     }
