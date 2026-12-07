@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -55,16 +56,20 @@ fun ScanRegistrationDialog(
     val camera = Manifest.permission.CAMERA
     var granted by remember { mutableStateOf(Capabilities.granted(context, camera)) }
     // State, so a denial that becomes permanent turns the button into "Open settings" at once.
-    var action by remember { mutableStateOf(buttonAction(context, camera)) }
+    var action by remember { mutableStateOf(PermissionFlow.buttonAction(context, camera)) }
+    // Whether the system showed a rationale before the request, so the result can tell a denial it remembers from
+    // a dismissed dialog (PermissionFlow.recordsDenial).
+    var rationaleBefore by rememberSaveable { mutableStateOf(false) }
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            PermissionFlow.onResult(context, camera, it, rationaleBefore)
             granted = it
-            action = buttonAction(context, camera)
+            action = PermissionFlow.buttonAction(context, camera)
         }
     LifecycleResumeEffect(Unit) {
         // Back from the settings page: pick up a grant made there.
         granted = Capabilities.granted(context, camera)
-        action = buttonAction(context, camera)
+        action = PermissionFlow.buttonAction(context, camera)
         onPauseOrDispose { }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -91,7 +96,7 @@ fun ScanRegistrationDialog(
                     !granted ->
                         Button(onClick = {
                             if (action == PermissionAction.REQUEST) {
-                                PermissionFlow.markAsked(context, camera)
+                                rationaleBefore = PermissionFlow.showRationale(context, camera)
                                 launcher.launch(camera)
                             } else {
                                 context.startActivity(Permissions.settingsIntent(context, AppPermission.CAMERA))

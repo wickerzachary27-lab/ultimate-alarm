@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import com.ultimatealarm.app.core.LocalLog
+import com.ultimatealarm.app.ring.RingingSession
 import com.ultimatealarm.domain.challenge.AccessibleAlternatives
 import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.Difficulty
@@ -42,7 +43,14 @@ fun ChallengeHost(
 ) = key(stepIndex) {
     // Each step gets fresh composable state, even when two steps in a chain share a type.
     val difficulty = alarm?.difficulty ?: Difficulty.NORMAL
-    var fallback by remember(stepIndex) { mutableStateOf(false) }
+    // Held by the ring's ChallengeRun too, so re-creating the screen (rotation) keeps the backup (R-205).
+    val run = remember { RingingSession.currentRun() }
+    var fallback by remember(stepIndex) { mutableStateOf(run?.usesBackup(stepIndex) == true) }
+
+    fun toBackup() {
+        fallback = true
+        run?.useBackup(stepIndex)
+    }
     val chosen = if (fallback) (alarm?.backup ?: ChallengeType.MATH).takeIf { it in BACKUP_SAFE } ?: ChallengeType.MATH else step.type
     // R-200/R-207: with a screen reader or switch access on, a challenge that needs a movement runs its declared
     // accessible alternative instead (still a challenge: never a dismissal).
@@ -58,29 +66,29 @@ fun ChallengeHost(
         }
         when (type) {
             ChallengeType.COLOR_HUNT ->
-                ColorHuntUi(difficulty, assistive, onInteract, onSuccess) { reason ->
+                ColorHuntUi(stepIndex, difficulty, assistive, onInteract, onSuccess) { reason ->
                     LocalLog.i("CHALLENGE_FALLBACK", "COLOR_HUNT -> backup ($reason)")
-                    fallback = true
+                    toBackup()
                 }
             ChallengeType.OCR ->
                 OcrUi(alarm?.ocrMode ?: OcrMode.WORD_HUNT, alarm?.registeredText, difficulty, onInteract, onSuccess) { reason ->
                     LocalLog.i("CHALLENGE_FALLBACK", "OCR -> backup ($reason)")
-                    fallback = true
+                    toBackup()
                 }
             ChallengeType.ACTIVITY ->
                 ActivityUi(alarm, difficulty, onInteract, onSuccess) { reason ->
                     LocalLog.i("CHALLENGE_FALLBACK", "ACTIVITY -> backup ($reason)")
-                    fallback = true
+                    toBackup()
                 }
             ChallengeType.SHAKE ->
                 ShakeUi(difficulty, onInteract, onSuccess) { reason ->
                     LocalLog.i("CHALLENGE_FALLBACK", "SHAKE -> backup ($reason)")
-                    fallback = true
+                    toBackup()
                 }
             ChallengeType.QR_BARCODE ->
                 CodeUi(alarm?.registeredCode, onInteract, onSuccess) { reason ->
                     LocalLog.i("CHALLENGE_FALLBACK", "QR_BARCODE -> backup ($reason)")
-                    fallback = true
+                    toBackup()
                 }
             ChallengeType.PHRASE -> {
                 val c = remember(stepIndex) { PhraseChallenge(DifficultyPresets.phrase(difficulty)) }

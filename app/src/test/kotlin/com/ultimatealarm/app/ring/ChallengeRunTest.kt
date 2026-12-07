@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.domain.challenge.ChallengeType
 import com.ultimatealarm.domain.challenge.ResolvedChallenge
+import com.ultimatealarm.domain.color.Palette
 import org.junit.After
 import org.junit.Test
 import java.time.Instant
@@ -73,5 +74,37 @@ class ChallengeRunTest {
         assertThat(RingingSession.challengeRun { emptyList() }).isSameInstanceAs(run)
         assertThat(run.chain.index).isEqualTo(1)
         assertThat(RingingSession.runGeneration.value).isEqualTo(generation)
+    }
+
+    @Test
+    fun aRecreatedScreenGetsTheSameColorHuntTarget() {
+        // Regression: rotating the phone during Color Hunt picked a new target, so a user could rotate until an easy
+        // colour came up (and every roll used up a slot of the 7-day no-repeat history, R-307).
+        RingingSession.begin(ring(1))
+        val hunt = ResolvedChallenge(ChallengeType.COLOR_HUNT)
+        val run = RingingSession.challengeRun { listOf(hunt, hunt) }
+        val (first, second) = Palette.colors
+        assertThat(run.colorTarget(0)).isNull()
+        assertThat(run.keepColorTarget(0, first)).isEqualTo(first)
+        assertThat(RingingSession.currentRun()).isSameInstanceAs(run)
+        assertThat(RingingSession.currentRun()!!.keepColorTarget(0, second)).isEqualTo(first)
+        assertThat(run.colorTarget(0)).isEqualTo(first)
+        assertThat(run.colorTarget(1)).isNull()
+    }
+
+    @Test
+    fun aRecreatedScreenKeepsTheBackupChallenge() {
+        // Regression: after "Too dark? Do the backup challenge" a rotation brought Color Hunt back.
+        RingingSession.begin(ring(1))
+        val run = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.COLOR_HUNT)) }
+        assertThat(run.usesBackup(0)).isFalse()
+        run.useBackup(0)
+        assertThat(RingingSession.currentRun()!!.usesBackup(0)).isTrue()
+        assertThat(run.usesBackup(1)).isFalse()
+    }
+
+    @Test
+    fun noRingNoRun() {
+        assertThat(RingingSession.currentRun()).isNull()
     }
 }
