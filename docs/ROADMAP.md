@@ -170,6 +170,11 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [x] Localization-ready strings audit (`docs/STRINGS.md`) with a ratchet on inline texts (#47)
 - [x] Compose screenshot tests for the Math, Type-a-phrase and Memory screens (Robolectric + Roborazzi, #48)
 
+## Emulator playtest fixes
+- [x] Ringing screen: texts without an explicit color (e.g. the math problem) were black on the dark background —
+      `RingingTheme` now wraps the screen in a Surface; `RingingThemeTest` pins it (screenshot tests add their own
+      Surface, so they could not catch it)
+
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR (follow `docs/DEMO.md`)
 - [ ] Release keystore created and its secrets added to the repo, then tag `v1.0.0` (see docs/RELEASING.md)
