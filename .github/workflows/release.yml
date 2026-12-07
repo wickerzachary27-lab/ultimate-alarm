@@ -73,6 +73,11 @@ jobs:
           jarsigner -verify "$AAB" | tee "$RUNNER_TEMP/verify.txt"
           grep -q "jar verified" "$RUNNER_TEMP/verify.txt"
           jarsigner -verify -verbose:summary "$AAB" | tail -3
+      - name: Verify Baseline Profile
+        # The hand-written profile (app/src/main/baseline-prof.txt) ships in the bundle, rewritten by R8 (ADR-031).
+        run: |
+          unzip -l app/build/outputs/bundle/release/app-release.aab | tee "$RUNNER_TEMP/aab.txt" | grep -i "prof" || true
+          grep -q "BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof" "$RUNNER_TEMP/aab.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ env.AAB_ARTIFACT }}
