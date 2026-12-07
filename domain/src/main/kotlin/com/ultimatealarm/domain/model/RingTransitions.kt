@@ -24,9 +24,9 @@ object RingTransitions {
 
     /**
      * Snooze, if the policy allows another one; otherwise null (the alarm keeps ringing).
-     * A snooze always enables the alarm: a dismissed one-shot is disabled, yet its wake-up check
-     * can ring it again, and a disabled schedule has no next fire, so the snooze would never ring.
-     * The final dismissal disables the one-shot again.
+     * A snooze leaves `enabled` alone: a dismissed one-shot is disabled, and a repeating alarm the user switched
+     * off can still ring through its pending wake-up check; `NextFireCalculator.nextFire` arms a snooze whether
+     * or not the alarm is enabled, and the final dismissal keeps it as the user left it.
      */
     fun onSnoozed(
         alarm: Alarm,
@@ -35,7 +35,7 @@ object RingTransitions {
         val until = alarm.snooze.snoozeUntil(now, alarm.snoozeCount) ?: return null
         return alarm.copy(
             snoozeCount = alarm.snoozeCount + 1,
-            schedule = alarm.schedule.copy(snoozedUntil = until, enabled = true),
+            schedule = alarm.schedule.copy(snoozedUntil = until),
         )
     }
 

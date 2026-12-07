@@ -60,6 +60,14 @@ class AccessibleAlternativeTest {
                 enabledServiceIds = listOf("com.google.android.accessibility.switchaccess/.SwitchAccessService"),
             ),
         ).isTrue()
+        // Regression: Samsung's built-in switch access (Universal Switch) was not recognised, so its users got no
+        // substitute for Shake and Activity (R-200).
+        assertThat(
+            AccessibleAlternatives.assistiveTechOn(
+                touchExploration = false,
+                enabledServiceIds = listOf("com.samsung.accessibility/.universalswitch.UniversalSwitchService"),
+            ),
+        ).isTrue()
         // A password manager's accessibility service is not assistive tech for motion or sight.
         assertThat(
             AccessibleAlternatives.assistiveTechOn(touchExploration = false, enabledServiceIds = listOf("com.example.pw/.Autofill")),

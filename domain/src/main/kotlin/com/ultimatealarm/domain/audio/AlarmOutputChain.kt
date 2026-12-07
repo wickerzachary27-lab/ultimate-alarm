@@ -39,7 +39,7 @@ class AlarmOutputChain(
         try {
             output.vibrate()
         } catch (e: Exception) {
-            output.failed(VIBRATION, e)
+            report(VIBRATION, e)
         }
         attempt()
     }
@@ -64,12 +64,24 @@ class AlarmOutputChain(
         const val VIBRATION = -1
     }
 
+    /** A failure report that fails itself must not keep the next stage from starting. */
+    private fun report(
+        stage: Int,
+        error: Exception,
+    ) {
+        try {
+            output.failed(stage, error)
+        } catch (_: Exception) {
+            // Reporting is best effort; sound comes first.
+        }
+    }
+
     private fun attempt() {
         if (stopped) return
         try {
             output.play(stage)
         } catch (e: Exception) {
-            output.failed(stage, e)
+            report(stage, e)
             onStageFailed()
         }
     }

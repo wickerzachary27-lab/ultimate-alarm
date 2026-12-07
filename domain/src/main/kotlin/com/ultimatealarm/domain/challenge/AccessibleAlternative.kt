@@ -58,7 +58,8 @@ object AccessibleAlternatives {
     fun assistiveTechOn(
         touchExploration: Boolean,
         enabledServiceIds: List<String>,
-    ): Boolean = touchExploration || enabledServiceIds.any { it.contains(SWITCH_ACCESS, ignoreCase = true) }
+    ): Boolean = touchExploration || enabledServiceIds.any { id -> SWITCH_ACCESS.any { id.contains(it, ignoreCase = true) } }
 
-    private const val SWITCH_ACCESS = "switchaccess"
+    /** Switch-access services by id: Google's Switch Access and Samsung's built-in Universal Switch. */
+    private val SWITCH_ACCESS = listOf("switchaccess", "universalswitch")
 }

@@ -108,4 +108,32 @@ class AlarmOutputChainTest {
         chain.onStageFailed()
         assertThat(out.events).hasSize(before)
     }
+
+    @Test
+    fun aFailingFailureReportNeverKeepsTheSoundFromStarting() {
+        // Regression: AlarmPlayer's failure report indexed its source list with the stage, and the vibration stage
+        // is -1: a vibration failure would have thrown out of start() before any sound was tried.
+        val out =
+            object : AlarmOutputChain.Output {
+                val events = mutableListOf<String>()
+
+                override fun vibrate() = throw IllegalStateException("no vibrator")
+
+                override fun play(stage: Int) {
+                    events += "play$stage"
+                    if (stage == 0) throw IllegalStateException("stage 0 broken")
+                }
+
+                override fun retryLater(action: () -> Unit) {
+                    events += "retry"
+                }
+
+                override fun failed(
+                    stage: Int,
+                    error: Exception,
+                ) = throw IndexOutOfBoundsException("report $stage")
+            }
+        AlarmOutputChain(2, out).start()
+        assertThat(out.events).containsExactly("play0", "play1").inOrder()
+    }
 }

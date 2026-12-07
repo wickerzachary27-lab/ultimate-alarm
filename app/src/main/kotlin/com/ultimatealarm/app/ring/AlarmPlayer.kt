@@ -82,7 +82,7 @@ class AlarmPlayer(
                     override fun failed(
                         stage: Int,
                         error: Exception,
-                    ) = LocalLog.w("PLAYER_SOURCE_FAIL", "source=${list[stage]}", error)
+                    ) = LocalLog.w("PLAYER_SOURCE_FAIL", "source=${list.getOrNull(stage) ?: "vibration"}", error)
                 },
             ).also { it.start() }
     }

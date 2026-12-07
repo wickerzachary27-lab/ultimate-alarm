@@ -74,4 +74,16 @@ class RingTransitionsTest {
             assertThat(it.timings.all { t -> t >= 0 }).isTrue()
         }
     }
+
+    @Test
+    fun snoozingADisabledRepeatingAlarmLeavesItOff() {
+        // Regression: switching a repeating alarm off keeps its pending wake-up check; snoozing the check's ring
+        // set enabled = true, so after the dismissal the alarm was back on and rang the next morning.
+        val off = daily.copy(snooze = SnoozePolicy(3, listOf(5)), schedule = daily.schedule.copy(enabled = false))
+        val snoozed = RingTransitions.onSnoozed(off, now)!!
+        assertThat(snoozed.schedule.enabled).isFalse()
+        assertThat(NextFireCalculator.nextFire(snoozed.schedule, now, ZoneOffset.UTC))
+            .isEqualTo(Fire(now.plusSeconds(300), FireKind.SNOOZE))
+        assertThat(RingTransitions.onDismissed(snoozed, now.plusSeconds(300)).schedule.enabled).isFalse()
+    }
 }
