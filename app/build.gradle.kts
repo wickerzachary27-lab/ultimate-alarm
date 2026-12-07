@@ -121,6 +121,8 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Hilt's own Kotlin metadata reader is older than the Kotlin compiler; drop this once Hilt ships a newer one.
+    ksp(libs.kotlin.metadata.jvm)
     implementation(libs.hilt.navigation.compose)
 
     implementation(libs.room.runtime)
