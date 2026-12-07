@@ -614,3 +614,11 @@ Step 5 of the plan: optional upgrades, each its own pull request, merged only on
   `scripts/retry-on-download-failure-test.sh` runs first in CI, `~/.m2/repository/org/robolectric`
   is cached, and failed unit tests print their full exception chain, so a download error inside
   Robolectric reaches the log.
+  Retrying was not enough for Robolectric's largest jars: Central answered every attempt for
+  the 165 MB native runtime with 429, even a HEAD request from outside CI, while Google's mirror of
+  Central (`maven-central.storage-download.googleapis.com`) served it with the same SHA-1. The
+  `org.robolectric` group is therefore resolved only from that mirror (Gradle `exclusiveContent`),
+  and Robolectric's test-time download of `android-all` uses it too
+  (`robolectric.dependency.repo.url`, which checks the downloaded jar's checksum). The URL lives
+  once in `gradle.properties`, and `RobolectricMirrorTest` checks the wiring. Every other group still
+  comes from Maven Central and Google's Maven repository.
