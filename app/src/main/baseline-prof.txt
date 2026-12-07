@@ -1,0 +1,26 @@
+# Baseline Profile (ADR-031): code ART compiles ahead of time at install, so the first app start and the first
+# ring after install do not run interpreted. AGP merges it into the APK/AAB; R8 rewrites it for the release build.
+# BaselineProfileTest checks that every rule points at real code.
+
+# App start: application, launcher activity, Hilt graph, database, settings, alarm list.
+Lcom/ultimatealarm/app/*;
+HSPLcom/ultimatealarm/app/*;->**(**)**
+HSPLcom/ultimatealarm/app/di/**;->**(**)**
+HSPLcom/ultimatealarm/app/data/**;->**(**)**
+HSPLcom/ultimatealarm/app/core/**;->**(**)**
+HSPLcom/ultimatealarm/app/ui/main/**;->**(**)**
+HSPLcom/ultimatealarm/app/ui/theme/**;->**(**)**
+
+# Ring path: alarm broadcast, scheduling, ringing service and sound, lock-screen activity, challenges.
+Lcom/ultimatealarm/app/scheduling/**;
+Lcom/ultimatealarm/app/ring/**;
+Lcom/ultimatealarm/app/ui/ringing/**;
+Lcom/ultimatealarm/app/ui/challenge/**;
+HSPLcom/ultimatealarm/app/scheduling/**;->**(**)**
+HSPLcom/ultimatealarm/app/ring/**;->**(**)**
+HSPLcom/ultimatealarm/app/ui/ringing/**;->**(**)**
+HSPLcom/ultimatealarm/app/ui/challenge/**;->**(**)**
+HSPLcom/ultimatealarm/domain/model/**;->**(**)**
+HSPLcom/ultimatealarm/domain/schedule/**;->**(**)**
+HSPLcom/ultimatealarm/domain/audio/**;->**(**)**
+HSPLcom/ultimatealarm/domain/challenge/**;->**(**)**
