@@ -103,6 +103,15 @@ roborazzi {
     outputDir.set(file("src/test/screenshots"))
 }
 
+// A failed unit test prints its whole exception chain, so the CI log shows the cause, and scripts/retry-on-429.sh can
+// tell a Maven Central rate limit on Robolectric's android-all download ("response code: 429") from a real failure.
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }

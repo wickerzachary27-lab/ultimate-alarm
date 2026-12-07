@@ -602,3 +602,11 @@ Step 5 of the plan: optional upgrades, each its own pull request, merged only on
   live input and stay covered by the instrumented tests and `docs/DEMO.md`. After an
   intended UI change, run `./gradlew :app:recordRoborazziDebug` and commit the new
   references; a CI failure uploads the diff images as the `screenshots` artifact.
+- **Rate limits (after #48).** The first main build after #48 failed: Maven Central answered
+  429 on Robolectric's native runtime jar, which the main branch's dependency cache did not hold
+  yet. Robolectric also downloads `android-all` at test time into `~/.m2`, outside Gradle's
+  cache. CI now caches `~/.m2/repository/org/robolectric`, and every Gradle step in the checks
+  job runs through `scripts/retry-on-429.sh`, which reruns a command only when its log shows a
+  429 (up to four attempts with growing waits), never after a compile or test failure, as the
+  emulator workflow already did. `scripts/retry-on-429-test.sh` runs first in CI. Failed unit
+  tests print their full exception chain, so a 429 inside Robolectric reaches the log.
