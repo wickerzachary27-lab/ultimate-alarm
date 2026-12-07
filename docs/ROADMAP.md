@@ -79,7 +79,7 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [ ] First signed tag build — **needs owner** (keystore secrets, docs/RELEASING.md)
 ## Phase 8 — (Optional) iOS via AlarmKit
 - [x] Design notes: `docs/IOS.md` (re-arm loop instead of blocking Stop, KMP `:domain`, platform mapping)
-- [ ] Implementation — **deferred** (optional per SPEC; design notes in docs/IOS.md)
+- [ ] Implementation — **deferred** (optional per SPEC; design notes in docs/IOS.md; ADR-030)
 
 ## Review pass (phases 1–7)
 - [x] Direct-boot crash: settings read lazily, bedtime skipped while locked
@@ -162,7 +162,7 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [x] ~~Scan registration dialog says "Allow camera" also when the permission is permanently denied and opens Settings~~ fixed: says "Open settings" (ADR-028)
 - [x] ~~detekt does not analyse `src/debug`~~ fixed: `:app:detektDebug` (after `kspDebugKotlin`, main and debug with type resolution) runs in CI (ADR-028)
 - [x] Jumping jacks at a brisk pace can be vetoed by the impact cadence guard — kept until real traces; threshold in `MotionTuning` (ADR-029)
-- [ ] iOS (Phase 8), see above
+- [ ] iOS (Phase 8), see above — kept out of v1.0.0: optional per SPEC, a separate app, needs Xcode and an iOS device (ADR-030)
 
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR (follow `docs/DEMO.md`)

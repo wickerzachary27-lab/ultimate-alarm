@@ -557,3 +557,20 @@ Platform and build (#42):
   ship. SHA pins would add a weekly update stream for each action with no review
   improvement for a one-person repository. The owner can switch later; Dependabot keeps
   SHA pins current too.
+
+## ADR-030 — iOS stays out of v1.0.0
+
+iOS (Phase 8, R-007) is the one item left under ROADMAP "Deferred". SPEC makes it
+optional, and v1.0.0 is the Android app. It stays deferred because:
+- It is a second app, not a port. AlarmKit (iOS 26+) always shows a system Stop button,
+  so challenges are enforced by re-arming a follow-up alarm instead of blocking Stop
+  (docs/IOS.md). That needs its own review of R-204 and R-206 on iOS, and its own
+  real-device tests.
+- Sharing `:domain` needs Kotlin Multiplatform. That would move the most tested module
+  to a new build setup just before release. The module is already pure Kotlin with no
+  Android imports, so the move stays open.
+- It cannot be built or tested here: it needs Xcode, an Apple developer account and an
+  iOS 26 device, which the CI and this repository do not have.
+
+docs/IOS.md keeps the design (platform mapping, the re-arm loop, and the challenges iOS
+cannot run before its system alarm UI, as R-007 asks), so the work can start from there.
