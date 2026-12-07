@@ -151,12 +151,18 @@ sleep 3
 before=$(count "RING_START")
 echo "timezone before reboot: $(current_tz)"
 old_boot=$(boot_id)
+# Without the old boot id, an unchanged one would count as rebooted, and a missed reboot would pass the step.
+[ -n "$old_boot" ] || old_boot=$(boot_id)
+[ -n "$old_boot" ] || { echo "FAIL reboot: could not read the boot id before rebooting"; exit 1; }
+# Count earlier boot triggers too (the log survives a reboot): only one logged after this reboot proves the re-arm.
+boot_pat="RESCHEDULE_TRIGGER action=android.intent.action.[A-Z_]*BOOT_COMPLETED"
+before_boot=$(count "$boot_pat")
 timeout 60 adb reboot || true
 wait_boot "$old_boot" 300
 grant
 echo "timezone after reboot: $(current_tz)"
 # Either boot broadcast re-arms (LOCKED_BOOT from the device-protected mirror, BOOT from Room).
-wait_for "RESCHEDULE_TRIGGER action=android.intent.action.[A-Z_]*BOOT_COMPLETED" 1 240
+wait_for "$boot_pat" $((before_boot + 1)) 240
 echo "re-armed after boot:"; log | grep -E "RESCHEDULE|SCHEDULE " | tail -5
 wait_for "RING_START" $((before + 1)) 480
 stop_ring

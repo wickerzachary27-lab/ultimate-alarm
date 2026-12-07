@@ -2,10 +2,12 @@
 <!-- Debug builds only: lets scripts/emulator-e2e.sh drive alarms over adb, and the sensor trace recorder. Not present in release. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <!-- DUMP: only the adb shell (and the system) may drive it, not other apps; debug and r8Test builds. -->
         <receiver
             android:name=".debug.DebugControlReceiver"
             android:directBootAware="true"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="com.ultimatealarm.app.debug.CONTROL" />
             </intent-filter>

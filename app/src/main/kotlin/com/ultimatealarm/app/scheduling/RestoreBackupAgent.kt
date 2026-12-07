@@ -18,7 +18,7 @@ import com.ultimatealarm.app.core.LocalLog
  * shows enabled alarms that AlarmManager never fires (R-503, R-120).
  *
  * The restore runs in a restricted process without the Hilt application, so the agent cannot reschedule itself:
- * it asks [RescheduleReceiver] to do it a few seconds later, in a normal process.
+ * it asks [RearmReceiver] to do it a few seconds later, in a normal process.
  */
 class RestoreBackupAgent : BackupAgent() {
     override fun onRestoreFinished() {
@@ -55,8 +55,8 @@ object RestoreRearm {
     fun mode(canScheduleExact: Boolean): Mode = if (canScheduleExact) Mode.ALARM_CLOCK else Mode.INEXACT
 
     fun intent(context: Context): Intent =
-        Intent(context, RescheduleReceiver::class.java)
-            .setAction(RescheduleReceiver.ACTION_REARM)
+        Intent(context, RearmReceiver::class.java)
+            .setAction(RearmReceiver.ACTION_REARM)
             .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
 
     fun request(context: Context) {
