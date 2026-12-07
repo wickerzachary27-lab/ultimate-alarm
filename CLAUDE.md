@@ -17,8 +17,9 @@ Requirements live in `docs/SPEC.md` (IDs `R-xxx`); keep `docs/ROADMAP.md` and
   `RingingActivity` (show over lock screen), Compose UI, CameraX/ML Kit, sensors.
 
 ## Commands
-- Everything CI runs: `./gradlew ktlintCheck detekt :domain:test :domain:koverVerify :app:testDebugUnitTest :app:lintDebug :app:verifyDebugNoNetworkPermission :app:verifyReleaseNoNetworkPermission :app:assembleDebug`
+- Everything CI runs: `./gradlew ktlintCheck detekt :domain:test :domain:koverVerify :app:testDebugUnitTest :app:verifyRoborazziDebug :app:lintDebug :app:verifyDebugNoNetworkPermission :app:verifyReleaseNoNetworkPermission :app:assembleDebug`
 - Format: `./gradlew ktlintFormat`
+- Screenshot references (after an intended UI change): `./gradlew :app:recordRoborazziDebug`, commit `app/src/test/screenshots/`
 - Instrumented: `./gradlew :app:connectedDebugAndroidTest` (needs device/emulator; CI runs these on API 26/31/34/latest)
 
 ## Rules

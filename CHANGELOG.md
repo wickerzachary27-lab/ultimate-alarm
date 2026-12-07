@@ -64,5 +64,11 @@ First release. Android 8.0 (API 26) through API 37; offline, no accounts, no ana
 - Other apps can no longer trigger the restore re-arm; debug builds' control receiver answers only adb.
 - Release workflow: no secrets on pull-request runs, read-only by default.
 
+### Upgrades (ADR-031)
+- Kotlin 2.5.
+- Baseline Profile for app start and the ring path.
+- Strings audit for translation (`docs/STRINGS.md`); inline UI texts can only go down.
+- Screenshot tests for the Math, Type-a-phrase and Memory screens, compared in CI.
+
 ### Known limitations
 See "Deferred" in docs/ROADMAP.md.
