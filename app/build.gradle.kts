@@ -103,6 +103,18 @@ roborazzi {
     outputDir.set(file("src/test/screenshots"))
 }
 
+// A failed unit test prints its whole exception chain, so the CI log shows the cause, and scripts/retry-on-download-failure.sh can
+// tell a Maven Central rate limit on Robolectric's android-all download ("response code: 429") from a real failure.
+tasks.withType<Test>().configureEach {
+    // Robolectric downloads android-all at test time; from the same mirror as Gradle (gradle.properties, ADR-031).
+    systemProperty("robolectric.dependency.repo.url", providers.gradleProperty("ultimatealarm.mavenCentralMirror").get())
+    systemProperty("robolectric.dependency.repo.id", "MavenCentralMirror")
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}
+
 ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }

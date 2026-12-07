@@ -602,3 +602,23 @@ Step 5 of the plan: optional upgrades, each its own pull request, merged only on
   live input and stay covered by the instrumented tests and `docs/DEMO.md`. After an
   intended UI change, run `./gradlew :app:recordRoborazziDebug` and commit the new
   references; a CI failure uploads the diff images as the `screenshots` artifact.
+- **Download failures (after #48).** The first main build after #48 failed: Maven Central
+  answered 429 on Robolectric's native runtime jar, which the main branch's dependency cache did
+  not hold yet. On a cold cache the checks job and four emulator jobs fetch everything at once,
+  and some requests fail: a 429, or a plugin marker that Gradle reports only as "could not
+  resolve plugin artifact" (#45's and #49's API jobs). Robolectric also downloads `android-all`
+  at test time into `~/.m2`, outside Gradle's cache. Every Gradle step in CI and the release
+  workflow now runs through `scripts/retry-on-download-failure.sh`. It reruns a command only
+  when its log shows a failed download (up to four attempts with growing waits), never after
+  a compile, lint or test failure. It replaces the emulator workflow's 429-only loop.
+  `scripts/retry-on-download-failure-test.sh` runs first in CI, `~/.m2/repository/org/robolectric`
+  is cached, and failed unit tests print their full exception chain, so a download error inside
+  Robolectric reaches the log.
+  Retrying was not enough for Robolectric's largest jars: Central answered every attempt for
+  the 165 MB native runtime with 429, even a HEAD request from outside CI, while Google's mirror of
+  Central (`maven-central.storage-download.googleapis.com`) served it with the same SHA-1. The
+  `org.robolectric` group is therefore resolved only from that mirror (Gradle `exclusiveContent`),
+  and Robolectric's test-time download of `android-all` uses it too
+  (`robolectric.dependency.repo.url`, which checks the downloaded jar's checksum). The URL lives
+  once in `gradle.properties`, and `RobolectricMirrorTest` checks the wiring. Every other group still
+  comes from Maven Central and Google's Maven repository.

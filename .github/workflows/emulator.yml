@@ -52,18 +52,12 @@ jobs:
         with:
           packages: "platforms;android-37.2 build-tools;36.0.0 platform-tools"
       - uses: gradle/actions/setup-gradle@v6
-      # Everything the emulator step needs is downloaded here; that step runs Gradle --offline. Only a
-      # Maven Central rate limit (HTTP 429) is retried, never a compile or test failure.
+      # Everything the emulator step needs is downloaded here; that step runs Gradle --offline. Only a failed
+      # dependency download is retried (scripts/retry-on-download-failure.sh), never a compile or test failure.
       - name: Build debug + test APKs, prefetch connected-test dependencies
         run: |
-          set -o pipefail
-          for attempt in 1 2 3 4; do
-            if ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:prefetchConnectedTestDependencies \
-                ${{ matrix.r8 == '1' && ':app:assembleR8Test' || '' }} --stacktrace 2>&1 | tee build.log; then exit 0; fi
-            grep -q "status code 429" build.log || exit 1
-            echo "Maven Central rate limit (attempt $attempt); retrying in $((attempt * 30)) s"; sleep $((attempt * 30))
-          done
-          exit 1
+          scripts/retry-on-download-failure.sh ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest \
+            :app:prefetchConnectedTestDependencies ${{ matrix.r8 == '1' && ':app:assembleR8Test' || '' }} --stacktrace
       - name: Run instrumented + end-to-end tests
         uses: reactivecircus/android-emulator-runner@v2
         with:
