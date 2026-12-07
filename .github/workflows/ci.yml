@@ -37,17 +37,17 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
           restore-keys: robolectric-
-      # Gradle steps retry only a Maven Central rate limit (HTTP 429), never a compile or test failure.
+      # Gradle steps retry only a failed dependency download (e.g. Maven Central's HTTP 429), never a compile or test failure.
       - name: Retry script tests
-        run: scripts/retry-on-429-test.sh
+        run: scripts/retry-on-download-failure-test.sh
       - name: ktlint + detekt
-        run: scripts/retry-on-429.sh ./gradlew ktlintCheck detekt :app:detektDebug --stacktrace
+        run: scripts/retry-on-download-failure.sh ./gradlew ktlintCheck detekt :app:detektDebug --stacktrace
       - name: Unit tests + coverage gate (domain >= 90%)
-        run: scripts/retry-on-429.sh ./gradlew :domain:test :domain:koverVerify :domain:koverXmlReport :app:testDebugUnitTest --stacktrace
+        run: scripts/retry-on-download-failure.sh ./gradlew :domain:test :domain:koverVerify :domain:koverXmlReport :app:testDebugUnitTest --stacktrace
       # Compares each challenge screen with its reference in app/src/test/screenshots (ADR-031). After an intended
       # UI change, re-record with `./gradlew :app:recordRoborazziDebug` and commit the new references.
       - name: Screenshot tests (verify)
-        run: scripts/retry-on-429.sh ./gradlew :app:verifyRoborazziDebug --stacktrace
+        run: scripts/retry-on-download-failure.sh ./gradlew :app:verifyRoborazziDebug --stacktrace
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -58,9 +58,9 @@ jobs:
             app/build/outputs/roborazzi/
           retention-days: 14
       - name: Android lint
-        run: scripts/retry-on-429.sh ./gradlew :app:lintDebug :app:verifyDebugNoNetworkPermission :app:verifyReleaseNoNetworkPermission --stacktrace
+        run: scripts/retry-on-download-failure.sh ./gradlew :app:lintDebug :app:verifyDebugNoNetworkPermission :app:verifyReleaseNoNetworkPermission --stacktrace
       - name: Assemble debug
-        run: scripts/retry-on-429.sh ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --stacktrace
+        run: scripts/retry-on-download-failure.sh ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --stacktrace
       - name: Upload reports
         if: always()
         uses: actions/upload-artifact@v4

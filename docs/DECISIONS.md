@@ -602,11 +602,15 @@ Step 5 of the plan: optional upgrades, each its own pull request, merged only on
   live input and stay covered by the instrumented tests and `docs/DEMO.md`. After an
   intended UI change, run `./gradlew :app:recordRoborazziDebug` and commit the new
   references; a CI failure uploads the diff images as the `screenshots` artifact.
-- **Rate limits (after #48).** The first main build after #48 failed: Maven Central answered
-  429 on Robolectric's native runtime jar, which the main branch's dependency cache did not hold
-  yet. Robolectric also downloads `android-all` at test time into `~/.m2`, outside Gradle's
-  cache. CI now caches `~/.m2/repository/org/robolectric`, and every Gradle step in the checks
-  job runs through `scripts/retry-on-429.sh`, which reruns a command only when its log shows a
-  429 (up to four attempts with growing waits), never after a compile or test failure, as the
-  emulator workflow already did. `scripts/retry-on-429-test.sh` runs first in CI. Failed unit
-  tests print their full exception chain, so a 429 inside Robolectric reaches the log.
+- **Download failures (after #48).** The first main build after #48 failed: Maven Central
+  answered 429 on Robolectric's native runtime jar, which the main branch's dependency cache did
+  not hold yet. On a cold cache the checks job and four emulator jobs fetch everything at once,
+  and some requests fail: a 429, or a plugin marker that Gradle reports only as "could not
+  resolve plugin artifact" (#45's and #49's API jobs). Robolectric also downloads `android-all`
+  at test time into `~/.m2`, outside Gradle's cache. Every Gradle step in CI and the release
+  workflow now runs through `scripts/retry-on-download-failure.sh`. It reruns a command only
+  when its log shows a failed download (up to four attempts with growing waits), never after
+  a compile, lint or test failure. It replaces the emulator workflow's 429-only loop.
+  `scripts/retry-on-download-failure-test.sh` runs first in CI, `~/.m2/repository/org/robolectric`
+  is cached, and failed unit tests print their full exception chain, so a download error inside
+  Robolectric reaches the log.

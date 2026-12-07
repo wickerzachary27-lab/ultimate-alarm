@@ -58,14 +58,22 @@ jobs:
           [ "$GITHUB_REF_TYPE" = "tag" ] || NAME="0.0.0-dev"
           echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
           echo "VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+      # Robolectric downloads android-all at test time, outside Gradle and its cache (ADR-031).
+      - name: Cache Robolectric runtime jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
+      # Gradle steps retry only a failed dependency download, never a compile or test failure.
       - name: Tests before release
-        run: ./gradlew ktlintCheck detekt :domain:test :domain:koverVerify :app:testDebugUnitTest :app:verifyReleaseNoNetworkPermission --stacktrace
+        run: scripts/retry-on-download-failure.sh ./gradlew ktlintCheck detekt :domain:test :domain:koverVerify :app:testDebugUnitTest :app:verifyReleaseNoNetworkPermission --stacktrace
       - name: Build signed AAB (R8)
         env:
           RELEASE_STORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.RELEASE_STORE_PASSWORD || '' }}
           RELEASE_KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.RELEASE_KEY_ALIAS || '' }}
           RELEASE_KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.RELEASE_KEY_PASSWORD || '' }}
-        run: ./gradlew :app:bundleRelease --stacktrace
+        run: scripts/retry-on-download-failure.sh ./gradlew :app:bundleRelease --stacktrace
       - name: Verify signature
         run: |
           AAB=app/build/outputs/bundle/release/app-release.aab
