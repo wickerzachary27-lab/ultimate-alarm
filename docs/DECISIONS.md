@@ -479,3 +479,81 @@ or kept as a known limitation with the reason written here.
   every trace. The classifier's 20 % flag rate on jumping jacks is pinned by a ratchet
   test (below 0.25), so a retune cannot make it worse. docs/TRACES.md says which real
   traces to record first.
+
+## ADR-029 — Final review of #17–#38
+
+One independent review, limited to code changed since the last one (#17–#38 and the
+deferred-list work, `9f50d4c..74a7648`, plus the e2e backstops #36 and #38). Three
+reviewers looked at three angles: ring and scheduling, challenges and accessibility,
+platform and build. Each finding then went to a separate verifier that tried to refute
+it. Confirmed findings are fixed test first, in one small PR per area; the rest are kept
+with the reason below.
+
+Ring and scheduling (#39, #40):
+- **A missed alarm older than 6 h rang after a locked boot.** ADR-027 drops such rings,
+  but only the unlocked path did. `mirrorRearm` now applies the same cap, which covers the
+  locked boot, the reschedule fallback and the first run of a version.
+- **A stale interrupted-ring record never expired.** A ring cut off by a long power-off
+  was not rung, but its record stayed in the mirror. The next ring of another alarm
+  then queued it, even if it had been deleted. A boot now drops a record older than the
+  cap, and deleting an alarm drops its record. A force-stop without a reboot still gets
+  the alarm queued by the next ring (anti-cheat, ADR-027).
+- **Snoozing turned a switched-off repeating alarm back on.** ADR-027's
+  `onSnoozed` set `enabled = true` so that the snooze of a dismissed one-shot's wake-up
+  check would be armed. Snoozing the deadline ring of an alarm switched off in the
+  meantime re-enabled it, and it rang the next morning. `onSnoozed` now leaves `enabled`
+  alone, and `NextFireCalculator.nextFire` arms an active snooze whether or not the alarm
+  is enabled; switching an alarm off still clears its snooze.
+- **A failing failure report could keep the sound from starting.** This was latent, not
+  reachable: `AlarmPlayer.failed` indexed the stage list with the vibration stage `-1`.
+  `AlarmOutputChain` now treats reporting as best effort.
+
+Challenges and accessibility (#40, #41):
+- **Samsung Universal Switch was not recognised as switch access (R-200).** Detection
+  now also matches `universalswitch`. It stays an allowlist, so other accessibility
+  services cannot swap a hard challenge for an easier one.
+- **Rotating re-rolled the Color Hunt target.** A user could rotate until an easy colour
+  came up, and each roll used up a slot of the 7-day history (R-307). The target is now
+  picked once per chain step and kept in the ring's `ChallengeRun`. A configuration
+  change no longer records it as abandoned.
+- **Rotating brought back a challenge that had switched to its backup.** The backup
+  choice is now kept in `ChallengeRun` for every challenge with a backup.
+- **"Open settings" appeared before the system remembered a denial.** Backing out of
+  the permission dialog was recorded as a denial. `PermissionFlow.recordsDenial` now
+  decides from the result and the rationale before and after it, and the flag moved to a
+  new prefs file so pre-release flags do not carry over.
+- **Jumping jacks at a brisk pace can be vetoed (kept until real traces).** The 2-per-second
+  impact cadence guard (ADR-026) counts every impact above 1.8 g, and a real jack can have
+  two landings plus push-offs. The only jack trace is synthetic, with one impact per
+  jack, so any new threshold would be tuned to the generator rather than to people.
+  Lowering the guard brings back phone bouncing at 2.5–3.5 Hz, which the guard exists to
+  stop. The threshold lives in `MotionTuning`, `TraceTest` re-checks it against every
+  trace, and docs/TRACES.md asks for real jumping-jack traces first. Until then a user who
+  is vetoed is not stuck: slower jacks count, and the emergency escape is always there. A
+  veto never dismisses or silences the alarm. This is a known limitation of v1.0.0
+  (ROADMAP "Deferred").
+
+Platform and build (#42):
+- **The restore re-arm action was reachable from other apps.** `ACTION_REARM` was handled
+  by the exported `RescheduleReceiver`, so any app could make Ultimate Alarm re-arm every
+  alarm and write its log in a loop. The re-arm moved to `RearmReceiver`, which is not
+  exported (ADR-028's restore path now targets it). `RescheduleReceiver` handles system
+  broadcasts only.
+- **The debug control receiver answered any app** in debug and r8Test builds. It now
+  requires `DUMP`, which only the adb shell and the system hold, like the trace recorder.
+- **The e2e reboot step could pass without a reboot or a fresh re-arm.** An empty old
+  boot id let any boot id count as new, and a re-arm logged by an earlier boot satisfied
+  the wait. The step now fails without a boot id and waits for a re-arm logged after
+  this reboot.
+- **Release secrets on pull-request runs: refuted as an escalation, hardened anyway.**
+  Fork pull requests get no secrets and a read-only token, and a same-repository pull
+  request already runs its own copy of the workflow, so the `pull_request` trigger gave
+  nobody new access. The workflow now passes secrets only to non-pull-request runs,
+  checks out without keeping the token, is read-only by default, and gives
+  `contents: write` only to a tag-only job that attaches the AAB to the release.
+- **Actions are pinned to major tags, not commit SHAs: kept.** A moved tag could change
+  the runner before the keystore step of a tag build. Dependabot already updates every
+  action, and the release runs only on the owner's tag, so the owner decides when to
+  ship. SHA pins would add a weekly update stream for each action with no review
+  improvement for a one-person repository. The owner can switch later; Dependabot keeps
+  SHA pins current too.
