@@ -164,6 +164,12 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [x] Jumping jacks at a brisk pace can be vetoed by the impact cadence guard — kept until real traces; threshold in `MotionTuning` (ADR-029)
 - [ ] iOS (Phase 8), see above — kept out of v1.0.0: optional per SPEC, a separate app, needs Xcode and an iOS device (ADR-030)
 
+## Upgrades (optional, ADR-031)
+- [x] Kotlin 2.5 with Hilt 2.61 through `kotlin-metadata-jvm` on the KSP classpath (#45)
+- [x] Baseline Profile for app start and the ring path, checked in the release AAB (#46)
+- [x] Localization-ready strings audit (`docs/STRINGS.md`) with a ratchet on inline texts (#47)
+- [x] Compose screenshot tests for the Math, Type-a-phrase and Memory screens (Robolectric + Roborazzi, #48)
+
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR (follow `docs/DEMO.md`)
 - [ ] Release keystore created and its secrets added to the repo, then tag `v1.0.0` (see docs/RELEASING.md)

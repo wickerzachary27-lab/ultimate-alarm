@@ -47,7 +47,7 @@ beyond. Linear near zero keeps small errors intuitive (each ΔE unit = 2 %), the
 power tail spends most of the range where real phone cameras land (ΔE 5–20).
 Thresholds: Hard 93 % ≈ ΔE 3.5, Normal 85 % ≈ ΔE 6.6, Easy 70 % ≈ ΔE 11.6.
 
-## ADR-007 — No Robolectric
+## ADR-007 — No Robolectric (amended by ADR-031: allowed for `:app` screenshot tests only)
 Robolectric's native-runtime artifact can't be fetched in our sandboxed build
 environment and the project keeps logic in `:domain` anyway. Android-specific
 behaviour is covered by instrumented tests on emulators in CI.
@@ -574,3 +574,31 @@ optional, and v1.0.0 is the Android app. It stays deferred because:
 
 docs/IOS.md keeps the design (platform mapping, the re-arm loop, and the challenges iOS
 cannot run before its system alarm UI, as R-007 asks), so the work can start from there.
+
+## ADR-031 — Upgrades after v1.0.0 readiness
+
+Step 5 of the plan: optional upgrades, each its own pull request, merged only once CI was green.
+- **Kotlin 2.5 (#45).** Hilt 2.61, still the latest release, reads Kotlin metadata through a
+  `kotlin-metadata-jvm` that cannot read 2.5 class files. The KSP classpath gets
+  `kotlin-metadata-jvm` at the Kotlin version (`ksp(libs.kotlin.metadata.jvm)`), which Hilt
+  picks up. Remove the line once a Hilt release supports Kotlin 2.5 on its own (Dependabot
+  raises it). The signed-release dry run and the R8 end-to-end pass on API 34 cover the change.
+- **Baseline Profile (#46).** A hand-written `app/src/main/baseline-prof.txt` covers app start
+  and the ring path (scheduling, ring service, ringing and challenge UI, the domain code
+  they call). A Macrobenchmark module needs an emulator per run to generate the profile, and the
+  ring path cannot be driven from one without the debug receiver. `BaselineProfileTest`
+  checks the rules, and the release workflow fails if the AAB has no `baseline.prof`.
+- **Strings audit (#47).** `docs/STRINGS.md` lists the 95 inline UI texts and what
+  translation needs (plurals, concatenation, 12/24 h, colour names). `HardcodedTextTest`
+  ratchets the count: it may go down, never up. Moving texts to resources is post-1.0 work.
+- **Screenshot tests (#48).** Robolectric + Roborazzi render the Math (light, dark, 200 %
+  font), Type-a-phrase (100 % and 200 % font) and Memory screens on a JVM, and CI compares them
+  with the references in `app/src/test/screenshots/`. This amends ADR-007, which ruled
+  Robolectric out because its runtime could not be fetched in a sandboxed build. CI fetches
+  and runs it, and that sandbox cannot run the Gradle build at all (no Google Maven), so
+  the reason no longer holds for CI-run tests. The amendment is narrow: Robolectric is
+  allowed only for `:app` screenshot tests. Logic stays in `:domain` with plain JVM tests,
+  and Android behaviour is still tested on emulators. Camera, sensor and OCR screens need
+  live input and stay covered by the instrumented tests and `docs/DEMO.md`. After an
+  intended UI change, run `./gradlew :app:recordRoborazziDebug` and commit the new
+  references; a CI failure uploads the diff images as the `screenshots` artifact.

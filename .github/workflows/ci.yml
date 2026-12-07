@@ -34,6 +34,19 @@ jobs:
         run: ./gradlew ktlintCheck detekt :app:detektDebug --stacktrace
       - name: Unit tests + coverage gate (domain >= 90%)
         run: ./gradlew :domain:test :domain:koverVerify :domain:koverXmlReport :app:testDebugUnitTest --stacktrace
+      # Compares each challenge screen with its reference in app/src/test/screenshots (ADR-031). After an intended
+      # UI change, re-record with `./gradlew :app:recordRoborazziDebug` and commit the new references.
+      - name: Screenshot tests (verify)
+        run: ./gradlew :app:verifyRoborazziDebug --stacktrace
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            app/src/test/screenshots/
+            app/build/outputs/roborazzi/
+          retention-days: 14
       - name: Android lint
         run: ./gradlew :app:lintDebug :app:verifyDebugNoNetworkPermission :app:verifyReleaseNoNetworkPermission --stacktrace
       - name: Assemble debug
