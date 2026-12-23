@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -19,14 +20,23 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.ultimatealarm.app.camera.TextBox
 import com.ultimatealarm.app.camera.TextScan
 
-/** Square camera preview (FILL_CENTER) with recognised-text boxes drawn over it (R-322). Matches are highlighted. */
+/**
+ * Square camera preview (FILL_CENTER) with recognised-text boxes drawn over it (R-322). Matches are highlighted.
+ * The camera picture is taller than the square: the clip cuts off the rest of it, and the boxes around text in there.
+ */
 @Composable
 fun ScanPreview(
     previewView: PreviewView,
     scan: TextScan?,
     highlight: (TextBox) -> Boolean = { false },
 ) {
-    Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Color.Black, RoundedCornerShape(12.dp))) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color.Black),
+    ) {
         AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())
         if (scan != null && scan.imageWidth > 0 && scan.imageHeight > 0) {
             Canvas(Modifier.fillMaxSize()) {
