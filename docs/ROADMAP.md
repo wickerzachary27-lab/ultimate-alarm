@@ -169,6 +169,8 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [x] Baseline Profile for app start and the ring path, checked in the release AAB (#46)
 - [x] Localization-ready strings audit (`docs/STRINGS.md`) with a ratchet on inline texts (#47)
 - [x] Compose screenshot tests for the Math, Type-a-phrase and Memory screens (Robolectric + Roborazzi, #48)
+- [x] Fixed: the Memory screenshot test failed on a busy machine. The screenshot tests now hold the clock still, so the
+      speed of the machine no longer matters (ADR-034, regression test `ChallengeScreenshotTest.memory`)
 
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR (follow `docs/DEMO.md`)
