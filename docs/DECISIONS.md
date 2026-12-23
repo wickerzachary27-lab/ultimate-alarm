@@ -641,3 +641,5 @@ box: "Match N %", the status line and the top of the button.
   puts a view of one colour, as large as the camera's picture, where CameraX puts its own. It
   looks at a screenshot of the whole device: a `SurfaceView` is not part of the app's window, so
   neither a screenshot of the Compose tree nor a JVM screenshot test (ADR-031) can see it.
+  It closes system dialogs first. CI's Android 8.0 emulator has no navigation bar, and there System
+  UI crashes when the ringing screen opens in an earlier test; its error dialog hid the picture.

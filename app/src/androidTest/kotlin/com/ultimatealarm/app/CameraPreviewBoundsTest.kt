@@ -1,8 +1,10 @@
 package com.ultimatealarm.app
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
+import android.os.ParcelFileDescriptor
 import android.view.SurfaceView
 import android.view.TextureView
 import android.view.View
@@ -34,6 +36,7 @@ import com.ultimatealarm.app.camera.TextScan
 import com.ultimatealarm.app.ui.challenge.ColorHuntUi
 import com.ultimatealarm.app.ui.challenge.ScanPreview
 import com.ultimatealarm.domain.challenge.Difficulty
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,6 +53,18 @@ class CameraPreviewBoundsTest {
     val compose = createComposeRule()
 
     private lateinit var window: View
+
+    /**
+     * A dialog of the system would lie over the picture. CI's Android 8.0 shows one: on a device without a navigation
+     * bar, its System UI crashes when the ringing screen opens in an earlier test, and says so until someone closes it.
+     */
+    @Before
+    fun closeSystemDialogs() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val output = automation.executeShellCommand("am broadcast -a ${Intent.ACTION_CLOSE_SYSTEM_DIALOGS}")
+        // The end of the output is the end of the command.
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }
+    }
 
     @Test
     fun colorHuntPictureStaysInItsBox() {
@@ -136,7 +151,7 @@ class CameraPreviewBoundsTest {
         val box = compose.runOnIdle { previewView()!!.boundsOnScreen() }
         val app = compose.runOnIdle { boundsBetweenSystemBars() }
         var outside: Rect? = null
-        compose.waitUntil(TIMEOUT_MS) {
+        compose.waitUntil("the picture shows in the box at $box and nothing lies over it", TIMEOUT_MS) {
             // A screenshot of the device: a SurfaceView is not part of the app's own window.
             val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot() ?: return@waitUntil false
             val pixels = screen.copy(Bitmap.Config.ARGB_8888, false)
