@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -235,8 +236,13 @@ private fun ColorHuntContent(
                 Text(target.hex, style = MaterialTheme.typography.bodyLarge)
             }
         }
+        // The 4:3 picture is taller than the box; without the clip it hides the row above and runs behind the one below.
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).background(Color.Black, RoundedCornerShape(12.dp)),
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color.Black),
             contentAlignment = Alignment.Center,
         ) {
             AndroidView(factory = { previewView }, modifier = Modifier.fillMaxSize())

@@ -622,3 +622,22 @@ Step 5 of the plan: optional upgrades, each its own pull request, merged only on
   (`robolectric.dependency.repo.url`, which checks the downloaded jar's checksum). The URL lives
   once in `gradle.properties`, and `RobolectricMirrorTest` checks the wiring. Every other group still
   comes from Maven Central and Google's Maven repository.
+
+## ADR-033 — Camera pictures are clipped to their box
+
+`PreviewView` (`FILL_CENTER`) scales the camera's 4:3 picture to the width of its square box,
+so in portrait the picture is a third taller than the box. ADR-016 builds on that scale. Nothing
+cut the rest off, because Compose's `AndroidView` does not clip the view it holds. The picture hid
+what is drawn before it, above the box: the "Find: …" row while Color Hunt was ringing, and the
+instructions while registering a text or a code. It ran behind what is drawn after it, below the
+box: "Match N %", the status line and the top of the button.
+- **Clip the box, keep the drawing mode.** Both boxes (`ColorHuntUi`, and `ScanPreview` for every
+  OCR and QR screen) are clipped to their rounded corners. That cuts off the picture and the
+  outlines of recognised text, also when CameraX draws on a `SurfaceView`, its default. So
+  `ImplementationMode.COMPATIBLE` (a `TextureView`) is not needed. On an API 37 emulator frames
+  still arrive at about 30 per second, and the aiming mark still outlines exactly the graded
+  pixels (ADR-016).
+- **Tested with a stand-in picture.** CI's emulators have no camera, so `CameraPreviewBoundsTest`
+  puts a view of one colour, as large as the camera's picture, where CameraX puts its own. It
+  looks at a screenshot of the whole device: a `SurfaceView` is not part of the app's window, so
+  neither a screenshot of the Compose tree nor a JVM screenshot test (ADR-031) can see it.
