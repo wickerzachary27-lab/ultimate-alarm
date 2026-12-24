@@ -172,6 +172,11 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [x] Fixed: the Memory screenshot test failed on a busy machine. The screenshot tests now hold the clock still, so the
       speed of the machine no longer matters (ADR-034, regression test `ChallengeScreenshotTest.memory`)
 
+## Emulator playtest fixes
+- [x] Ringing screen: texts without an explicit color (e.g. the math problem) were black on the dark background —
+      `RingingTheme` now wraps the screen in a Surface; `RingingThemeTest` pins it (screenshot tests add their own
+      Surface, so they could not catch it)
+
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR (follow `docs/DEMO.md`)
 - [ ] Release keystore created and its secrets added to the repo, then tag `v1.0.0` (see docs/RELEASING.md)
