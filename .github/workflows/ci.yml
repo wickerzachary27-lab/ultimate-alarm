@@ -32,7 +32,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       # Robolectric downloads android-all at test time, outside Gradle and its cache (ADR-031).
       - name: Cache Robolectric runtime jars
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
