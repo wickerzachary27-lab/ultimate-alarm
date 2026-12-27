@@ -643,3 +643,21 @@ box: "Match N %", the status line and the top of the button.
   neither a screenshot of the Compose tree nor a JVM screenshot test (ADR-031) can see it.
   It closes system dialogs first. CI's Android 8.0 emulator has no navigation bar, and there System
   UI crashes when the ringing screen opens in an earlier test; its error dialog hid the picture.
+
+## ADR-034 — Screenshot tests hold the clock still
+
+The Memory screenshot test (ADR-031) failed now and then on a busy machine. The screen waits
+700 ms before it lights its first tile. `captureRoboImage(path) { … }` shows the screen, starts
+its effects and only then takes the picture, and meanwhile the 700 ms ran in real time. The
+first test in a JVM used up 108–127 ms of them on a 14-core Mac, later ones 5–6 ms. A busy
+machine can use up all 700, and then the picture shows the lit tile. With a one-second pause
+before the picture the test failed every time.
+- **A Compose test rule whose clock is held** (`mainClock.autoAdvance = false`). Delays and
+  animations follow that clock and nobody moves it, so each picture is the screen's first
+  frame, however long the machine takes. The app is unchanged. A picture of a later moment would
+  move the clock itself (`mainClock.advanceTimeBy`).
+- **For the whole class, not only Memory**, so that a delay or an animation added to another
+  screen cannot bring the problem back. The reference pictures stay as they were: on one
+  machine, the old and the new way give the same six files, byte for byte.
+- **Regression test.** `memory` pauses for a second between showing the screen and taking its
+  picture, longer than the 700 ms.
