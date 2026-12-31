@@ -149,7 +149,7 @@ platform and build), each finding checked by a verifier that tried to refute it:
 - [x] Merged release and debug manifests have no INTERNET / ACCESS_NETWORK_STATE (`verify*NoNetworkPermission` in CI); the R8
       end-to-end pass runs on API 34 in CI
 
-## Redesign for 1.0 (ADR-032)
+## Redesign for 1.0 (ADR-035)
 - [x] Look picked: "Get up" with 3D digits, in three colour sets (`docs/design/look/`)
 - [x] Prompts for the five sessions (`docs/prompts/`)
 - [ ] Session 1: review the app (`docs/review/findings.md`)
@@ -179,6 +179,8 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [x] Baseline Profile for app start and the ring path, checked in the release AAB (#46)
 - [x] Localization-ready strings audit (`docs/STRINGS.md`) with a ratchet on inline texts (#47)
 - [x] Compose screenshot tests for the Math, Type-a-phrase and Memory screens (Robolectric + Roborazzi, #48)
+- [x] Fixed: the Memory screenshot test failed on a busy machine. The screenshot tests now hold the clock still, so the
+      speed of the machine no longer matters (ADR-034, regression test `ChallengeScreenshotTest.memory`)
 
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR (follow `docs/DEMO.md`)

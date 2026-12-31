@@ -4,7 +4,7 @@ Four soft digits show the time. At home they lie in a heap and sleep. While the 
 tumble about, and each right answer makes more of them stand up. Once you're up, all four stand
 and wave. At home they show the next alarm (06:30), while it rings the current time (06:31).
 
-This is the look for 1.0, picked from three (ADR-032). It is a direction and not a finished
+This is the look for 1.0, picked from three (ADR-035). It is a direction and not a finished
 design: session 2 (`docs/prompts/2-design.md`) draws every screen from it.
 
 ![Daybreak: home, ringing, you're up](pictures/daybreak.png)
