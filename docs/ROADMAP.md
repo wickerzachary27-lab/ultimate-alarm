@@ -37,6 +37,8 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Compose UI with reticle at true sample size, live swatch/%, result card; TalkBack mode uses the 55 % accessible preset with spoken match + nearest color name (R-207)
 - [x] Falls back in place to the backup challenge on camera error or 20 s too dark (R-205)
 - [x] Streak shown in stats screen (Phase 6 stats work)
+- [x] Fixed: the camera picture stays inside its box, here and on the OCR/QR screens. It hid what is above ("Find: …",
+      instructions) and ran behind what is below (ADR-033, regression tests in `CameraPreviewBoundsTest`)
 - [ ] Real-device demo + screenshots — **needs owner**
 ## Phase 3 — OCR + QR/Barcode (R-320…R-325, R-363)
 - [x] NFKC normalisation, Levenshtein similarity, best-window match of registered text among other print (R-320, R-325)

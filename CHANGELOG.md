@@ -70,5 +70,9 @@ First release. Android 8.0 (API 26) through API 37; offline, no accounts, no ana
 - Strings audit for translation (`docs/STRINGS.md`); inline UI texts can only go down.
 - Screenshot tests for the Math, Type-a-phrase and Memory screens, compared in CI.
 
+### Camera screens (ADR-033)
+- The camera picture stays inside its box. It hid the colour to find while Color Hunt was ringing and the
+  instructions while registering a text or a code, and it ran behind the text and the button below.
+
 ### Known limitations
 See "Deferred" in docs/ROADMAP.md.
