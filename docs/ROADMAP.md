@@ -1,7 +1,8 @@
 # Roadmap
 
 Checklist of open items. `[x]` = done, `[ ]` = open. Every open item is either **needs owner** (listed
-under "Needs a human" at the end) or **deferred** (listed under "Deferred", with the reason).
+under "Needs a human" at the end), **deferred** (listed under "Deferred", with the reason) or part of
+the redesign for 1.0.
 Requirement IDs refer to `docs/SPEC.md`.
 
 ## Phase 0 — Foundations + CI
@@ -147,6 +148,15 @@ platform and build), each finding checked by a verifier that tried to refute it:
       `app-release-aab-debug-signed-dry-run` uploaded (pull-request runs on #33, #35 and #42; manual dispatch works the same way)
 - [x] Merged release and debug manifests have no INTERNET / ACCESS_NETWORK_STATE (`verify*NoNetworkPermission` in CI); the R8
       end-to-end pass runs on API 34 in CI
+
+## Redesign for 1.0 (ADR-032)
+- [x] Look picked: "Get up" with 3D digits, in three colour sets (`docs/design/look/`)
+- [x] Prompts for the five sessions (`docs/prompts/`)
+- [ ] Session 1: review the app (`docs/review/findings.md`)
+- [ ] Session 2: design every screen (`docs/design/spec.md`)
+- [ ] Session 3: plan the work and write a brief for each task (`docs/plan/`)
+- [ ] Session 4: build, one pull request per task
+- [ ] Session 5: second review, and the verdict for 1.0 (`docs/review/second-review.md`)
 
 ## Deferred
 Found by the final review's fix reviewers and judged not release-blocking; each is a known limitation for v1.0.0.

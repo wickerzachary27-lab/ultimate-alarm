@@ -622,3 +622,25 @@ Step 5 of the plan: optional upgrades, each its own pull request, merged only on
   (`robolectric.dependency.repo.url`, which checks the downloaded jar's checksum). The URL lives
   once in `gradle.properties`, and `RobolectricMirrorTest` checks the wiring. Every other group still
   comes from Maven Central and Google's Maven repository.
+
+## ADR-032 — The look for 1.0: "Get up", in three colour sets
+
+The app works but has no look of its own: eight theme colours, and Material's defaults for the
+rest. Before 1.0 it is reviewed and redesigned in five sessions (`docs/prompts/`).
+- **"Get up".** Three looks were drawn as playable mock-ups, each with and without 3D. The owner
+  picked this one with 3D: the digits of the time sleep in a heap, tumble while the alarm rings,
+  and stand up as the challenge is solved. So the look shows how far you are, instead of only
+  decorating the screen.
+- **Three colour sets instead of one.** The first colours, pink on red, were turned down: they
+  should be masculine or unisex. Of the three replacements, Daybreak, Graphite and Cobalt, the
+  owner took all. People choose one in the settings, and the app starts with Daybreak. A set is
+  only a list of values for the same named colours, so each further one costs values and
+  contrast checks, but no new screens.
+- **The chosen set is kept in device-protected storage.** An alarm can ring before the phone is
+  first unlocked (R-122), when `SettingsStore` cannot be read. If the choice cannot be read
+  either, the alarm rings in Daybreak.
+- **3D without a library.** One shader for OpenGL ES 3.0 draws the scene, so nothing is added
+  to the app that needs a licence, updates or the network. Every screen has to work without it,
+  because older phones, battery saver and reduced motion leave it out.
+- **Nothing changes in the app yet.** `docs/design/look/` has the values, the scene and a
+  mock-up. `Theme.kt` stays until the new screens replace the old ones.
