@@ -19,8 +19,8 @@ phone. A point that says *unverified* still needs one, or another Android versio
 
 **Reading the entries:** paths such as `ring/RingingService.kt` are below `app/src/main/kotlin/com/ultimatealarm/app/`, those
 that start with `domain/` below `domain/src/main/kotlin/com/ultimatealarm/domain/`. Line numbers belong to the code named
-above. "From memory" marks what is known about Android but was not looked up or tried. The decision is a suggestion until it
-is confirmed.
+above. "From memory" marks what is known about Android but was not looked up or tried. The decisions are
+final: all of them were confirmed as suggested on 31 December 2026.
 
 ## 1. Where the app stands
 
@@ -35,7 +35,7 @@ the next alarm rings or that a challenge was passed. The look is held together b
 its own, so the redesign meets little resistance; but the ringing screen has almost no spare height, and hardly any test
 looks at a real screen. Both need work before the new digits go in.
 
-There are 395 findings: 15 critical, 34 high, 167 medium, 179 low. Suggested: 312 do, 81 later, 2 no.
+There are 395 findings: 15 critical, 34 high, 167 medium, 179 low. Decided: 312 do, 81 later, 2 no.
 
 ## 2. Findings
 
