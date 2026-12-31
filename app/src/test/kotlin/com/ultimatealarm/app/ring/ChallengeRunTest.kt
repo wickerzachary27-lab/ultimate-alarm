@@ -20,7 +20,7 @@ class ChallengeRunTest {
         // Regression: rotating the phone re-resolved the plan (RandomOf re-rolled) and restarted the chain.
         RingingSession.begin(ring(1))
         val first = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.MATH), ResolvedChallenge(ChallengeType.SHAKE)) }
-        first.chain.advance()
+        first.chain.advance(step = 0)
         first.failures = 2
         first.snoozeMode = true
         val again = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.PHRASE)) }
@@ -34,7 +34,7 @@ class ChallengeRunTest {
     @Test
     fun aNewRingResolvesAfresh() {
         RingingSession.begin(ring(1))
-        RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.MATH)) }.chain.advance()
+        RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.MATH)) }.chain.advance(step = 0)
         RingingSession.end()
         RingingSession.begin(ring(2))
         val next = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.PHRASE)) }
@@ -51,8 +51,8 @@ class ChallengeRunTest {
         val generation = RingingSession.runGeneration.value
         run.snoozeMode = true
         run.failures = 1
-        run.chain.advance()
-        run.chain.advance()
+        run.chain.advance(step = 0)
+        run.chain.advance(step = 1)
         assertThat(run.chain.isComplete).isTrue()
         RingingSession.restartChallenges()
         val again = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.PHRASE)) }
@@ -68,7 +68,7 @@ class ChallengeRunTest {
         // Regression: a failed no-challenge snooze restarted the dismiss chain the user was halfway through.
         RingingSession.begin(ring(1))
         val run = RingingSession.challengeRun { listOf(ResolvedChallenge(ChallengeType.MATH), ResolvedChallenge(ChallengeType.SHAKE)) }
-        run.chain.advance()
+        run.chain.advance(step = 0)
         val generation = RingingSession.runGeneration.value
         RingingSession.restartChallenges()
         assertThat(RingingSession.challengeRun { emptyList() }).isSameInstanceAs(run)
