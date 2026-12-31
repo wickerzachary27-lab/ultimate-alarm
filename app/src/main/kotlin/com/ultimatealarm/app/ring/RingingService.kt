@@ -4,7 +4,6 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import android.os.UserManager
@@ -24,6 +23,7 @@ import com.ultimatealarm.app.scheduling.nextQueuedRing
 import com.ultimatealarm.domain.audio.VolumePolicy
 import com.ultimatealarm.domain.challenge.DismissReason
 import com.ultimatealarm.domain.model.Alarm
+import com.ultimatealarm.domain.model.RingRecovery
 import com.ultimatealarm.domain.model.RingTransitions
 import com.ultimatealarm.domain.model.RingWatchdog
 import com.ultimatealarm.domain.model.VibrationPattern
@@ -79,15 +79,23 @@ class RingingService : Service() {
         return START_STICKY
     }
 
+    /** Without the foreground, Android 17 mutes the alarm and every version may stop it (R-142, ADR-035). */
     private fun goForeground(title: String) {
-        try {
-            val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
-            ServiceCompat.startForeground(this, Notifications.ID_RINGING, Notifications.ringing(this, title), type)
-        } catch (e: Exception) {
-            LocalLog.e("FGS_START_FAIL", t = e)
-            Notifications.postFallbackFullScreen(this, title)
-        }
+        val entered = ringForegroundTypes(Build.VERSION.SDK_INT).any { goForegroundAs(it, title) }
+        if (!entered) Notifications.postFallbackFullScreen(this, title)
     }
+
+    private fun goForegroundAs(
+        type: Int,
+        title: String,
+    ): Boolean =
+        try {
+            ServiceCompat.startForeground(this, Notifications.ID_RINGING, Notifications.ringing(this, title), type)
+            true
+        } catch (e: Exception) {
+            LocalLog.e("FGS_START_FAIL", "type=$type", e)
+            false
+        }
 
     private fun startRinging(intent: Intent?) {
         val resumed = resumedRing(intent)
@@ -386,11 +394,23 @@ class RingingService : Service() {
     }
 
     override fun onDestroy() {
-        // If the system kills us while ringing, START_STICKY restarts us; make sure nothing leaks.
         player?.stop()
         scope.cancel()
-        if (RingingSession.isRinging) LocalLog.w("SERVICE_DESTROYED_WHILE_RINGING")
+        RingingSession.state.value?.let(::ringAgain)
         super.onDestroy()
+    }
+
+    /**
+     * Android stopped this service in mid-ring, but the process lives on, so nothing restarts it. A ring left open here
+     * would swallow its own rescue and every later alarm without a sound: end it, and let a rescue carry it on from
+     * [DirectBootStore.ringing], as after a killed process (R-144, ADR-035).
+     */
+    private fun ringAgain(interrupted: RingState) {
+        LocalLog.w("SERVICE_DESTROYED_WHILE_RINGING", "id=${interrupted.alarmId}")
+        RingingSession.end()
+        val at = RingRecovery.retryAfterServiceStopped(Instant.now())
+        runCatching { coordinator.scheduleOneOff(interrupted.alarmId, AlarmEventKind.RESCUE, at) }
+            .onFailure { LocalLog.e("RESCUE_ARM_FAIL", t = it) }
     }
 
     private fun isUnlocked(): Boolean = getSystemService(UserManager::class.java).isUserUnlocked

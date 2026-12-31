@@ -8,12 +8,21 @@ object RingRecovery {
     /** Sooner than [RingWatchdog.RESCUE_DELAY]: nothing has rung properly yet. */
     val SERVICE_RETRY_DELAY: Duration = Duration.ofSeconds(30)
 
+    /** The soonest Android delivers a new alarm event: nothing is playing, so every second counts. */
+    val STOPPED_RETRY_DELAY: Duration = Duration.ofSeconds(5)
+
     /**
      * The ringing service could not be started from the alarm broadcast. The receiver posts an audible
      * fallback notification and arms a rescue event at the returned time, so the alarm rings again even if
      * nobody opens the notification. The rescue is cleared when a ring is dismissed (ADR-020).
      */
     fun retryAfterServiceStartFailure(now: Instant): Instant = now.plus(SERVICE_RETRY_DELAY)
+
+    /**
+     * Android stopped the ringing service in mid-ring while the app's process lives on. A rescue event at the
+     * returned time carries that ring on, as after a killed process (ADR-020, ADR-035).
+     */
+    fun retryAfterServiceStopped(now: Instant): Instant = now.plus(STOPPED_RETRY_DELAY)
 
     enum class NoSession { FINISH, START_RING }
 

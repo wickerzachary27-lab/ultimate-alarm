@@ -88,6 +88,7 @@ characters. Permission wording follows docs/PLAY_POLICY.md; privacy follows PRIV
 | `USE_EXACT_ALARM` (API 33+), `SCHEDULE_EXACT_ALARM` (API 31–32) | The app is an alarm clock: alarms must ring at the exact time the user set. Scheduled with `setAlarmClock()`, shown as the system's next alarm. |
 | `USE_FULL_SCREEN_INTENT` | Shows the ringing alarm (and the optional sunrise screen the user enabled) over the lock screen. |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | The alarm sound plays from a foreground service only while an alarm rings, so it keeps sounding during the challenge. Foreground service type declaration: media playback, "alarm sound while the alarm rings". |
+| `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` | The same service, for an alarm that rings again right after the phone restarted: Android 15+ refuses media playback for a short time then, and allows this type for alarm clocks (ADR-035). |
 | `POST_NOTIFICATIONS` | The ringing notification, pre-alarm, wake-up check and bedtime reminder. |
 | `CAMERA` | Only while a camera challenge runs (Color Hunt, Scan text, QR/barcode) and when registering text or a code. Frames are processed in memory on device, never stored or sent. Optional: devices without a camera use another challenge. |
 | `ACTIVITY_RECOGNITION` | Only during the Steps challenge, to read the step detector/counter. Requested at alarm setup, never at ring time. |

@@ -1,7 +1,22 @@
 package com.ultimatealarm.app.ring
 
+import android.content.pm.ServiceInfo
+import android.os.Build
 import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.scheduling.RingingRecord
+
+/**
+ * The foreground service types a ring asks Android [sdk] for, one after the other until one is accepted (ADR-035).
+ * `mediaPlayback` says what the service does, but Android 15+ refuses it for a while after a restart.
+ * `systemExempted` is Android's own type for alarm clocks (API 34+) and is accepted then too.
+ */
+fun ringForegroundTypes(sdk: Int): List<Int> =
+    when {
+        sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+            listOf(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+        sdk >= Build.VERSION_CODES.Q -> listOf(ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        else -> listOf(0)
+    }
 
 /** What a finishing ring does to its stored alarm (R-101). */
 enum class RingFinishPlan {
