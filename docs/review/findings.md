@@ -6,8 +6,9 @@ this file, and the second review (session 5) checks against it.
 **What was reviewed:** `main` at 375c5aa with pull requests 50 (text colour while ringing) and 60 (camera picture inside its
 box) merged into a throwaway copy, because both were still open at the start. Both have been merged since, and `main` at
 1570b8b holds the same app code. Two known points are therefore fixed and not listed: the black sum on the near-black ringing
-screen (now 16.7 to 1) and the camera picture drawn over the text around it. Pull request 63, open at the time of writing, was
-read but not run; E-02 and E-08 say what it fixes.
+screen (now 16.7 to 1) and the camera picture drawn over the text around it. Pull request 63 was
+merged on the same day, after the review. It fixes E-02 and E-08, which are marked as done. It was read for this review, not
+run, and it moved some lines in `ring/RingingService.kt` and `ui/ringing/RingingScreen.kt`.
 
 **How:** thirteen topics and four gaps were each reviewed on their own. Every finding of the thirteen topics was checked by a
 second reader, who tried to refute it; the findings about app lifetime, situations around a ring, older Android versions and
@@ -57,13 +58,13 @@ Evidence: ui/main/MainViewModel.kt:39-46 saves snoozedUntil = null and snoozeCou
 Suggestion: Show "Snoozed until 7:10" in the list. While an alarm is snoozed, let switching off, editing and deleting ask for its challenge or the emergency stop first, and record the latter as an escape. Touches R-104, R-206 and ADR-029.
 
 ### E-02 A ring that Android stops stays silent, and later alarms wait behind it
-Severity: critical · Size: small · Checked: seen and measured on an Android 17 emulator; cause confirmed in the code · Decision: do
+Severity: critical · Size: small · Checked: seen and measured on an Android 17 emulator; cause confirmed in the code · Decision: do (done)
 
 If Android stops the ringing service but keeps the app alive, the app still believes that the alarm is ringing. The rescue alarm then joins this dead ring and every later alarm waits behind it, all without a sound. It was seen after a restart in the middle of a ring, when nobody opened the ringing screen.
 
 Evidence: ring/RingingService.kt:388-394: onDestroy stops the player and only logs; it never calls RingingSession.end(). The next start therefore returns early at RingingService.kt:97 and only logs RING_MERGED or RING_QUEUED (172-185). Measured after a restart on Android 17: muted after 27 s with the app's tile in use and 47 s with its widget, stopped after 81 s and 99 s, silent from then on. Why Android stops it: the service asks only for the mediaPlayback type (RingingService.kt:84), which Android 15+ refuses for a while after BOOT_COMPLETED. Pull request 63 was read for this review, not run. See also scheduling/AlarmCoordinator.kt:148-149, ring/RingingService.kt:82-90.
 
-Suggestion: End the ring in onDestroy and arm a rescue a few seconds later; also ask for the systemExempted service type when mediaPlayback is refused. Pull request 63 (ADR-036) is open and does both: merge it. Android 15 and 16 are still untested. Touches R-130, R-144 and ADR-004.
+Suggestion: Done: on `main` since 31 December 2026 (pull request 63, ADR-036). The ring now ends in onDestroy, a rescue follows five seconds later, and the service also asks for the systemExempted type when mediaPlayback is refused. After such a rescue the challenges start over. Nothing of this finding is left to build. Still to try: a real phone, and Android 15 and 16. Touches R-130, R-144 and ADR-004.
 
 ### E-03 An alarm that comes due while Android backs the app up is dropped for good
 Severity: critical · Size: small · Checked: seen on Android 17 with the backup held open for ten seconds; the rest read in Android 15's code · Decision: do
@@ -111,13 +112,13 @@ Evidence: ui/challenge/MotionChallenges.kt:100-101 creates a StepChallenge in ev
 Suggestion: Create StepChallenge and pass a step source only when the mode is STEPS, and keep the test above as the regression test (R-342, R-343).
 
 ### E-08 One challenge can count twice, so the next one in a chain is skipped
-Severity: critical · Size: small · Checked: read in the code; two fingers lifted together on Memory's last tile were shown to do it in an earlier unit test, not rerun here · Decision: do
+Severity: critical · Size: small · Checked: read in the code; two fingers lifted together on Memory's last tile were shown to do it in an earlier unit test, not rerun here · Decision: do (done)
 
 In a chain, a finished challenge can report success twice, for example when two fingers leave Memory's last tile together or Submit is tapped twice very quickly. The second report is counted for the next challenge, so that one is skipped, or the alarm stops without it.
 
 Evidence: ui/ringing/RingingScreen.kt:125-131 calls chain.advance() on every success, without checking which step reported. domain/challenge/MemoryChallenge.kt:44 returns the finished state again when a tile is tapped after the end, and ui/challenge/ClassicChallenges.kt:137-144 then calls onSuccess again. The same pattern is in ClassicChallenges.kt:78-86 (phrase) and MathChallengeUi.kt:104-114 (math), because PhraseChallenge.submit and MathChallenge.submit also return the finished state again. Pull request 63 was read for this review, not run.
 
-Suggestion: Pass the step number with the success report and move on only if that step is still the current one. Pull request 63 (ADR-036) is open and does this for every challenge, with a device test: merge it. Touches R-201.
+Suggestion: Done: on `main` since 31 December 2026 (pull request 63, ADR-036). Each success report now carries its step number, and only a report for the current step moves the chain on. This covers every challenge and comes with a device test. Nothing of this finding is left to build. Still to try: a real phone. Touches R-201.
 
 ### E-09 Color Hunt can be passed with nobody touching the phone
 Severity: critical · Size: small · Checked: seen on Android 17 with a still camera picture, and in a unit test · Decision: do
