@@ -76,7 +76,7 @@ fun RingingScreen(
     LaunchedEffect(Unit) {
         while (true) {
             now = Instant.now()
-            // The screen before this one (the phone was turned) can report its step late: follow the chain (ADR-035).
+            // The screen before this one (the phone was turned) can report its step late: follow the chain (ADR-036).
             stepIndex = chain.index
             delay(1000)
         }

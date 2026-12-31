@@ -34,7 +34,7 @@ broadcast, which grants a temporary allowlist and the "alarm clock" exemption.
 `USE_EXACT_ALARM` holders are additionally exempt from FGS background-start
 restrictions. If the start is still refused, the receiver falls back to posting
 the full-screen notification directly and playing from the activity (R-144).
-Right after a restart `mediaPlayback` is refused even so: see ADR-035.
+Right after a restart `mediaPlayback` is refused even so: see ADR-036.
 
 ## ADR-005 — Wall-clock alarms; DST gap → first valid instant, overlap → earlier offset
 Alarms follow the device's current time zone (users expect "7:00" to stay 7:00
@@ -642,7 +642,7 @@ before the picture the test failed every time.
 - **Regression test.** `memory` pauses for a second between showing the screen and taking its
   picture, longer than the 700 ms.
 
-## ADR-035 — A ring survives a restart and a stopped service, and a step counts once
+## ADR-036 — A ring survives a restart and a stopped service, and a step counts once
 
 Three bugs found while reviewing #50 and #60. They are older than both, and all three were reproduced on Android 17.
 - **After a restart the ring asks for a second service type.** For a while after `BOOT_COMPLETED` (20 s in Android 15's

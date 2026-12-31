@@ -172,7 +172,7 @@ wait_for "$boot_pat" $((before_boot + 1)) 240
 echo "re-armed after boot:"; log | grep -E "RESCHEDULE|SCHEDULE " | tail -5
 wait_for "RING_START" $((before + 2)) 120
 sleep 3
-# Regression (ADR-035): Android 15+ refuses a mediaPlayback service right after BOOT_COMPLETED, and the ring that
+# Regression (ADR-036): Android 15+ refuses a mediaPlayback service right after BOOT_COMPLETED, and the ring that
 # came back had no foreground service: Android 17 muted it within half a minute.
 protected || { echo "FAIL reboot: the ring came back without a foreground service"; exit 1; }
 stop_ring

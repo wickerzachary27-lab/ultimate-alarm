@@ -6,7 +6,7 @@ import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.scheduling.RingingRecord
 
 /**
- * The foreground service types a ring asks Android [sdk] for, one after the other until one is accepted (ADR-035).
+ * The foreground service types a ring asks Android [sdk] for, one after the other until one is accepted (ADR-036).
  * `mediaPlayback` says what the service does, but Android 15+ refuses it for a while after a restart.
  * `systemExempted` is Android's own type for alarm clocks (API 34+) and is accepted then too.
  */

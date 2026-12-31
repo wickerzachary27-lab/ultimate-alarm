@@ -27,7 +27,7 @@ import java.time.LocalTime
 
 /**
  * Regression: a step that reported its success twice moved the chain on twice. Two fingers lifted together on the last
- * Memory tile did that, so the next challenge was skipped, or the alarm stopped without it (R-201, ADR-035).
+ * Memory tile did that, so the next challenge was skipped, or the alarm stopped without it (R-201, ADR-036).
  */
 @RunWith(AndroidJUnit4::class)
 class ChainStepOnceTest {

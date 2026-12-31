@@ -30,7 +30,7 @@ The alarm sound is played by a foreground service so it keeps sounding while the
 user completes a challenge. The service runs only while an alarm rings.
 It runs as `mediaPlayback`. Only if Android refuses that, as Android 15+ does for
 a short time after a restart, it runs as `systemExempted`, which Android allows
-for apps that hold `USE_EXACT_ALARM` and keep an alarm going (ADR-035). Google's
+for apps that hold `USE_EXACT_ALARM` and keep an alarm going (ADR-036). Google's
 foreground service policy exempts `systemExempted` from its criteria; it does not
 say whether the Play Console form asks for it, so check the form at submission.
 

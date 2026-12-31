@@ -79,7 +79,7 @@ class RingingService : Service() {
         return START_STICKY
     }
 
-    /** Without the foreground, Android 17 mutes the alarm and every version may stop it (R-142, ADR-035). */
+    /** Without the foreground, Android 17 mutes the alarm and every version may stop it (R-142, ADR-036). */
     private fun goForeground(title: String) {
         val entered = ringForegroundTypes(Build.VERSION.SDK_INT).any { goForegroundAs(it, title) }
         if (!entered) Notifications.postFallbackFullScreen(this, title)
@@ -403,7 +403,7 @@ class RingingService : Service() {
     /**
      * Android stopped this service in mid-ring, but the process lives on, so nothing restarts it. A ring left open here
      * would swallow its own rescue and every later alarm without a sound: end it, and let a rescue carry it on from
-     * [DirectBootStore.ringing], as after a killed process (R-144, ADR-035).
+     * [DirectBootStore.ringing], as after a killed process (R-144, ADR-036).
      */
     private fun ringAgain(interrupted: RingState) {
         LocalLog.w("SERVICE_DESTROYED_WHILE_RINGING", "id=${interrupted.alarmId}")

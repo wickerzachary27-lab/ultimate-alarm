@@ -20,7 +20,7 @@ object RingRecovery {
 
     /**
      * Android stopped the ringing service in mid-ring while the app's process lives on. A rescue event at the
-     * returned time carries that ring on, as after a killed process (ADR-020, ADR-035).
+     * returned time carries that ring on, as after a killed process (ADR-020, ADR-036).
      */
     fun retryAfterServiceStopped(now: Instant): Instant = now.plus(STOPPED_RETRY_DELAY)
 
