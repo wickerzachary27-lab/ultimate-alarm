@@ -624,6 +624,27 @@ Step 5 of the plan: optional upgrades, each its own pull request, merged only on
   once in `gradle.properties`, and `RobolectricMirrorTest` checks the wiring. Every other group still
   comes from Maven Central and Google's Maven repository.
 
+## ADR-033 — Camera pictures are clipped to their box
+
+`PreviewView` (`FILL_CENTER`) scales the camera's 4:3 picture to the width of its square box,
+so in portrait the picture is a third taller than the box. ADR-016 builds on that scale. Nothing
+cut the rest off, because Compose's `AndroidView` does not clip the view it holds. The picture hid
+what is drawn before it, above the box: the "Find: …" row while Color Hunt was ringing, and the
+instructions while registering a text or a code. It ran behind what is drawn after it, below the
+box: "Match N %", the status line and the top of the button.
+- **Clip the box, keep the drawing mode.** Both boxes (`ColorHuntUi`, and `ScanPreview` for every
+  OCR and QR screen) are clipped to their rounded corners. That cuts off the picture and the
+  outlines of recognised text, also when CameraX draws on a `SurfaceView`, its default. So
+  `ImplementationMode.COMPATIBLE` (a `TextureView`) is not needed. On an API 37 emulator frames
+  still arrive at about 30 per second, and the aiming mark still outlines exactly the graded
+  pixels (ADR-016).
+- **Tested with a stand-in picture.** CI's emulators have no camera, so `CameraPreviewBoundsTest`
+  puts a view of one colour, as large as the camera's picture, where CameraX puts its own. It
+  looks at a screenshot of the whole device: a `SurfaceView` is not part of the app's window, so
+  neither a screenshot of the Compose tree nor a JVM screenshot test (ADR-031) can see it.
+  It closes system dialogs first. CI's Android 8.0 emulator has no navigation bar, and there System
+  UI crashes when the ringing screen opens in an earlier test; its error dialog hid the picture.
+
 ## ADR-034 — Screenshot tests hold the clock still
 
 The Memory screenshot test (ADR-031) failed now and then on a busy machine. The screen waits
@@ -641,6 +662,28 @@ before the picture the test failed every time.
   machine, the old and the new way give the same six files, byte for byte.
 - **Regression test.** `memory` pauses for a second between showing the screen and taking its
   picture, longer than the 700 ms.
+
+## ADR-035 — The look for 1.0: "Get up", in three colour sets
+
+The app works but has no look of its own: eight theme colours, and Material's defaults for the
+rest. Before 1.0 it is reviewed and redesigned in five sessions (`docs/prompts/`).
+- **"Get up".** Three looks were drawn as playable mock-ups, each with and without 3D. The owner
+  picked this one with 3D: the digits of the time sleep in a heap, tumble while the alarm rings,
+  and stand up as the challenge is solved. So the look shows how far you are, instead of only
+  decorating the screen.
+- **Three colour sets instead of one.** The first colours, pink on red, were turned down: they
+  should be masculine or unisex. Of the three replacements, Daybreak, Graphite and Cobalt, the
+  owner took all. People choose one in the settings, and the app starts with Daybreak. A set is
+  only a list of values for the same named colours, so each further one costs values and
+  contrast checks, but no new screens.
+- **The chosen set is kept in device-protected storage.** An alarm can ring before the phone is
+  first unlocked (R-122), when `SettingsStore` cannot be read. If the choice cannot be read
+  either, the alarm rings in Daybreak.
+- **3D without a library.** One shader for OpenGL ES 3.0 draws the scene, so nothing is added
+  to the app that needs a licence, updates or the network. Every screen has to work without it,
+  because older phones, battery saver and reduced motion leave it out.
+- **Nothing changes in the app yet.** `docs/design/look/` has the values, the scene and a
+  mock-up. `Theme.kt` stays until the new screens replace the old ones.
 
 ## ADR-036 — A ring survives a restart and a stopped service, and a step counts once
 

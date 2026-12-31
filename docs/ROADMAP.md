@@ -1,7 +1,8 @@
 # Roadmap
 
 Checklist of open items. `[x]` = done, `[ ]` = open. Every open item is either **needs owner** (listed
-under "Needs a human" at the end) or **deferred** (listed under "Deferred", with the reason).
+under "Needs a human" at the end), **deferred** (listed under "Deferred", with the reason) or part of
+the redesign for 1.0.
 Requirement IDs refer to `docs/SPEC.md`.
 
 ## Phase 0 — Foundations + CI
@@ -37,6 +38,8 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Compose UI with reticle at true sample size, live swatch/%, result card; TalkBack mode uses the 55 % accessible preset with spoken match + nearest color name (R-207)
 - [x] Falls back in place to the backup challenge on camera error or 20 s too dark (R-205)
 - [x] Streak shown in stats screen (Phase 6 stats work)
+- [x] Fixed: the camera picture stays inside its box, here and on the OCR/QR screens. It hid what is above ("Find: …",
+      instructions) and ran behind what is below (ADR-033, regression tests in `CameraPreviewBoundsTest`)
 - [ ] Real-device demo + screenshots — **needs owner**
 ## Phase 3 — OCR + QR/Barcode (R-320…R-325, R-363)
 - [x] NFKC normalisation, Levenshtein similarity, best-window match of registered text among other print (R-320, R-325)
@@ -152,6 +155,15 @@ platform and build), each finding checked by a verifier that tried to refute it:
 - [x] Merged release and debug manifests have no INTERNET / ACCESS_NETWORK_STATE (`verify*NoNetworkPermission` in CI); the R8
       end-to-end pass runs on API 34 in CI
 
+## Redesign for 1.0 (ADR-035)
+- [x] Look picked: "Get up" with 3D digits, in three colour sets (`docs/design/look/`)
+- [x] Prompts for the five sessions (`docs/prompts/`)
+- [ ] Session 1: review the app (`docs/review/findings.md`)
+- [ ] Session 2: design every screen (`docs/design/spec.md`)
+- [ ] Session 3: plan the work and write a brief for each task (`docs/plan/`)
+- [ ] Session 4: build, one pull request per task
+- [ ] Session 5: second review, and the verdict for 1.0 (`docs/review/second-review.md`)
+
 ## Deferred
 Found by the final review's fix reviewers and judged not release-blocking; each is a known limitation for v1.0.0.
 - [x] ~~Ring queue: if storing the queue fails, the queued ring can be offered again~~ reduced: an ended ring drops its own leftover entry; a remaining repeat is kept by design (ADR-028)
@@ -175,6 +187,11 @@ Found by the final review's fix reviewers and judged not release-blocking; each 
 - [x] Compose screenshot tests for the Math, Type-a-phrase and Memory screens (Robolectric + Roborazzi, #48)
 - [x] Fixed: the Memory screenshot test failed on a busy machine. The screenshot tests now hold the clock still, so the
       speed of the machine no longer matters (ADR-034, regression test `ChallengeScreenshotTest.memory`)
+
+## Emulator playtest fixes
+- [x] Ringing screen: texts without an explicit color (e.g. the math problem) were black on the dark background —
+      `RingingTheme` now wraps the screen in a Surface; `RingingThemeTest` pins it (screenshot tests add their own
+      Surface, so they could not catch it)
 
 ## Needs a human
 - [ ] Real-device demos of every challenge + wake-up check, screenshots in PR (follow `docs/DEMO.md`)
