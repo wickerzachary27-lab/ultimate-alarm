@@ -12,7 +12,10 @@ read but not run; E-02 and E-08 say what it fixes.
 **How:** thirteen topics and four gaps were each reviewed on their own. Every finding of the thirteen topics was checked by a
 second reader, who tried to refute it; the findings about app lifetime, situations around a ring, older Android versions and
 screen shapes were checked against the code afterwards. What only a running phone could settle was tried on an emulator with
-Android 17 (API 37). There was no real phone. A point that says *unverified* still needs one, or another Android version.
+Android 17 (API 37). For about 50 minutes one of the two emulators ran `main` at
+375c5aa without the two pull requests, by mistake. The two builds differ only in the text colour while ringing and in the edges
+of the camera picture; the seven pictures this could have changed were taken again with the right build. There was no real
+phone. A point that says *unverified* still needs one, or another Android version.
 
 **Reading the entries:** paths such as `ring/RingingService.kt` are below `app/src/main/kotlin/com/ultimatealarm/app/`, those
 that start with `domain/` below `domain/src/main/kotlin/com/ultimatealarm/domain/`. Line numbers belong to the code named
@@ -2212,7 +2215,7 @@ Severity: medium · Size: small · Checked: seen in the accessibility dumps; the
 
 Difficulty, backup, vibration, pre-alarm and snooze length allow one choice each, but are read as checkboxes, as if several could be ticked. The group's name isn't part of the choice. "Math" exists twice in the form, as challenge and as backup, and "5 min", "10 min" and "15 min" exist for snooze and for pre-alarm, all sounding the same.
 
-Evidence: ui/main/AlarmEditScreen.kt:310-321: Choice() lays out FilterChips in a FlowRow without selectableGroup or a group label; Material's FilterChip has the checkbox role. "Math" is at [32,1230] in [editor-new-light-1](pictures/editor-new-light-1.png).xml as the challenge and at [32,766] in [editor-new-light-2](pictures/editor-new-light-2.png).xml as the backup. "5 min", "10 min" and "15 min" are at [314,1166], [462,1166] and [32,1262] in [editor-new-light-2](pictures/editor-new-light-2.png).xml for the snooze, and at [149,582], [297,582] and [461,582] in [editor-new-light-3](pictures/editor-new-light-3.png).xml for the pre-alarm.
+Evidence: ui/main/AlarmEditScreen.kt:310-321: Choice() lays out FilterChips in a FlowRow without selectableGroup or a group label; Material's FilterChip has the checkbox role. "Math" is at [32,1230] in [editor-new-light-1](pictures/editor-new-light-1.png).xml as the challenge and at [32,766] in [editor-new-light-2](pictures/editor-new-light-2.png).xml as the backup. "5 min", "10 min" and "15 min" are at [314,1166], [462,1166] and [32,1262] in [editor-new-light-2](pictures/editor-new-light-2.png).xml for the snooze, and at [149,1003], [297,1003] and [461,1003] in [editor-new-light-3](pictures/editor-new-light-3.png).xml for the pre-alarm.
 
 Suggestion: In Choice(), use Modifier.selectableGroup() and Role.RadioButton and speak the group with the option ("Backup: Math"). Keep checkboxes for days and for Chain and Random. Touches R-207.
 
@@ -2221,7 +2224,7 @@ Severity: medium · Size: small · Checked: seen on an emulator (two pictures); 
 
 When an alarm rings while the phone is in use, a notification banner lies over the top of the ringing screen and stays there. It hides the clock and asks the person to open the screen they are already on. After a crash only this banner comes back, not the ringing screen.
 
-Evidence: [ringing-emergency-after-15-min](pictures/ringing-emergency-after-15-min.png) shows the banner over the clock 16 minutes into a ring; [notification-ringing-popup-light](pictures/notification-ringing-popup-light.png) shows the banner alone on the home screen. ring/Notifications.kt:98-117 posts a high-importance notification with a full-screen intent. RingingService.kt:73 and 126 post it again on every command and once the alarm has loaded, without setOnlyAlertOnce. The direct start of the screen (RingingService.kt:224-233) is one that Android can block in the background.
+Evidence: [ringing-emergency-after-15-min](pictures/ringing-emergency-after-15-min.png) shows the banner over the clock 16 minutes into a ring; [notification-ringing-popup-light](pictures/notification-ringing-popup-light.png) shows the banner alone on the home screen; five seconds later the ringing screen had still not opened by itself. ring/Notifications.kt:98-117 posts a high-importance notification with a full-screen intent. RingingService.kt:73 and 126 post it again on every command and once the alarm has loaded, without setOnlyAlertOnce. The direct start of the screen (RingingService.kt:224-233) is one that Android can block in the background.
 
 Suggestion: Once the ringing screen is in front, replace the notification with a quiet one without a full-screen intent, and switch back when the person leaves the screen. Touches R-140.
 
@@ -3803,7 +3806,7 @@ the same for dark (the 06:30 alarm), editor-chain, -random, -type-a-phrase, -mem
 | ringing-snooze-needs-challenge-start, -asking, ringing-no-snooze-left | column `snoozeJson` with `challengeToSnooze`; column `snoozeCount` 3 |
 | ringing-moment-after-success, ringing-two-alarms-first, -gap, -second | quick screenshots after the last answer; two alarms for 07:00 |
 | ringing-before-first-unlock | PIN set, alarm three minutes ahead, `adb reboot`, not unlocked |
-| ringing-nap-over-app-banner, notification-ringing-popup-light, notification-ringing, notification-ringing-swiped | nap due with the app open; notification list opened; swiped sideways |
+| ringing-nap-over-app-banner, notification-ringing-popup-light, notification-ringing, notification-ringing-swiped | nap due with the app open; "Test my alarm", then Home before it rings; notification list opened; swiped sideways |
 | ringing-with-incoming-call | `adb emu gsm call 5551234` during a ring |
 | ringing-left-with-home | Home, then 40 s |
 | crash-keeps-stopping | `adb shell am crash com.ultimatealarm.app` twice during a ring |
@@ -3817,11 +3820,10 @@ the same for dark (the 06:30 alarm), editor-chain, -random, -type-a-phrase, -mem
 **Film strips:** motion-list-to-editor-and-delete (7 pictures a second), motion-cold-start-light (10 a second), from
 `adb shell screenrecord`.
 
-**The same picture twice:** list-two-permissions-missing-light and list-permission-missing-light, first-launch-light-end and
-permissions-granted-except-battery-light-end, permission-dialog-notifications-light and
-permissions-notifications-refused-tapped-again, first-launch-light and permissions-notifications-refused-light, list-light and
-nap-running-light, editor-new-light-3 and after-nap-back-in-app, settings-light and settings-light-end, statistics-light-1 and
-statistics-light-2.
+**The same picture twice:** list-two-permissions-missing-light and list-permission-missing-light,
+permission-dialog-notifications-light and permissions-notifications-refused-tapped-again, first-launch-light and
+permissions-notifications-refused-light, list-light and nap-running-light, settings-light and settings-light-end,
+statistics-light-1 and statistics-light-2.
 
 **Not taken:** word hunt, registered text and code when nearly done (they finish with the first match); a film strip of a
 ringing screen; dark mode with large text.
