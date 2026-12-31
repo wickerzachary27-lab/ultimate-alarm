@@ -34,6 +34,7 @@ broadcast, which grants a temporary allowlist and the "alarm clock" exemption.
 `USE_EXACT_ALARM` holders are additionally exempt from FGS background-start
 restrictions. If the start is still refused, the receiver falls back to posting
 the full-screen notification directly and playing from the activity (R-144).
+Right after a restart `mediaPlayback` is refused even so: see ADR-036.
 
 ## ADR-005 — Wall-clock alarms; DST gap → first valid instant, overlap → earlier offset
 Alarms follow the device's current time zone (users expect "7:00" to stay 7:00
@@ -683,3 +684,28 @@ rest. Before 1.0 it is reviewed and redesigned in five sessions (`docs/prompts/`
   because older phones, battery saver and reduced motion leave it out.
 - **Nothing changes in the app yet.** `docs/design/look/` has the values, the scene and a
   mock-up. `Theme.kt` stays until the new screens replace the old ones.
+
+## ADR-036 — A ring survives a restart and a stopped service, and a step counts once
+
+Three bugs found while reviewing #50 and #60. They are older than both, and all three were reproduced on Android 17.
+- **After a restart the ring asks for a second service type.** For a while after `BOOT_COMPLETED` (20 s in Android 15's
+  code), Android 15+ refuses `mediaPlayback`. A ring that the restart had cut off came back in that time, so it played
+  without a foreground service. Once the home-screen widget or the Quick Settings tile made Android rate the app again,
+  Android 17 muted the alarm (after 27 to 47 s) and stopped the service (after 81 to 99 s). When `mediaPlayback` is
+  refused, the service now asks for `systemExempted` (API 34+). Android has that type for apps that hold an exact-alarm
+  permission and keep an alarm going, and accepts it after a restart too. `mediaPlayback` stays first: it says what the
+  service does, and every other ring keeps it. `specialUse` would be accepted as well, but it is for uses that no other
+  type covers, and Google Play reviews each of them.
+- **A stopped service leaves no dead ring behind.** When Android stops the service but not the process, `onDestroy` ended
+  the sound and left the ring open. Its rescue then counted as already ringing and every later alarm waited behind it,
+  all without a sound. The ring now ends there, as it does when the process is killed, and a rescue 5 s later (the
+  soonest Android delivers one) carries it on with its start time and history event (ADR-020). Its challenges start over.
+- **A step moves the chain on once.** Two fingers lifted together on the last Memory tile reported that step twice, and the
+  next challenge was skipped, or the alarm stopped without it. `ChainProgress.advance(step)` ignores a step that is not
+  up. The check is in the chain, not in Memory, because every challenge reports through it. The ringing screen follows the
+  chain in turn: when the phone is turned, the old screen can still report its step, and a new screen that kept to the
+  finished step would have every later success ignored.
+- **Tests.** The e2e reboot now happens in mid-ring, and the ring must come back as a foreground service.
+  `RingFallbackTest` stops the service and waits for the sound of the same and of another alarm. `ChainStepOnceTest` lifts
+  two fingers and reports a step late. The rules have unit tests (`RingPlansTest`, `RingRecoveryTest`,
+  `ChallengeResolverTest`).

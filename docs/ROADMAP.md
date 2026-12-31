@@ -63,6 +63,8 @@ Requirement IDs refer to `docs/SPEC.md`.
 - [x] Snooze limits / shrinking lengths / no-snooze / challenge-to-snooze, pre-alarm, sunrise, wake-up check, ramp + vibration (landed with the Phase 1 core)
 - [x] Type-a-phrase: length scales with difficulty, case-sensitive on Hard, whitespace-tolerant, paste rejected, live prefix progress (R-361)
 - [x] Memory: 3×3 grid, length 4/6/8, mistake restarts with a new sequence, free "Show again", tiles announced for TalkBack (R-364)
+- [x] Fixed: two fingers lifted together on the last Memory tile skipped the next challenge of a chain (ADR-036, regression
+      test `ChainStepOnceTest`)
 - [x] Phrase and Memory are offered as backups alongside Math (no hardware needed)
 - [ ] Real-device demo + screenshots — **needs owner**
 ## Phase 6 — Extras (R-500…R-504)
@@ -77,6 +79,8 @@ Requirement IDs refer to `docs/SPEC.md`.
 ## Phase 7 — Release hardening
 - [x] R8 release build in PR CI; minified `r8Test` build runs the full emulator e2e suite on API 34 (ADR-020)
 - [x] Crash safety: rescue alarm-clock event re-armed every 60 s while ringing; e2e kills the process mid-ring (ADR-020)
+- [x] Fixed: a ring cut off by a restart went silent on Android 15+, and a ring whose service Android stopped stayed silent
+      together with every later alarm (ADR-036; e2e reboots mid-ring, regression tests in `RingFallbackTest`)
 - [x] Release workflow also runs app unit tests and the release no-network check before signing
 - [x] Privacy policy (`PRIVACY.md`), Play policy notes (`docs/PLAY_POLICY.md`), CHANGELOG
 - [ ] First signed tag build — **needs owner** (keystore secrets, docs/RELEASING.md)
