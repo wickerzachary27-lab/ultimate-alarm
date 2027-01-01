@@ -4,8 +4,8 @@ How Ultimate Alarm looks and behaves from 1.0 on, in the look "Get up" (ADR-035)
 file. The pictures are in [screens/](screens/), at 2 px per dp, in Daybreak unless the name says otherwise. The code that
 draws them is in [assets/code/](assets/code/): `page.html` opens any screen in any state, and its first lines say how.
 
-**Where it stands:** the first four screens are drawn in all three sets: the list, the editor, Color Hunt and Activity.
-The rest of the list below has names and no pictures yet. Values, shared parts and motion cover what those four use.
+**Where it stands:** every screen on the list below is drawn and waits for approval. Graphite and Cobalt have one sheet each
+with every screen small: [all-graphite.jpg](screens/all-graphite.jpg) and [all-cobalt.jpg](screens/all-cobalt.jpg).
 
 ## Every screen and state
 
@@ -13,28 +13,32 @@ A name in bold has its picture. `-light` and `-dark` only appear where a screen 
 have one version, whatever the phone is set to.
 
 <!-- list:start -->
-159 screens and states, 37 drawn.
+167 screens and states, 167 drawn.
 
 **Alarm list**
 
 - **[list-light](screens/list-light.png)**: Light mode, before the first successful test
 - **[list-dark](screens/list-dark.png)**: Dark mode
 - **[list-tested-light](screens/list-tested-light.png)**: After the first successful test: one button, “New alarm”
-- list-empty-light: No alarm yet
-- list-empty-dark: The same in the dark
-- list-all-off-light: Every alarm is off
-- list-all-off-dark: The same in the dark
-- list-skipped-light: The next alarm skips tomorrow
-- list-snoozed-light: An alarm is snoozed
-- nap-running-light: A nap is running
-- nap-running-dark: The same in the dark
-- list-permission-missing-light: Alarms can’t ring: a needed permission is missing
-- list-permission-missing-dark: The same in the dark
-- list-two-permissions-missing-light: Two are missing
-- list-ringing-channel-blocked-light: The notification type is switched off in Android
-- list-alarm-problem-light: One alarm can’t use its camera; another used its replacement this morning
-- list-deleted-light: An alarm was deleted, with “Undo”
-- list-saved-light: An alarm was saved and switched on
+- **[list-empty-light](screens/list-empty-light.png)**: No alarm yet
+- **[list-empty-dark](screens/list-empty-dark.png)**: The same in the dark
+- **[list-all-off-light](screens/list-all-off-light.png)**: Every alarm is off
+- **[list-all-off-dark](screens/list-all-off-dark.png)**: The same in the dark
+- **[list-skipped-light](screens/list-skipped-light.png)**: The next alarm skips tomorrow
+- **[list-snoozed-light](screens/list-snoozed-light.png)**: An alarm is snoozed
+- **[list-snoozed-switch-off-light](screens/list-snoozed-switch-off-light.png)**: Switching off a snoozed alarm
+- **[nap-running-light](screens/nap-running-light.png)**: A nap is running
+- **[nap-running-dark](screens/nap-running-dark.png)**: The same in the dark
+- **[list-permission-missing-light](screens/list-permission-missing-light.png)**: Alarms can’t ring: a needed permission is missing
+- **[list-permission-missing-dark](screens/list-permission-missing-dark.png)**: The same in the dark
+- **[list-two-permissions-missing-light](screens/list-two-permissions-missing-light.png)**: Two are missing
+- **[list-ringing-channel-blocked-light](screens/list-ringing-channel-blocked-light.png)**: The notification type is switched off in Android
+- **[list-alarm-problem-light](screens/list-alarm-problem-light.png)**: One alarm can’t use its camera; another used its replacement this morning
+- **[list-missed-light](screens/list-missed-light.png)**: The phone cut the last alarm off
+- **[list-low-volume-light](screens/list-low-volume-light.png)**: The alarm volume is very low
+- **[list-do-not-disturb-dark](screens/list-do-not-disturb-dark.png)**: Do Not Disturb blocks alarms
+- **[list-deleted-light](screens/list-deleted-light.png)**: An alarm was deleted, with “Undo”
+- **[list-saved-light](screens/list-saved-light.png)**: An alarm was saved and switched on
 
 **Alarm editor**
 
@@ -57,89 +61,93 @@ have one version, whatever the phone is set to.
 - **[editor-replacement-light](screens/editor-replacement-light.png)**: Replacement challenge opened
 - **[editor-camera-missing-light](screens/editor-camera-missing-light.png)**: A chosen challenge needs the camera
 - **[editor-camera-missing-dark](screens/editor-camera-missing-dark.png)**: The same in the dark
-- editor-new-light: A new alarm: no days yet
-- editor-skipped-light: An alarm that skips its next day
-- editor-choose-challenge-light: Choosing a challenge
-- editor-choose-challenge-dark: The same in the dark
-- editor-random-light: One of several, at random
-- editor-activity-light: Activity: kind and number of steps
-- editor-scan-text-light: Scan text: a word or your own label
-- editor-qr-barcode-light: QR / barcode: no code scanned yet
-- editor-qr-barcode-scanned-light: A code is scanned
-- editor-cannot-save-light: Saving isn’t possible yet, and why
-- editor-save-changes-light: “Save changes?”
-- editor-save-changes-dark: The same in the dark
+- **[editor-new-light](screens/editor-new-light.png)**: A new alarm: no days yet
+- **[editor-skipped-light](screens/editor-skipped-light.png)**: An alarm that skips its next day
+- **[editor-choose-challenge-light](screens/editor-choose-challenge-light.png)**: Choosing a challenge
+- **[editor-choose-challenge-dark](screens/editor-choose-challenge-dark.png)**: The same in the dark
+- **[editor-random-light](screens/editor-random-light.png)**: One of several, at random
+- **[editor-activity-light](screens/editor-activity-light.png)**: Activity: kind and number of steps
+- **[editor-scan-text-light](screens/editor-scan-text-light.png)**: Scan text: a word or your own label
+- **[editor-qr-barcode-light](screens/editor-qr-barcode-light.png)**: QR / barcode: no code scanned yet
+- **[editor-qr-barcode-scanned-light](screens/editor-qr-barcode-scanned-light.png)**: A code is scanned
+- **[editor-cannot-save-light](screens/editor-cannot-save-light.png)**: Saving isn’t possible yet, and why
+- **[editor-save-changes-light](screens/editor-save-changes-light.png)**: “Save changes?”
+- **[editor-save-changes-dark](screens/editor-save-changes-dark.png)**: The same in the dark
 
 **Registering a code or text**
 
-- register-text-light: Pointing at a label
-- register-text-dark: The same in the dark
-- register-text-nothing-light: No text found for a while
-- register-code-light: Pointing at a code
-- register-code-found-light: A code was read
-- register-no-camera-light: The camera isn’t allowed
+- **[register-text-light](screens/register-text-light.png)**: Pointing at a label
+- **[register-text-dark](screens/register-text-dark.png)**: The same in the dark
+- **[register-text-nothing-light](screens/register-text-nothing-light.png)**: No text found for a while
+- **[register-text-found-light](screens/register-text-found-light.png)**: A label was read
+- **[register-text-test-light](screens/register-text-test-light.png)**: One test scan before it counts
+- **[register-text-works-light](screens/register-text-works-light.png)**: The test scan worked
+- **[register-text-too-short-light](screens/register-text-too-short-light.png)**: Too few letters
+- **[register-code-light](screens/register-code-light.png)**: Pointing at a code
+- **[register-code-found-light](screens/register-code-found-light.png)**: A code was read
+- **[register-no-camera-light](screens/register-no-camera-light.png)**: The camera isn’t allowed
 
 **First launch and permissions**
 
-- first-launch-light: The first screen
-- first-launch-dark: The same in the dark
-- permissions-light: What alarms need, and what some challenges need
-- permissions-dark: The same in the dark
-- permissions-light-end: Scrolled to the end
-- permissions-refused-light: Refused for good: the way goes through Android’s settings
-- permissions-ready-light: Everything needed is there: “Set your first alarm”
-- permissions-ready-dark: The same in the dark
+- **[first-launch-light](screens/first-launch-light.png)**: The first screen
+- **[first-launch-dark](screens/first-launch-dark.png)**: The same in the dark
+- **[permissions-light](screens/permissions-light.png)**: What alarms need, and what some challenges need
+- **[permissions-dark](screens/permissions-dark.png)**: The same in the dark
+- **[permissions-light-end](screens/permissions-light-end.png)**: Scrolled to the end
+- **[permissions-refused-light](screens/permissions-refused-light.png)**: Refused for good: the way goes through Android’s settings
+- **[permissions-ready-light](screens/permissions-ready-light.png)**: Everything needed is there: “Set your first alarm”
+- **[permissions-ready-dark](screens/permissions-ready-dark.png)**: The same in the dark
 
 **Nap timer**
 
-- nap-light: Choosing a length
-- nap-dark: The same in the dark
-- nap-open-running-light: Opened while a nap runs
+- **[nap-light](screens/nap-light.png)**: Choosing a length
+- **[nap-dark](screens/nap-dark.png)**: The same in the dark
+- **[nap-open-running-light](screens/nap-open-running-light.png)**: Opened while a nap runs
 
 **Statistics**
 
-- statistics-light: Streak, averages, last 14 days
-- statistics-dark: The same in the dark
-- statistics-light-end: Scrolled: colours and days
-- statistics-dark-end: The same in the dark
-- statistics-empty-light: Nothing to show yet
-- statistics-empty-dark: The same in the dark
+- **[statistics-light](screens/statistics-light.png)**: Streak, averages, last 14 days
+- **[statistics-dark](screens/statistics-dark.png)**: The same in the dark
+- **[statistics-light-end](screens/statistics-light-end.png)**: Scrolled: colours and days
+- **[statistics-dark-end](screens/statistics-dark-end.png)**: The same in the dark
+- **[statistics-empty-light](screens/statistics-empty-light.png)**: Nothing to show yet
+- **[statistics-empty-dark](screens/statistics-empty-dark.png)**: The same in the dark
 
 **Settings**
 
-- settings-light: Settings
-- settings-dark: The same in the dark
-- settings-light-end: Scrolled to the end
-- settings-colors-light: Choosing a colour set, with a preview
-- settings-colors-dark: The same in the dark
-- settings-bedtime-light: Bedtime reminder on
-- settings-saved-file-light: Alarms saved to a file
-- settings-loaded-partly-light: A file loaded, one alarm skipped
-- settings-file-error-light: The wrong file
+- **[settings-light](screens/settings-light.png)**: Settings
+- **[settings-dark](screens/settings-dark.png)**: The same in the dark
+- **[settings-light-end](screens/settings-light-end.png)**: Scrolled to the end
+- **[settings-colors-light](screens/settings-colors-light.png)**: Choosing a colour set, with a preview
+- **[settings-colors-dark](screens/settings-colors-dark.png)**: The same in the dark
+- **[settings-bedtime-light](screens/settings-bedtime-light.png)**: Bedtime reminder on
+- **[settings-saved-file-light](screens/settings-saved-file-light.png)**: Alarms saved to a file
+- **[settings-loaded-partly-light](screens/settings-loaded-partly-light.png)**: A file loaded, one alarm skipped
+- **[settings-file-error-light](screens/settings-file-error-light.png)**: The wrong file
 
 **Ringing with Math**
 
-- ringing-loading: The first moment, before the alarm is read
-- ringing-math-start: The first sum
-- ringing-math-typed: An answer typed
-- ringing-math-right: Right
-- ringing-math-wrong: Wrong
-- ringing-math-nearly-done: One to go
-- ringing-math-3d-not-yet: Before 3D has started
-- ringing-math-3d-dropped-out: After 3D has stopped
-- ringing-math-getting-louder: Nobody has touched it for 20 seconds
+- **[ringing-loading](screens/ringing-loading.png)**: The first moment, before the alarm is read
+- **[ringing-math-start](screens/ringing-math-start.png)**: The first sum
+- **[ringing-math-typed](screens/ringing-math-typed.png)**: An answer typed
+- **[ringing-math-right](screens/ringing-math-right.png)**: Right
+- **[ringing-math-wrong](screens/ringing-math-wrong.png)**: Wrong
+- **[ringing-math-nearly-done](screens/ringing-math-nearly-done.png)**: One to go
+- **[ringing-math-3d-not-yet](screens/ringing-math-3d-not-yet.png)**: Before 3D has started
+- **[ringing-math-3d-dropped-out](screens/ringing-math-3d-dropped-out.png)**: After 3D has stopped
+- **[ringing-math-getting-louder](screens/ringing-math-getting-louder.png)**: Nobody has touched it for 20 seconds
 
 **Ringing with the other challenges**
 
-- ringing-phrase-start: Type a phrase, keyboard open
-- ringing-phrase-typing: Halfway
-- ringing-phrase-wrong: A mistake
-- ringing-phrase-paste: Pasting isn’t allowed
-- ringing-memory-watch: Memory: watch
-- ringing-memory-tap: Memory: your turn
-- ringing-memory-wrong: Memory: wrong tile
-- ringing-shake-start: Shake
-- ringing-shake-nearly-done: Shake, nearly done
+- **[ringing-phrase-start](screens/ringing-phrase-start.png)**: Type a phrase, keyboard open
+- **[ringing-phrase-typing](screens/ringing-phrase-typing.png)**: Halfway
+- **[ringing-phrase-wrong](screens/ringing-phrase-wrong.png)**: A mistake
+- **[ringing-phrase-paste](screens/ringing-phrase-paste.png)**: Pasting isn’t allowed
+- **[ringing-memory-watch](screens/ringing-memory-watch.png)**: Memory: watch
+- **[ringing-memory-tap](screens/ringing-memory-tap.png)**: Memory: your turn
+- **[ringing-memory-wrong](screens/ringing-memory-wrong.png)**: Memory: wrong tile
+- **[ringing-shake-start](screens/ringing-shake-start.png)**: Shake
+- **[ringing-shake-nearly-done](screens/ringing-shake-nearly-done.png)**: Shake, nearly done
 - **[ringing-activity-squats-start](screens/ringing-activity-squats-start.png)**: Squats
 - **[ringing-activity-squats-nearly-done](screens/ringing-activity-squats-nearly-done.png)**: Squats, nearly done
 - **[ringing-activity-steps-start](screens/ringing-activity-steps-start.png)**: Steps
@@ -155,63 +163,63 @@ have one version, whatever the phone is set to.
 - **[ringing-color-hunt-too-dark](screens/ringing-color-hunt-too-dark.png)**: Too dark to grade
 - **[ringing-color-hunt-too-dark-offer](screens/ringing-color-hunt-too-dark-offer.png)**: Still too dark after 20 seconds
 - **[ringing-color-hunt-flashlight](screens/ringing-color-hunt-flashlight.png)**: Flashlight on
-- ringing-ocr-word-hunt-start: Scan text: find a word
-- ringing-ocr-word-hunt-wrong: Words found, none fits
-- ringing-ocr-registered-text: Scan text: your own label
-- ringing-ocr-done: The word was found
-- ringing-qr-start: QR / barcode
-- ringing-qr-wrong-code: Another code
-- ringing-qr-done: The right code
+- **[ringing-ocr-word-hunt-start](screens/ringing-ocr-word-hunt-start.png)**: Scan text: find a word
+- **[ringing-ocr-word-hunt-wrong](screens/ringing-ocr-word-hunt-wrong.png)**: Words found, none fits
+- **[ringing-ocr-registered-text](screens/ringing-ocr-registered-text.png)**: Scan text: your own label
+- **[ringing-ocr-done](screens/ringing-ocr-done.png)**: The word was found
+- **[ringing-qr-start](screens/ringing-qr-start.png)**: QR / barcode
+- **[ringing-qr-wrong-code](screens/ringing-qr-wrong-code.png)**: Another code
+- **[ringing-qr-done](screens/ringing-qr-done.png)**: The right code
 
 **Ringing, whatever the challenge**
 
-- ringing-chain-start: First of several
-- ringing-chain-second: The second one
-- ringing-backup-from-start: The replacement from the start, and why
-- ringing-backup-halfway: The replacement takes over halfway
-- ringing-snooze-needs-challenge: Solving for a snooze
-- ringing-no-snooze-left: No snoozes left
-- ringing-snooze-failed: The snooze couldn’t be stored: it keeps ringing
-- ringing-emergency-short-tap: Emergency stop tapped: “Keep holding”
-- ringing-emergency-holding: Held for two seconds
-- ringing-emergency-asking: The question
-- ringing-emergency-wrong: A wrong answer there
-- ringing-emergency-after-15-min: After 15 minutes one tap is enough
-- ringing-screen-reader: Shake with a screen reader on: Math instead
-- ringing-before-first-unlock: After a restart, before the phone is unlocked
-- ringing-after-sunrise: Right after the sunrise screen
-- ringing-why: Why it rings: “Snooze is over”
+- **[ringing-chain-start](screens/ringing-chain-start.png)**: First of several
+- **[ringing-chain-second](screens/ringing-chain-second.png)**: The second one
+- **[ringing-backup-from-start](screens/ringing-backup-from-start.png)**: The replacement from the start, and why
+- **[ringing-backup-halfway](screens/ringing-backup-halfway.png)**: The replacement takes over halfway
+- **[ringing-snooze-needs-challenge](screens/ringing-snooze-needs-challenge.png)**: Solving for a snooze
+- **[ringing-no-snooze-left](screens/ringing-no-snooze-left.png)**: No snoozes left
+- **[ringing-snooze-failed](screens/ringing-snooze-failed.png)**: The snooze couldn’t be stored: it keeps ringing
+- **[ringing-emergency-short-tap](screens/ringing-emergency-short-tap.png)**: Emergency stop tapped: “Keep holding”
+- **[ringing-emergency-holding](screens/ringing-emergency-holding.png)**: Held for two seconds
+- **[ringing-emergency-asking](screens/ringing-emergency-asking.png)**: The question
+- **[ringing-emergency-wrong](screens/ringing-emergency-wrong.png)**: A wrong answer there
+- **[ringing-emergency-after-15-min](screens/ringing-emergency-after-15-min.png)**: After 15 minutes one tap is enough
+- **[ringing-screen-reader](screens/ringing-screen-reader.png)**: Shake with a screen reader on: Math instead
+- **[ringing-before-first-unlock](screens/ringing-before-first-unlock.png)**: After a restart, before the phone is unlocked
+- **[ringing-after-sunrise](screens/ringing-after-sunrise.png)**: Right after the sunrise screen
+- **[ringing-why](screens/ringing-why.png)**: Why it rings: “Snooze is over”
 
 **When it’s over**
 
-- up-solved: You’re up
-- up-wake-up-check: You’re up, a wake-up check follows
-- up-snoozed: Snoozed
-- up-emergency: After the emergency stop
-- up-nap: After a nap
-- up-test: After a test
-- up-next-alarm: A second alarm rings in two seconds
+- **[up-solved](screens/up-solved.png)**: You’re up
+- **[up-wake-up-check](screens/up-wake-up-check.png)**: You’re up, a wake-up check follows
+- **[up-snoozed](screens/up-snoozed.png)**: Snoozed
+- **[up-emergency](screens/up-emergency.png)**: After the emergency stop
+- **[up-nap](screens/up-nap.png)**: After a nap
+- **[up-test](screens/up-test.png)**: After a test
+- **[up-next-alarm](screens/up-next-alarm.png)**: A second alarm rings in two seconds
 
 **Before and after the alarm**
 
-- sunrise-start: Sunrise, start
-- sunrise-middle: Sunrise, middle
-- sunrise-end: Sunrise, end
-- wake-check: “Are you up?”
-- wake-check-last-seconds: The last ten seconds
+- **[sunrise-start](screens/sunrise-start.png)**: Sunrise, start
+- **[sunrise-middle](screens/sunrise-middle.png)**: Sunrise, middle
+- **[sunrise-end](screens/sunrise-end.png)**: Sunrise, end
+- **[wake-check](screens/wake-check.png)**: “Are you up?”
+- **[wake-check-last-seconds](screens/wake-check-last-seconds.png)**: The last ten seconds
 
 **Outside the app**
 
-- notifications-light: All notifications, light
-- notifications-dark: All notifications, dark
-- notification-ringing-popup: The ringing notification over another app
-- widget-light: Widget in two sizes, light
-- widget-dark: Widget, dark
-- widget-no-alarm: Widget without an alarm
-- tile: Quick settings tile, on and off
-- launcher-icon: Launcher icon: circle, square, one colour
-- start-screen-light: Start screen, light
-- start-screen-dark: Start screen, dark
+- **[notifications-light](screens/notifications-light.png)**: All notifications, light
+- **[notifications-dark](screens/notifications-dark.png)**: All notifications, dark
+- **[notification-ringing-popup](screens/notification-ringing-popup.png)**: The ringing notification over another app
+- **[widget-light](screens/widget-light.png)**: Widget in two sizes, light
+- **[widget-dark](screens/widget-dark.png)**: Widget, dark
+- **[widget-no-alarm](screens/widget-no-alarm.png)**: Widget without an alarm
+- **[tile](screens/tile.png)**: Quick settings tile, on and off
+- **[launcher-icon](screens/launcher-icon.png)**: Launcher icon: circle, square, one colour
+- **[start-screen-light](screens/start-screen-light.png)**: Start screen, light
+- **[start-screen-dark](screens/start-screen-dark.png)**: Start screen, dark
 
 **Once more, for what changes**
 
@@ -237,6 +245,80 @@ have one version, whatever the phone is set to.
 - **[without-3d-editor-dark](screens/without-3d-editor-dark.png)**
 - **[without-3d-ringing-color-hunt](screens/without-3d-ringing-color-hunt.png)**
 - **[without-3d-ringing-activity](screens/without-3d-ringing-activity.png)**
+- **[large-text-small-phone-ringing-math](screens/large-text-small-phone-ringing-math.png)**
+- **[large-text-small-phone-ringing-math-end](screens/large-text-small-phone-ringing-math-end.png)**
+- **[large-text-small-phone-ringing-emergency-asking](screens/large-text-small-phone-ringing-emergency-asking.png)**
+- **[large-text-small-phone-ringing-phrase](screens/large-text-small-phone-ringing-phrase.png)**
+- **[large-text-small-phone-ringing-phrase-wrong](screens/large-text-small-phone-ringing-phrase-wrong.png)**
+- **[large-text-small-phone-ringing-memory](screens/large-text-small-phone-ringing-memory.png)**
+- **[large-text-small-phone-ringing-memory-end](screens/large-text-small-phone-ringing-memory-end.png)**
+- **[large-text-small-phone-ringing-shake](screens/large-text-small-phone-ringing-shake.png)**
+- **[large-text-small-phone-ringing-scan-text](screens/large-text-small-phone-ringing-scan-text.png)**
+- **[large-text-small-phone-ringing-scan-text-end](screens/large-text-small-phone-ringing-scan-text-end.png)**
+- **[large-text-small-phone-ringing-qr](screens/large-text-small-phone-ringing-qr.png)**
+- **[large-text-small-phone-ringing-loading](screens/large-text-small-phone-ringing-loading.png)**
+- **[large-text-small-phone-up-wake-up-check](screens/large-text-small-phone-up-wake-up-check.png)**
+- **[large-text-small-phone-up-snoozed](screens/large-text-small-phone-up-snoozed.png)**
+- **[large-text-small-phone-up-emergency](screens/large-text-small-phone-up-emergency.png)**
+- **[large-text-small-phone-up-test](screens/large-text-small-phone-up-test.png)**
+- **[large-text-small-phone-sunrise](screens/large-text-small-phone-sunrise.png)**
+- **[large-text-small-phone-wake-check](screens/large-text-small-phone-wake-check.png)**
+- **[large-text-small-phone-list-empty-dark](screens/large-text-small-phone-list-empty-dark.png)**
+- **[large-text-small-phone-list-permission-missing-light](screens/large-text-small-phone-list-permission-missing-light.png)**
+- **[large-text-small-phone-list-snoozed-switch-off-light](screens/large-text-small-phone-list-snoozed-switch-off-light.png)**
+- **[large-text-small-phone-list-saved-light](screens/large-text-small-phone-list-saved-light.png)**
+- **[large-text-small-phone-editor-choose-challenge-light](screens/large-text-small-phone-editor-choose-challenge-light.png)**
+- **[large-text-small-phone-editor-save-changes-light](screens/large-text-small-phone-editor-save-changes-light.png)**
+- **[large-text-small-phone-editor-activity-light](screens/large-text-small-phone-editor-activity-light.png)**
+- **[large-text-small-phone-editor-cannot-save-light](screens/large-text-small-phone-editor-cannot-save-light.png)**
+- **[large-text-small-phone-register-text-light](screens/large-text-small-phone-register-text-light.png)**
+- **[large-text-small-phone-register-text-found-light](screens/large-text-small-phone-register-text-found-light.png)**
+- **[large-text-small-phone-first-launch-light](screens/large-text-small-phone-first-launch-light.png)**
+- **[large-text-small-phone-first-launch-light-end](screens/large-text-small-phone-first-launch-light-end.png)**
+- **[large-text-small-phone-permissions-light](screens/large-text-small-phone-permissions-light.png)**
+- **[large-text-small-phone-permissions-light-end](screens/large-text-small-phone-permissions-light-end.png)**
+- **[large-text-small-phone-nap-light](screens/large-text-small-phone-nap-light.png)**
+- **[large-text-small-phone-nap-light-end](screens/large-text-small-phone-nap-light-end.png)**
+- **[large-text-small-phone-statistics-light](screens/large-text-small-phone-statistics-light.png)**
+- **[large-text-small-phone-statistics-dark-middle](screens/large-text-small-phone-statistics-dark-middle.png)**
+- **[large-text-small-phone-settings-light](screens/large-text-small-phone-settings-light.png)**
+- **[large-text-small-phone-settings-colors-light](screens/large-text-small-phone-settings-colors-light.png)**
+- **[large-text-small-phone-widget-light](screens/large-text-small-phone-widget-light.png)**
+- **[twelve-hour-clock-list-light](screens/twelve-hour-clock-list-light.png)**
+- **[twelve-hour-clock-ringing-math](screens/twelve-hour-clock-ringing-math.png)**
+- **[twelve-hour-clock-up-solved](screens/twelve-hour-clock-up-solved.png)**
+- **[twelve-hour-clock-widget-light](screens/twelve-hour-clock-widget-light.png)**
+- **[turned-ringing-math](screens/turned-ringing-math.png)**
+- **[turned-ringing-emergency-asking](screens/turned-ringing-emergency-asking.png)**
+- **[turned-ringing-phrase](screens/turned-ringing-phrase.png)**
+- **[turned-ringing-memory](screens/turned-ringing-memory.png)**
+- **[turned-ringing-shake](screens/turned-ringing-shake.png)**
+- **[turned-ringing-scan-text](screens/turned-ringing-scan-text.png)**
+- **[turned-up-solved](screens/turned-up-solved.png)**
+- **[turned-sunrise](screens/turned-sunrise.png)**
+- **[turned-wake-check](screens/turned-wake-check.png)**
+- **[turned-list-empty-light](screens/turned-list-empty-light.png)**
+- **[turned-register-text-light](screens/turned-register-text-light.png)**
+- **[turned-nap-dark](screens/turned-nap-dark.png)**
+- **[turned-first-launch-light](screens/turned-first-launch-light.png)**
+- **[turned-settings-colors-light](screens/turned-settings-colors-light.png)**
+- **[still-ringing-math-wrong](screens/still-ringing-math-wrong.png)**
+- **[still-ringing-memory-watch](screens/still-ringing-memory-watch.png)**
+- **[still-ringing-shake](screens/still-ringing-shake.png)**
+- **[still-ringing-phrase](screens/still-ringing-phrase.png)**
+- **[still-ringing-scan-text](screens/still-ringing-scan-text.png)**
+- **[still-up-solved](screens/still-up-solved.png)**
+- **[still-up-snoozed](screens/still-up-snoozed.png)**
+- **[still-sunrise](screens/still-sunrise.png)**
+- **[still-wake-check](screens/still-wake-check.png)**
+- **[still-nap-light](screens/still-nap-light.png)**
+- **[still-first-launch-light](screens/still-first-launch-light.png)**
+- **[without-3d-up-solved](screens/without-3d-up-solved.png)**
+- **[without-3d-up-snoozed](screens/without-3d-up-snoozed.png)**
+- **[without-3d-sunrise](screens/without-3d-sunrise.png)**
+- **[without-3d-wake-check](screens/without-3d-wake-check.png)**
+- **[without-3d-nap-light](screens/without-3d-nap-light.png)**
+- **[without-3d-settings-colors-light](screens/without-3d-settings-colors-light.png)**
 <!-- list:end -->
 
 ## The idea
@@ -474,3 +556,61 @@ Message when found: "Found it: 96 %", not "You're up!", because a chain may go o
 
 Made to be read from two metres: the number still to go is the biggest thing in the app. Below it, four segments. Above it, what to do and
 where the phone should be. "Quieter while you work" says why the alarm got softer.
+
+### Math
+
+The sum with an empty box behind it, then the number keys, then "Submit". The box is an outline, dark while you type, light with
+✓ when right, tilted and dark with ✕ for 0.7 s when wrong. Then comes a new sum. The message line always says how many are left: "3 sums to go",
+"Correct! 2 to go", "Not quite. Still 2 to go". "Submit" has quiet text until something is typed. From 130 % text on, a ✓
+key in the keypad's empty corner replaces "Submit", so that the sum stays in sight, and a long sum puts its box on a second line.
+
+### Type a phrase
+
+The sentence is the field: what's typed is marked light, the first wrong letter stands on a dark plate, the rest after it is
+underlined. It counts as soon as it is right; Enter checks it earlier. Capitals only matter on Hard (R-361). Big text shows
+the word to check beside the clock, because the keyboard leaves no room elsewhere.
+
+### Memory
+
+While you watch, the tiles are outlines; when it's your turn they are dark. A lit tile is light in both. "Show again" only
+appears on your turn. At 200 % text it is reached by scrolling.
+
+### Shake, Scan text and QR / barcode
+
+Shake is Activity with one more bar, "How hard", with its mark at 60 %. Scan text and QR / barcode are one screen: what to find, one message,
+the camera picture with a frame around everything that was read and ✓ at what fits, and the flashlight.
+
+### Emergency stop
+
+Holding for 3 s opens "Solve this to stop the alarm" with one sum, "This will show in your statistics.", "Stop the alarm" and
+"Back to the challenge". The alarm keeps ringing until the sum is right. A short tap says "Keep holding". After 15 minutes a tap
+opens it.
+
+### When it's over
+
+One big word, one sentence, up to three facts, one button: "You're up", "Alarm stopped", "Nap's over", "It rang" after a test,
+"Next alarm" when another one follows at once. "Snoozed" is dark and the digits sleep again.
+
+### Sunrise and "Are you up?"
+
+The sunrise is the same in all sets and goes from almost black to almost white. Its text is light up to 51 % and black
+above, so that it can be read at every moment. If the alarm rings after it, the first two seconds keep the bright ground. In "Are you up?" the
+digits slowly lie down during the 60 seconds, and "I'm up" is the biggest button in the app.
+
+### Registering, first launch, permissions, nap, statistics, settings
+
+A code or text is scanned twice: once to register it, once to prove that it works. The first launch is one screen, and it names the emergency stop
+before the first alarm exists. Permissions come in two groups, needed by every alarm and needed by some challenges, and use the
+switch's shape: standing is allowed, lying is missing. Nap offers six lengths with 20 minutes picked. Statistics show one column for
+each of the last 14 days: a standing bar for getting up, a lying one for an emergency stop, a ring for each snooze. The colour set is picked in the
+settings from three cards that each show dark, light and ringing, and the whole page changes at once.
+
+### Outside the app
+
+Notifications and the quick settings tile keep Android's own look. The widget uses the set's colours. The launcher icon and the start
+screen are the same for every set: a 0 that has fallen over and a 7 that stands.
+
+## What to avoid
+
+Besides the brief's own list, these kept coming back while drawing: a row of three small icon lines under every big word; a
+large empty area above the digits; an outlined box for every second button.

@@ -28,6 +28,7 @@
   LINES[9] = LINES[6].map((l) => l.map(([x, y]) => [-x, -y]));
   const ORDER = '0123456789'.split('');
   const path = (d) => LINES[d].map((l) => 'M' + l.map((p) => p[0].toFixed(1) + ' ' + (-p[1]).toFixed(1)).join('L')).join('');
+  window.digitPath = path; /* the middle line of a digit; 33.6 thick it is the digit itself. Also for the launcher icon */
 
   /* The texture the shader reads: for every point, how far it is from the digit's line. One digit is 64 × 104 texels. */
   const atlas = () => {
@@ -65,6 +66,7 @@
       if (i > 3) {
         const k = i - 4;
         if (s.pose === 'sleep') return pose((n === 4 ? 214 : 158) + k * 29, 13, 54 - k * 8);
+        if (s.pose === 'rise') { const q = clamp(s.progress * 1.25 - 0.1, 0, 1); return pose(c + (k ? 16 : -16) * (1 - q), 13 + (27 + 52 * k) * q, 66 * (1 - q)); }
         if (standing >= n) return pose(c, 40 + k * 52, 0);
         return pose(c + (k ? 9 : -9) * Math.sin(t * 2.3 + k), 13 + 92 * lift * Math.abs(Math.sin(t * 3.1 + k * 1.3)), 0);
       }
@@ -79,12 +81,12 @@
       }
       if (s.pose === 'rise') {                                    /* sunrise: all of them, slowly and together */
         const q = clamp(s.progress * 1.25 - place * 0.08, 0, 1), a = (i % 2 ? 1 : -1) * 90 * (1 - q) * D;
-        return pose(X[i], foot(a), (i % 2 ? 20 : -20) * (1 - q), a);
+        return pose(X[i], foot(a), (i % 2 ? 36 : -36) * (1 - q), a);
       }
       if (place < standing) return pose(X[i], 66, 0, 0, Math.sin(t * 0.8 + i) * 9 * D);
       if (s.partial && place === standing) {                      /* the one that's getting up, as far as the count is */
         const q = parts - standing, a = (i % 2 ? 1 : -1) * (86 - 70 * q) * D + Math.sin(t * 3 + i) * 2.5 * D;
-        return pose(X[i], foot(a), 0, a);
+        return pose(X[i] + [24, 8, -8, -24][i] * (1 - q), foot(a), 46 * (1 - q), a);
       }
       const w = t * 5.6 + i * 1.9, a = ([-30, 36, -28, 26][i] + 24 * Math.sin(w * 0.5 + 0.7)) * D, hop = Math.abs(Math.sin(w)) * lift;
       const x = n === 4 ? [74, 146, 244, 316][i] : [0, 91, 190, 284][i];

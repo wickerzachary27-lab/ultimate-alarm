@@ -24,20 +24,32 @@
   P.switch = (on, name, act) => `<button class="switch" role="switch" aria-checked="${!!on}" aria-label="${esc(name)}" data-do="${act || ''}"><i></i></button>`;
   P.seg = (name, options, value, act, cls = '') => `<div class="seg ${cls}" role="radiogroup" aria-label="${esc(name)}">${options.map(([v, text]) => `<button role="radio" aria-checked="${v === value}" data-do="${act}:${v}">${esc(text)}</button>`).join('')}</div>`;
   P.scene = (w, h, units, floor, style = '') => `<div class="scene" data-units="${units}" data-floor="${floor}" style="width:${w}px;height:${h}px;${style}" aria-hidden="true" data-keep="scene"><canvas></canvas><canvas></canvas></div>`;
-  P.say = (kind, text, size = 't20') => text ? `<p class="say ${kind} ${size}" role="status">${icon({ hint: 'hint', wrong: 'cross', right: 'check', quiet: 'quiet' }[kind])}<span>${text}</span></p>` : '';
-  P.keys = (act, left = '') => `<div class="keys">${'123456789'.split('').concat([left, '0', '⌫']).map((k) => k === '' ? '<span></span>' : k === '⌫' ? `<button data-key="⌫" data-do="${act}:⌫" aria-label="Delete">${icon('erase', 32)}</button>` : `<button data-key="${k}" data-do="${act}:${k}"><span>${k}</span></button>`).join('')}</div>`;
+  P.say = (kind, text, size = 't20') => text ? `<p class="say ${kind} ${size}" role="status">${kind === 'plain' ? '' : icon({ hint: 'hint', wrong: 'cross', right: 'check', quiet: 'quiet', loud: 'sound' }[kind])}<span>${text}</span></p>` : '';
+  P.keys = (act, left = '', okName = 'Submit') => `<div class="keys">${'123456789'.split('').concat([left, '0', '⌫']).map((k) => k === '' ? '<span></span>' : k === '✓' ? `<button data-do="submit" aria-label="${esc(okName)}" class="ok">${icon('check', 34, 'style="stroke-width:3.4"')}</button>` : k === '⌫' ? `<button data-key="⌫" data-do="${act}:⌫" aria-label="Delete">${icon('erase', 32)}</button>` : `<button data-key="${k}" data-do="${act}:${k}"><span>${k}</span></button>`).join('')}</div>`;
   /* Snooze and emergency stop: always these two, always at the bottom. */
   P.exits = (s, o = {}) => {
-    const sn = s.snooze ?? { min: 10, left: 2 }, hold = s.holding ? 'Keep holding' : 'Hold 3 s for emergency stop', free = s.free ?? '15 min';
-    const a = sn.left === 0 ? '<button class="out-btn snooze" disabled style="box-shadow:none;font-weight:500">No snoozes left</button>'
-      : `<button class="out-btn snooze" data-do="snooze">${s.moving ? 'Hold to snooze' : 'Snooze'} ${sn.min}&nbsp;min${o.big ? `, <span class="nb">${sn.left} left</span>` : `<small>${sn.left} left</small>`}</button>`;
+    const sn = s.snooze ?? { min: 10, left: 2 }, hold = s.holding || s.tapped ? 'Keep holding' : 'Hold 3 s for emergency stop', free = s.free ?? '15 min', left = `${sn.left}&nbsp;left${sn.solve ? ', solve&nbsp;first' : ''}`;
+    const a = s.solving ? '<button class="out-btn snooze" data-do="solving">Switch it off instead</button>'
+      : sn.left === 0 ? '<button class="out-btn snooze" disabled style="box-shadow:none;font-weight:500">No snoozes left</button>'
+      : `<button class="out-btn snooze" data-do="snooze">${s.moving ? 'Hold to snooze' : 'Snooze'} ${sn.min}&nbsp;min${o.big ? `, ${left}` : `<small>${left}</small>`}</button>`;
     const text = free === 'now' ? 'Emergency stop<small>Tap to stop the alarm</small>' : `${hold}<small>or just tap, in ${free}</small>`;
-    return `<div class="exits">${a}<button class="out-btn stop" data-hold="1">${text}<span class="fill" aria-hidden="true" style="--hold:${s.holding || 0}%"><span>${text}</span></span></button></div>`;
+    return `<div class="exits">${a}<button class="out-btn stop ${s.tapped ? 'tapped' : ''}" data-hold="1">${text}<span class="fill" aria-hidden="true" style="--hold:${s.holding || 0}%"><span>${text}</span></span></button></div>`;
   };
   /* With big text the clock keeps the small digits beside it, and the name moves below the task (P.about). */
-  P.bigHead = (s, o) => `<div class="head" style="align-items:center;height:64px"><p class="t36 b">${P.time(s.now, o)}</p>${P.scene(128, 62, 410, 180)}</div>`;
+  P.bigHead = (s, o) => `<div class="head" style="align-items:center;height:64px"><p class="t36 b">${P.time(s.now, o)}</p>${P.calm(s)}${P.scene(128, 62, 410, 180)}</div>`;
   P.about = (s) => `<p class="t16 task" style="padding-top:4px">${esc(s.label)}${s.why ? `<br>${esc(s.why)}` : ''}</p>`;
-  P.head = (s, o, right = '') => `<div class="head"><p class="t36 b">${P.time(s.now, o)}</p><div class="name"><h1 class="t20 b wrap">${esc(s.label)}</h1>${s.why ? `<p class="t16">${esc(s.why)}</p>` : ''}</div>${right}</div>`;
+  /* Under the clock while ringing: how long it stays quiet, where you are in a chain, and why something is different today. */
+  P.calm = (s) => (s.calm === undefined ? '' : `<span class="calm" role="img" aria-label="Quieter while you work">${icon('quiet', 22)}<i style="--p:${s.calm}%"></i></span>`);
+  P.under = (s) => {
+    const c = s.chain, names = c && c.types.map((t) => UA.TYPES[t][0]), i = c && c.at;
+    return (c ? `<div class="chain" role="group" aria-label="Challenge ${i + 1} of ${c.types.length}"><div>${c.types.map((_, k) => `<i style="--p:${k < i ? 100 : k > i ? 0 : Math.round((s.part || 0) * 100)}%"></i>`).join('')}</div><p class="t16"><b class="b">${i + 1} of ${names.length}: ${names[i]}</b>${i + 1 < names.length ? `, then ${names[i + 1]}` : ''}</p></div>` : '')
+      + (s.note ? `<p class="note t16 ${s.note[2] || ''}" role="status">${icon(s.note[0], 24)}<span>${s.note[1]}</span></p>` : '');
+  };
+  /* Of the whole chain: the digits that stand are done for good. */
+  P.whole = (s, part) => (s.chain ? (s.chain.at + part) / s.chain.types.length : part);
+  /* The digits' room above the task: as wide as the screen, h high, never smaller than the digits need when they hop. */
+  P.stage = (w, h, least = 390, middle = false) => { const units = Math.max(least, (208 * w) / h); return `<div class="stage"><div style="${middle ? `bottom:max(0px, 50% - ${h / 2}px)` : ''}">${P.scene(w, h, Math.round(units), Math.round((h * units) / w - 22))}</div></div>`; };
+  P.head = (s, o, right = '') => `<div class="head"><p class="t36 b">${P.time(s.now, o)}</p>${P.calm(s)}<div class="name"><h1 class="t20 b wrap">${esc(s.label)}</h1>${s.why ? `<p class="t16">${esc(s.why)}</p>` : ''}</div>${right}</div>`;
 
   /* Keeps what's on the page and changes only what's different, so that transitions run. */
   const patch = (a, b) => {
@@ -57,13 +69,15 @@
     const s = structuredClone({ ...(typeof def.state === 'function' ? def.state(o) : def.state), ...(o.state || {}) });
     o.wide = o.w > o.h; o.big = o.font > 1.3;
     root.className = 'ua'; root.style.width = o.w + 'px'; root.style.height = o.h + 'px';
-    let stop = null, room = null, timers = [];
-    const colors = () => LOOK[o.set][s.moment || def.moment || (o.light ? 'light' : 'dark')];
+    let stop = null, room = null, timers = [], gone = false;
+    const colors = () => LOOK[o.set][s.moment || (typeof def.moment === 'function' ? def.moment(s) : def.moment) || (o.light ? 'light' : 'dark')];
     const view = {
       o, s, root, colors,
+      go: (to, state) => { view.stop(); UA.mount(root, to, { ...opt, set: o.set, state }); },
       later: (ms, f) => timers.push(setTimeout(f, ms)),
       set: (more) => { Object.assign(s, more); view.draw(); },
       draw: () => {
+        if (gone) return; /* another screen has taken its place */
         const c = colors();
         root.className = `ua ${o.big ? 'big' : ''} ${o.wide ? 'wide' : ''} ${o.still || o.at !== undefined ? 'still' : ''}`;
         for (const [k, v] of Object.entries(c)) if (typeof v === 'string') root.style.setProperty('--' + k, v);
@@ -95,10 +109,10 @@
       if (!e.target.closest('[data-hold]') || s.free === 'now') return;
       since = performance.now(); const run = () => { s.holding = Math.min(100, (performance.now() - since) / 30); view.draw(); if (s.holding < 100) hold = requestAnimationFrame(run); else if (def.act && def.act.stop) { s.holding = 0; def.act.stop(view); view.draw(); } }; run();
     };
-    root.onpointerup = root.onpointerleave = () => { if (since) { cancelAnimationFrame(hold); since = 0; s.holding = 0; view.draw(); } };
+    root.onpointerup = root.onpointerleave = () => { if (since) { cancelAnimationFrame(hold); s.tapped = performance.now() - since < 600; since = 0; s.holding = 0; view.draw(); if (s.tapped) view.later(2500, () => view.set({ tapped: false })); } };
     root.onpointermove = (e) => def.move && def.move(view, e);
     view.draw(); if (def.start && o.at === undefined) def.start(view);
-    view.stop = () => { if (stop) stop(); timers.forEach(clearTimeout); root.replaceChildren(); root.removeAttribute('style'); };
+    view.stop = () => { gone = true; if (stop) stop(); timers.forEach(clearTimeout); root.replaceChildren(); root.removeAttribute('style'); };
     return view;
   };
 })();
