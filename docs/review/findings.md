@@ -1762,7 +1762,7 @@ Evidence: [editor-new-light-end](pictures/editor-new-light-end.png).xml: checkab
 Suggestion: Make the whole row one switch: Modifier.toggleable(role = Role.Switch) on the Row and onCheckedChange = null on the Switch. Use one shared row for the editor and the settings. Fulfils R-207.
 
 ### U-15 With the phone in a pocket, nothing tells you how many you have done
-Severity: medium · Size: small · Checked: read in the code · Decision: do
+Severity: medium · Size: small · Checked: read in the code · Decision: do, but without the vibration for each move (spec.md, Motion)
 
 Jumping jacks ask for the phone in a pocket, but the count is only on the screen. The person has to guess, or keep taking the phone out, and the touch screen with Snooze on it lies against the leg meanwhile.
 
@@ -3332,7 +3332,7 @@ Evidence: domain/audio/VolumePolicy.kt:25-35. A test gave 0.3 at 29.9 s after th
 Suggestion: Raise the volume over 3 to 5 seconds instead of in one step, and show the state on the ringing screen, for example 'Quieter while you work' with a line that runs out over the last 10 seconds. The 30 % and 30 s of R-203 can stay. The line needs a redraw only while it runs.
 
 ### V-12 Right and wrong differ only in one small line, and your answer vanishes
-Severity: medium · Size: small · Checked: seen on Android 17 (ringing-math-start, ringing-math-wrong, ringing-math-nearly-done); read in the code · Decision: do
+Severity: medium · Size: small · Checked: seen on Android 17 (ringing-math-start, ringing-math-wrong, ringing-math-nearly-done); read in the code · Decision: do; a wrong answer tilts the box instead of laying a digit down (spec.md, Findings)
 
 In Math, 'Solve 3 problems', 'Correct! 1 to go' and 'Not quite — try this one' share the same spot and size. At the same moment the sum is replaced and your answer is cleared. Half asleep you see a new sum and may not notice that the last answer was wrong, or what you had typed. Two wrong answers in a row show the same line unchanged.
 

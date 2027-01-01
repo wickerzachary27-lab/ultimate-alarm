@@ -709,3 +709,27 @@ Three bugs found while reviewing #50 and #60. They are older than both, and all 
   `RingFallbackTest` stops the service and waits for the sound of the same and of another alarm. `ChainStepOnceTest` lifts
   two fingers and reports a step late. The rules have unit tests (`RingPlansTest`, `RingRecoveryTest`,
   `ChallengeResolverTest`).
+
+## ADR-037 — Every screen drawn, and the rules the drawings follow
+
+`docs/design/spec.md` describes every screen and state of 1.0 in the look of ADR-035, with pictures, values, motion, sound and
+contrast. The owner approved all of it on 31 December 2026. What applies to more than one screen:
+- **A digit that stands is a step that is done.** The four digits follow the progress of every challenge and of a whole chain. In the
+  list and after a snooze they lie asleep. Switches, permissions and the statistics chart use the same two shapes, standing and
+  lying, so a state never depends on colour alone.
+- **The digits rest.** While ringing they move for 2 s at the start and for about a second after each step, not all the time (Q-19).
+  Endless movement would cost battery and heat for as long as nobody gets up.
+- **Flat first, 3D after.** The time is text in the first picture and the flat digits come with it. 3D starts once the challenge can be
+  used. An error or a wait of more than a second switches it off for that ring, and after a crash the next ring starts without it.
+  A-01 preferred digits rendered in advance; the live shader of ADR-035 stays, with every safeguard that A-01 asks for in that case.
+- **Nothing adds a vibration while the alarm rings.** Android drops a short vibration while the alarm's own one runs, and the alarm's
+  own must not stop. So the review's vibration for each squat or jumping jack (U-15) is left out.
+- **Times follow the phone's 12- or 24-hour setting,** everywhere, also in the widget and in notifications.
+- **A replacement challenge is offered** after 2 minutes without success wherever a camera or movement is needed, after 20 s of darkness
+  in Color Hunt, and from the start with switch access. It is a challenge too, so it never becomes a way out.
+- **The two ways out keep one place** on every ringing screen. When space runs out, digits, name and message give way first.
+- **Screens after a ring close by themselves,** after 5 to 20 s, except the one after a test. With a screen reader on, they wait.
+- **Launcher icon and start screen are the same for all three sets,** because Android shows them before the app can read the choice.
+  The set itself is chosen under Settings, Colors.
+- **Nothing changes in the app yet.** Each screen's part of the spec lists what it changes in `docs/SPEC.md`; those requirements change
+  together with the code.

@@ -1,4 +1,4 @@
-/* Every icon of the app: 24 × 24, drawn with one round line of 2.4. build.js writes each one to ../icons as an SVG file.
+/* Every icon of the app: 24 × 24, drawn with one round line of 2.4. tools/icons.js writes each one to ../icons as an SVG file.
    A path that starts with "fill:" is filled instead of drawn. */
 window.ICONS = {
   plus: ['M12 4.5v15M4.5 12h15'], minus: ['M5 12h14'], back: ['M19.5 12H5M11 5.5 4.5 12l6.5 6.5'], close: ['M5.5 5.5l13 13M18.5 5.5l-13 13'],
@@ -9,7 +9,7 @@ window.ICONS = {
   settings: ['M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20', 'M15 4.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM9 14.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z'],
   bell: ['M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 21h4'], snooze: ['M4.5 6h7l-7 8h7M14.5 12h5l-5 6.5h5'],
   sound: ['M4.5 9.5v5h3.5l4.5 4v-13L8 9.5zM16 9.2a4 4 0 0 1 0 5.6'], quiet: ['M4.5 9.5v5h3.5l4.5 4v-13L8 9.5zM16.5 12h3.5'],
-  sun: ['M5.5 17a6.5 6.5 0 0 1 13 0M2.5 17h19M12 4v2.8M4.6 8.6l1.9 1.6M19.4 8.6l-1.9 1.6M7.5 20.5h9'], ask: ['M8.3 8.8a3.7 3.7 0 1 1 5.4 3.3c-1.1.600-1.7 1.3-1.7 2.7M12 19v.01'],
+  sun: ['M5.5 17a6.5 6.5 0 0 1 13 0M2.5 17h19M12 4v2.8M4.6 8.6l1.9 1.6M19.4 8.6l-1.9 1.6M7.5 20.5h9'], ask: ['M8.3 8.8a3.7 3.7 0 1 1 5.4 3.3c-1.1.6-1.7 1.3-1.7 2.7M12 19v.01'],
   swap: ['M4.5 8.5h14M14.5 4.5l4 4-4 4M19.5 15.5h-14M9.5 11.5l-4 4 4 4'], hint: ['M12 10.8v6M12 7v.01', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'],
   warn: ['M12 4.2L2.8 20h18.4zM12 10.2v4.3M12 17.2v.01'], torch: ['M7.5 3.5h9v4l-2.3 3v10h-4.4v-10l-2.3-3zM12 13.5v1.5'],
   camera: ['M4 8h3.5L9 5.5h6L16.5 8H20v11H4z', 'M12 10.2a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z'], lock: ['M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3'],
