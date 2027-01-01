@@ -113,7 +113,7 @@
   UA.aim = (w, h, wide) => Math.round(Math.max(w * (wide ? 0.075 : 0.1), h * (wide ? 0.1 : 0.075)) * 10) / 10;
   UA.screens.hunt = {
     moment: 'ring',
-    state: (o) => ({ now: '06:31', label: o.font > 1.3 ? LONG : 'Work', target: o.font > 1.3 ? 'Chocolate brown' : 'Tomato red', need: 85, best: 0, live: 0, seen: '#a8a8a8', px: 720, py: 250, zoom: 0.75, hold: 0, done: false, torch: false, dark: false, say: ['hint', 'Point the square at something in this color'], picH: 400, minute: 0 }),
+    state: (o) => ({ now: '06:31', label: o.font > 1.3 ? LONG : 'Work', target: o.font > 1.3 ? 'Chocolate brown' : 'Tomato red', need: 85, best: 0, live: 0, seen: '#a8a8a8', px: 650, py: 280, zoom: 0.75, hold: 0, done: false, torch: false, dark: false, say: ['hint', 'Point the square at something in this color'], picH: 400, minute: 0 }),
     draw: (s, o) => {
       const [pw, ph] = pictureSize(s, o), h = ph || s.picH, aim = UA.aim(pw, h, o.wide), c = LOOK[o.set].hunt, vars = Object.entries(c).map(([k, v]) => `--${k}:${v}`).join(';');
       const strip = P.scene(o.wide ? 150 : 172, o.wide ? 72 : 84, 410, o.wide ? 180 : 182, 'align-self:center;margin:-6px -10px 0 0');
@@ -144,7 +144,7 @@
       }; look();
     },
     down: (v, e) => { if (e.target.closest('[data-pic]') && !e.target.closest('button')) v.drag = [e.clientX, e.clientY]; },
-    move: (v, e) => { if (!v.drag || !e.buttons) { v.drag = null; return; } const s = v.s, k = s.zoom * (v.root.getBoundingClientRect().width / v.o.w); s.px = Math.max(60, Math.min(840, s.px - (e.clientX - v.drag[0]) / k)); s.py = Math.max(60, Math.min(840, s.py - (e.clientY - v.drag[1]) / k)); v.drag = [e.clientX, e.clientY]; v.moved = true; v.draw(); },
+    move: (v, e) => { if (!v.drag || !e.buttons) { v.drag = null; return; } const s = v.s, k = s.zoom * (v.root.getBoundingClientRect().width / v.o.w); const [pw, ph] = pictureSize(s, v.o), keep = (x, size) => Math.max(size / 2 / s.zoom, Math.min(PIC.w - size / 2 / s.zoom, x)); s.px = keep(s.px - (e.clientX - v.drag[0]) / k, pw); s.py = keep(s.py - (e.clientY - v.drag[1]) / k, ph || s.picH); v.drag = [e.clientX, e.clientY]; v.moved = true; v.draw(); },
     act: {
       torch: (v) => (v.s.torch = !v.s.torch),
       lock: (v) => {
