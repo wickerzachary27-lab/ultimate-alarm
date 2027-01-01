@@ -158,8 +158,8 @@ platform and build), each finding checked by a verifier that tried to refute it:
 ## Redesign for 1.0 (ADR-035)
 - [x] Look picked: "Get up" with 3D digits, in three colour sets (`docs/design/look/`)
 - [x] Prompts for the five sessions (`docs/prompts/`)
-- [ ] Session 1: review the app (`docs/review/findings.md`)
-- [ ] Session 2: design every screen (`docs/design/spec.md`)
+- [x] Session 1: review the app (`docs/review/findings.md`)
+- [x] Session 2: design every screen (`docs/design/spec.md`, ADR-037)
 - [ ] Session 3: plan the work and write a brief for each task (`docs/plan/`)
 - [ ] Session 4: build, one pull request per task
 - [ ] Session 5: second review, and the verdict for 1.0 (`docs/review/second-review.md`)
