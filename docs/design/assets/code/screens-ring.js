@@ -113,7 +113,7 @@
   /* ---------- a text or a code in front of the camera ---------- */
   const BOX = { milk: [['MILK', 326, 388, 244, 92], ['WHOLE', 336, 502, 110, 32], ['LITRE', 472, 502, 77, 32], ['FRESH', 364, 682, 156, 52], ['1', 448, 500, 20, 36]], barcode: [['5901234123457', 236, 374, 422, 284]], mug: [] };
   P.look = (s, pw, ph, inner = '') => { /* the camera picture with what it has read */
-    const z = s.zoom, dx = pw / 2 - s.px * z, dy = ph / 2 - s.py * z;
+    const z = Math.max(s.zoom, pw / 900, ph / 900), edge = (side, at) => Math.min(0, Math.max(side - 900 * z, side / 2 - at * z)), dx = edge(pw, s.px), dy = edge(ph, s.py); /* never past the picture's edge */
     return `<img src="${CAMERA[s.view]}" alt="" style="width:${900 * z}px;left:${dx}px;top:${dy}px;${s.dark ? 'filter:brightness(.12)' : ''}">${s.dark ? '' : BOX[s.view].filter(([w]) => (s.only ? s.only.includes(w) : w !== '1')).map(([w, x, y, bw, bh]) => `<div class="read ${s.hits && s.hits.includes(w) ? 'hit' : ''}" style="left:${x * z + dx - 4}px;top:${y * z + dy - 4}px;width:${bw * z + 8}px;height:${bh * z + 8}px">${s.hits && s.hits[0] === w && s.found ? `<span class="tag" style="${w === 'WHOLE' ? 'top:auto;bottom:-46px' : ''}">${icon('check', 26, 'style="stroke-width:3.4"')}</span>` : ''}</div>`).join('')}${inner}`;
   };
   P.torch = (on, style = '') => `<button class="tap" style="width:56px;height:56px;border-radius:20px;${on ? 'background:#f4f4f4;color:#121212;box-shadow:0 0 0 2px #121212,0 0 0 4px #f4f4f4' : 'background:#121212;color:#f4f4f4;box-shadow:0 0 0 2px #f4f4f4'};${style}" role="switch" aria-checked="${!!on}" aria-label="Flashlight" data-do="torch">${icon('torch', 28)}</button>`;
