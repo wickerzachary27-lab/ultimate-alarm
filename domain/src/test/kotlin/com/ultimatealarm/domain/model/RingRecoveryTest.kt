@@ -18,6 +18,14 @@ class RingRecoveryTest {
     }
 
     @Test
+    fun aRingWhoseServiceWasStoppedComesBackSoonerThanAnyOtherRescue() {
+        // Regression: Android stopped the ringing service and the ring stayed silent for good.
+        val at = RingRecovery.retryAfterServiceStopped(now)
+        assertThat(at).isGreaterThan(now)
+        assertThat(at).isLessThan(RingRecovery.retryAfterServiceStartFailure(now))
+    }
+
+    @Test
     fun theFallbackScreenStartsTheRingInsteadOfClosing() {
         // Regression: the fallback notification opened a ringing screen that finished at once, silently.
         assertThat(RingRecovery.withoutSession(fromFallback = true, fallbackStillPosted = true, recreated = false))

@@ -64,11 +64,21 @@ First release. Android 8.0 (API 26) through API 37; offline, no accounts, no ana
 - Other apps can no longer trigger the restore re-arm; debug builds' control receiver answers only adb.
 - Release workflow: no secrets on pull-request runs, read-only by default.
 
+### Ringing and chains (ADR-036)
+- A ring cut off by a restart keeps sounding on Android 15 and newer. Android refused its foreground service, and Android 17
+  then muted and stopped it.
+- If Android stops the ringing service, the alarm rings again after 5 s. It stayed silent, and so did every later alarm.
+- Lifting two fingers together on the last Memory tile no longer skips the next challenge of a chain.
+
 ### Upgrades (ADR-031)
 - Kotlin 2.5.
 - Baseline Profile for app start and the ring path.
 - Strings audit for translation (`docs/STRINGS.md`); inline UI texts can only go down.
 - Screenshot tests for the Math, Type-a-phrase and Memory screens, compared in CI.
+
+### Camera screens (ADR-033)
+- The camera picture stays inside its box. It hid the colour to find while Color Hunt was ringing and the
+  instructions while registering a text or a code, and it ran behind the text and the button below.
 
 ### Known limitations
 See "Deferred" in docs/ROADMAP.md.

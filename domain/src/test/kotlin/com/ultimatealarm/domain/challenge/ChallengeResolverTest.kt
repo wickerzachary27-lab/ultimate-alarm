@@ -95,14 +95,33 @@ class ChallengeResolverTest {
         val chain = ChainProgress(listOf(ResolvedChallenge(ChallengeType.MATH), ResolvedChallenge(ChallengeType.MEMORY)))
         assertThat(chain.current?.type).isEqualTo(ChallengeType.MATH)
         assertThat(chain.overall(0.5f)).isEqualTo(0.25f)
-        chain.advance()
+        assertThat(chain.advance(step = 0)).isTrue()
         assertThat(chain.current?.type).isEqualTo(ChallengeType.MEMORY)
         assertThat(chain.isComplete).isFalse()
-        chain.advance()
-        chain.advance()
+        assertThat(chain.advance(step = 1)).isTrue()
         assertThat(chain.isComplete).isTrue()
         assertThat(chain.current).isNull()
         assertThat(chain.overall(0f)).isEqualTo(1f)
+    }
+
+    @Test
+    fun aStepThatReportsSuccessTwiceMovesTheChainOnOnce() {
+        // Regression: two fingers lifted together on the last Memory tile skipped the next challenge.
+        val chain = ChainProgress(listOf(ResolvedChallenge(ChallengeType.MEMORY), ResolvedChallenge(ChallengeType.MATH)))
+        assertThat(chain.advance(step = 0)).isTrue()
+        assertThat(chain.advance(step = 0)).isFalse()
+        assertThat(chain.current?.type).isEqualTo(ChallengeType.MATH)
+        // The last step's second report ends nothing twice either.
+        assertThat(chain.advance(step = 1)).isTrue()
+        assertThat(chain.advance(step = 1)).isFalse()
+        assertThat(chain.isComplete).isTrue()
+    }
+
+    @Test
+    fun aStepThatIsNotUpYetCannotMoveTheChainOn() {
+        val chain = ChainProgress(listOf(ResolvedChallenge(ChallengeType.MEMORY), ResolvedChallenge(ChallengeType.MATH)))
+        assertThat(chain.advance(step = 1)).isFalse()
+        assertThat(chain.current?.type).isEqualTo(ChallengeType.MEMORY)
     }
 
     @Test(expected = IllegalArgumentException::class)
