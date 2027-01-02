@@ -1,0 +1,13 @@
+<!doctype html>
+<!-- One screen of "Ultimate Alarm". Everything is in the address: ?screen=list&set=daybreak&light=1&w=390&h=844&font=1&clock=24&flat=0&still=0&at=3&state={"tested":true}
+     Without "at" the screen can be used; with it the page shows one fixed picture. index.html lists all of them. -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Ultimate Alarm</title><link rel="stylesheet" href="look.css"><style>html,body{margin:0;background:#777}</style></head>
+<body><div id="phone"></div>
+<script src="tokens.js"></script><script src="icons.js"></script><script src="camera.js"></script><script src="color.js"></script><script src="scene.js"></script><script src="ui.js"></script><script src="screens-first.js"></script><script src="screens-ring.js"></script><script src="screens-home.js"></script><script src="screens-outside.js"></script>
+<script>
+const q = new URLSearchParams(location.search), n = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+/* The address can come from anyone and the screens are built as HTML, so its texts lose every sign that could start a tag or end an attribute. */
+const plain = (k, v) => (typeof v === 'string' ? v.replace(/[<>"'`&]/g, '') : v);
+window.show = (x) => { if (window.view) window.view.stop(); window.view = UA.mount(document.getElementById('phone'), x.screen, x); if (x.scroll) document.querySelector('.body').scrollTop = x.scroll; };
+document.fonts.load('800 20px Rounded').then(() => Promise.all([document.fonts.load('500 20px Rounded'), document.fonts.load('700 20px Rounded')])).then(() => { if (q.has('screen')) show({ screen: q.get('screen'), set: q.get('set') || 'daybreak', light: q.get('light') === '1', w: n('w', 390), h: n('h', 844), font: n('font', 1), clock: q.get('clock') || '24', flat: q.get('flat') === '1', still: q.get('still') === '1', at: q.has('at') ? n('at') : undefined, state: q.has('state') ? JSON.parse(q.get('state'), plain) : undefined, scroll: n('scroll', 0) }); document.body.dataset.ready = 1; });
+</script></body></html>
