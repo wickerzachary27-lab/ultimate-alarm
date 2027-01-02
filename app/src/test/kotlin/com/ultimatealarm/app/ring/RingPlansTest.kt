@@ -1,11 +1,30 @@
 package com.ultimatealarm.app.ring
 
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+import android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
 import com.google.common.truth.Truth.assertThat
 import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.scheduling.RingingRecord
 import org.junit.Test
 
 class RingPlansTest {
+    @Test
+    fun aRingFallsBackToTheAlarmClockTypeOfForegroundService() {
+        // Regression: Android 15+ refuses mediaPlayback right after a restart, and the ring went on without the
+        // foreground: Android 17 muted it and stopped it.
+        assertThat(ringForegroundTypes(sdk = 34))
+            .containsExactly(FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK, FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
+            .inOrder()
+        assertThat(ringForegroundTypes(sdk = 37)).isEqualTo(ringForegroundTypes(sdk = 34))
+    }
+
+    @Test
+    fun olderVersionsAreAskedOnlyForTypesTheyKnow() {
+        assertThat(ringForegroundTypes(sdk = 33)).containsExactly(FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        assertThat(ringForegroundTypes(sdk = 29)).containsExactly(FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        assertThat(ringForegroundTypes(sdk = 28)).containsExactly(0)
+    }
+
     @Test
     fun aDismissWithoutTheLoadedAlarmIsDeferredNotDropped() {
         // Regression: a one-shot rung before first unlock (or whose load timed out) was never disabled.

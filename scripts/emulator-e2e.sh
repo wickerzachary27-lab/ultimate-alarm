@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end alarm reliability checks on a running emulator (R-601):
 #   1. alarm fires          2. fires in Doze          3. survives a time-zone change
-#   4. survives a reboot (re-armed by BOOT/LOCKED_BOOT receivers and fires)
+#   4. survives a reboot in mid-ring: the ring comes back as a foreground service, and the next alarm is re-armed
+#      by the BOOT/LOCKED_BOOT receivers and fires
 #   5. killed while ringing (SIGKILL, like a low-memory kill or crash) → rings again (rescue / sticky restart)
 # Requires a debug build installed (it contains the debug-only control receiver).
 set -euo pipefail
@@ -31,6 +32,9 @@ wait_for() { # pattern, min count, timeout seconds
   echo "TIMEOUT waiting for '$pat' x$want"; log | tail -40; return 1
 }
 stop_ring() { ctl stop; sleep 3; }
+protected() { # Is the ring a foreground service? Without it Android 17 mutes the alarm and Android may stop it.
+  [[ "$(adb shell dumpsys activity services $PKG/.ring.RingingService 2>/dev/null)" == *isForeground=true* ]]
+}
 boot_id() { timeout 10 adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null | tr -d '\r' || true; }
 wait_boot() { # old boot id, timeout seconds. Bounded: adb can lose an emulator across a reboot, and the unbounded
   # wait-for-device it replaces hung an API 26 run until the job timed out. A new boot id proves the reboot happened.
@@ -142,13 +146,15 @@ echo "PASS timezone"
 # wall-clock alarm by hours (correct per ADR-005, but not what step 4 is testing).
 if [ -n "$ORIG_TZ" ]; then set_tz "$ORIG_TZ"; fi
 
-echo "== 4. reboot: re-armed and fires"
+echo "== 4. reboot in mid-ring: the ring comes back protected, the next alarm is re-armed and fires"
 ctl clear
 # 6 minutes: boot broadcasts are ordered and can queue behind slow system receivers for minutes on a loaded
 # emulator, so the re-arm must have time to land before the alarm is due.
 ctl alarm --ei minutes 6
 sleep 3
 before=$(count "RING_START")
+ctl test --ei seconds 5   # the ring that the reboot interrupts
+wait_for "RING_START" $((before + 1)) 60
 echo "timezone before reboot: $(current_tz)"
 old_boot=$(boot_id)
 # Without the old boot id, an unchanged one would count as rebooted, and a missed reboot would pass the step.
@@ -164,7 +170,13 @@ echo "timezone after reboot: $(current_tz)"
 # Either boot broadcast re-arms (LOCKED_BOOT from the device-protected mirror, BOOT from Room).
 wait_for "$boot_pat" $((before_boot + 1)) 240
 echo "re-armed after boot:"; log | grep -E "RESCHEDULE|SCHEDULE " | tail -5
-wait_for "RING_START" $((before + 1)) 480
+wait_for "RING_START" $((before + 2)) 120
+sleep 3
+# Regression (ADR-036): Android 15+ refuses a mediaPlayback service right after BOOT_COMPLETED, and the ring that
+# came back had no foreground service: Android 17 muted it within half a minute.
+protected || { echo "FAIL reboot: the ring came back without a foreground service"; exit 1; }
+stop_ring
+wait_for "RING_START" $((before + 3)) 480
 stop_ring
 echo "PASS reboot"
 

@@ -47,8 +47,13 @@ class ChainProgress(
     /** Overall progress in 0..1 given the current step's own progress. */
     fun overall(currentProgress: Float): Float = if (isComplete) 1f else (index + currentProgress.coerceIn(0f, 1f)) / steps.size
 
-    /** Call when the current step succeeded. */
-    fun advance() {
-        if (!isComplete) index++
+    /**
+     * Step [step] succeeded. True if that moved the chain on. A step can report its success more than once (two fingers
+     * lifted together on the last Memory tile); only the first report counts, or the next challenge would be skipped.
+     */
+    fun advance(step: Int): Boolean {
+        if (isComplete || step != index) return false
+        index++
+        return true
     }
 }
