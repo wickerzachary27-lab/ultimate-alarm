@@ -30,6 +30,7 @@
   P.exits = (s, o = {}) => {
     const sn = s.snooze ?? { min: 10, left: 2 }, hold = s.holding || s.tapped ? 'Keep holding' : 'Hold 3 s for emergency stop', free = s.free ?? '15 min', left = `${sn.left}&nbsp;left${sn.solve ? ', solve&nbsp;first' : ''}`;
     const a = s.solving ? '<button class="out-btn snooze" data-do="solving">Switch it off instead</button>'
+      : sn.unlock ? '<button class="out-btn snooze" data-do="unlock">Unlock to snooze</button>' /* after a restart, before the first unlock */
       : sn.left === 0 ? '<button class="out-btn snooze" disabled style="box-shadow:none;font-weight:500">No snoozes left</button>'
       : `<button class="out-btn snooze" data-do="snooze">${s.moving ? 'Hold to snooze' : 'Snooze'} ${sn.min}&nbsp;min${o.big ? `, ${left}` : `<small>${left}</small>`}</button>`;
     const text = free === 'now' ? 'Emergency stop<small>Tap to stop the alarm</small>' : `${hold}<small>or just tap, in ${free}</small>`;

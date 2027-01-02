@@ -160,11 +160,14 @@ platform and build), each finding checked by a verifier that tried to refute it:
 - [x] Prompts for the five sessions (`docs/prompts/`)
 - [x] Session 1: review the app (`docs/review/findings.md`)
 - [x] Session 2: design every screen (`docs/design/spec.md`, ADR-037)
-- [ ] Session 3: plan the work and write a brief for each task (`docs/plan/`)
+- [x] Session 3: plan the work and write a brief for each task: 59 tasks in 10 waves (`docs/plan/plan.md`, briefs in
+      `docs/plan/tasks/`, each with its own status)
 - [ ] Session 4: build, one pull request per task
 - [ ] Session 5: second review, and the verdict for 1.0 (`docs/review/second-review.md`)
 
 ## Deferred
+The findings of the review that wait until after 1.0 are the ones marked `later` in `docs/review/findings.md` (81).
+
 Found by the final review's fix reviewers and judged not release-blocking; each is a known limitation for v1.0.0.
 - [x] ~~Ring queue: if storing the queue fails, the queued ring can be offered again~~ reduced: an ended ring drops its own leftover entry; a remaining repeat is kept by design (ADR-028)
 - [x] ~~An alarm deleted while queued behind another ring still rings once (with Math), then is gone~~ fixed: deletion drops its queued ring (ADR-028)
