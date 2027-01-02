@@ -4,6 +4,7 @@
 #   4. survives a reboot in mid-ring: the ring comes back as a foreground service, and the next alarm is re-armed
 #      by the BOOT/LOCKED_BOOT receivers and fires
 #   5. killed while ringing (SIGKILL, like a low-memory kill or crash) → rings again (rescue / sticky restart)
+# A ring counts only if a player with alarm usage runs, and, where the phone was dark, if the ringing screen is in front.
 # Requires a debug build installed (it contains the debug-only control receiver).
 set -euo pipefail
 
@@ -30,6 +31,48 @@ wait_for() { # pattern, min count, timeout seconds
     sleep 5; t=$((t + 5))
   done
   echo "TIMEOUT waiting for '$pat' x$want"; log | tail -40; return 1
+}
+
+# Did the alarm sound, and did its screen open? Each check looks every second until its time is up, then says what it saw.
+# No `adb … | grep -q` here: grep -q stops reading at the first hit, and with pipefail the whole pipe then counts as failed.
+PLAYING="PLAYER_START source="   # "PLAYER_START" alone would also count PLAYER_START_FAIL
+ALARM_PLAYER='USAGE_ALARM|usage=4'   # for grep -E: a player with alarm usage; Android 8 writes the number
+sleep_phone() { # Dark and locked. Emulator images come with the lock screen set to "None", so it is switched on first.
+  local t=0 power="" lock=""
+  adb shell locksettings set-disabled false >/dev/null
+  adb shell input keyevent KEYCODE_SLEEP
+  while [ "$t" -lt 10 ]; do
+    power=$(adb shell dumpsys power | tr -d '\r' | grep -oE "mWakefulness=[A-Za-z]+" || true)
+    lock=$(adb shell dumpsys activity activities | tr -d '\r' | grep -oE "KeyguardShowing=[a-z]+" | sort -u || true)
+    if [ -n "$power" ] && [[ "$power" != *=Awake* ]] && [[ "$lock" == *=true* ]]; then return 0; fi
+    sleep 1; t=$((t + 1))
+  done
+  if [ -n "$power" ] && [[ "$power" != *=Awake* ]]; then echo "FAIL the phone is dark but not locked"
+  else echo "FAIL the phone did not go to sleep"; fi
+  echo "${power:-no mWakefulness}; ${lock:-no KeyguardShowing}"; return 1
+}
+wait_for_sound() { # how many PLAYING lines there were before the ring, timeout seconds
+  local before=$1 timeout=${2:-20} t=0 players="" line
+  while [ "$t" -lt "$timeout" ]; do
+    players=$(adb shell dumpsys audio | tr -d '\r' | grep -E "$ALARM_PLAYER" || true)
+    line=$(awk '/state:started/ && (!/mutedState:/ || /mutedState:none( |$)/) { print; exit }' <<<"$players")
+    if [ -n "$line" ] && [ "$(count "$PLAYING")" -gt "$before" ]; then echo "heard: $line"; return 0; fi
+    sleep 1; t=$((t + 1))
+  done
+  echo "FAIL no sound after $timeout s: '$PLAYING' x$(count "$PLAYING"), before the ring x$before"
+  echo "players with alarm usage:"; echo "${players:-none}"; log | tail -20; return 1
+}
+wait_for_ringing_screen() { # timeout seconds
+  local timeout=${1:-20} t=0 front="" power="" line
+  while [ "$t" -lt "$timeout" ]; do
+    front=$(adb shell dumpsys activity activities | tr -d '\r' | grep -i "resumedActivity" || true)
+    power=$(adb shell dumpsys power | tr -d '\r' | grep "mWakefulness=" || true)
+    line=$(grep -E "ring\.RingingActivity" <<<"$front" | head -1 || true)
+    if [ -n "$line" ] && [[ "$power" == *mWakefulness=Awake* ]]; then echo "screen: $line"; return 0; fi
+    sleep 1; t=$((t + 1))
+  done
+  echo "FAIL the ringing screen is not in front after $timeout s"
+  echo "${front:-no resumedActivity}"; echo "${power:-no mWakefulness}"; return 1
 }
 stop_ring() { ctl stop; sleep 3; }
 protected() { # Is the ring a foreground service? Without it Android 17 mutes the alarm and Android may stop it.
@@ -99,24 +142,32 @@ grant
 ORIG_TZ=$(current_tz)
 echo "original timezone: ${ORIG_TZ:-<unset>}"
 ctl clear
-adb shell am start -W -n $PKG/.MainActivity >/dev/null   # bring process up once so the log exists
+# Bring the process up once so the log exists. Not with `-W`: an earlier run leaves the phone locked, and behind the lock
+# screen of Android 8 it may never return.
+adb shell am start -n $PKG/.MainActivity >/dev/null
+wait_for "RESCHEDULE reason=app_start" 1 60
 sleep 2
 
 echo "== 1. alarm fires"
-before=$(count "RING_START")
+sleep_phone
+before=$(count "RING_START"); sounds=$(count "$PLAYING")
 ctl test --ei seconds 15
 wait_for "RING_START" $((before + 1)) 90
+wait_for_sound "$sounds"
+wait_for_ringing_screen
 stop_ring
 echo "PASS fires"
 
 echo "== 2. fires in Doze"
-adb shell input keyevent KEYCODE_SLEEP || true
+sleep_phone
 adb shell dumpsys battery unplug
 adb shell dumpsys deviceidle force-idle
 adb shell dumpsys deviceidle get deep | tr -d '\r'
-before=$(count "RING_START")
+before=$(count "RING_START"); sounds=$(count "$PLAYING")
 ctl test --ei seconds 30
 wait_for "RING_START" $((before + 1)) 120
+wait_for_sound "$sounds"
+wait_for_ringing_screen
 adb shell dumpsys deviceidle unforce
 adb shell dumpsys battery reset
 adb shell input keyevent KEYCODE_WAKEUP || true
@@ -152,9 +203,10 @@ ctl clear
 # emulator, so the re-arm must have time to land before the alarm is due.
 ctl alarm --ei minutes 6
 sleep 3
-before=$(count "RING_START")
+before=$(count "RING_START"); sounds=$(count "$PLAYING")
 ctl test --ei seconds 5   # the ring that the reboot interrupts
 wait_for "RING_START" $((before + 1)) 60
+wait_for_sound "$sounds"
 echo "timezone before reboot: $(current_tz)"
 old_boot=$(boot_id)
 # Without the old boot id, an unchanged one would count as rebooted, and a missed reboot would pass the step.
@@ -163,6 +215,7 @@ old_boot=$(boot_id)
 # Count earlier boot triggers too (the log survives a reboot): only one logged after this reboot proves the re-arm.
 boot_pat="RESCHEDULE_TRIGGER action=android.intent.action.[A-Z_]*BOOT_COMPLETED"
 before_boot=$(count "$boot_pat")
+sounds=$(count "$PLAYING")
 timeout 60 adb reboot || true
 wait_boot "$old_boot" 300
 grant
@@ -175,19 +228,31 @@ sleep 3
 # Regression (ADR-036): Android 15+ refuses a mediaPlayback service right after BOOT_COMPLETED, and the ring that
 # came back had no foreground service: Android 17 muted it within half a minute.
 protected || { echo "FAIL reboot: the ring came back without a foreground service"; exit 1; }
+wait_for_sound "$sounds"
+# The next alarm may have come due while this ring sounded. Then it starts about two seconds after the stop, so count
+# before it, and never send the phone to sleep while it rings.
+sounds=$(count "$PLAYING"); dark=0
 stop_ring
+if [ "$(count "RING_START")" -lt $((before + 3)) ]; then sleep_phone; dark=1; fi
 wait_for "RING_START" $((before + 3)) 480
+wait_for_sound "$sounds"
+if [ "$dark" = 1 ]; then wait_for_ringing_screen; else echo "the next alarm had been waiting: no screen asked for"; fi
 stop_ring
 echo "PASS reboot"
 
 echo "== 5. process killed while ringing rings again"
-before=$(count "RING_START")
+sleep_phone
+before=$(count "RING_START"); sounds=$(count "$PLAYING")
 ctl test --ei seconds 10
 wait_for "RING_START" $((before + 1)) 60
+wait_for_sound "$sounds"
+wait_for_ringing_screen
 sleep 3
+sounds=$(count "$PLAYING")
 kill_app
 sleep 2
 wait_for "RING_START" $((before + 2)) 180
+wait_for_sound "$sounds"
 log | grep -E "RING_START|FIRE" | tail -4
 stop_ring
 echo "PASS killed"

@@ -1,6 +1,6 @@
 # T01 The alarm test is stable, and the checks hear the alarm
 
-Status: open · Wave: 1 · Depends on: none · Size: small
+Status: done · Wave: 1 · Depends on: none · Size: small
 
 Goal: A green check means that the alarm was heard. Today a silent alarm, or a ringing screen that never opens,
 passes. Nobody who uses the app sees a difference.
@@ -20,9 +20,9 @@ Decided here:
 - If Android names a `mutedState` for the player, it has to be `none`. Older versions don't name one, and then it isn't asked.
 - The ringing screen is required only when the phone was dark before. With the phone in use, Android shows a banner and
   no full screen, and that is right.
-- A dark emulator counts as locked. Nothing in the workflow or in the scripts switches the lock screen off, and Android puts it up
-  as soon as the phone is sent to sleep, without a PIN too. `sleep_phone` doesn't ask for it, because each version writes it
-  differently. It is looked at once for each version, see "Check by hand".
+- A dark emulator is not locked by itself: emulator images come with the lock screen set to "None" (seen on API 26 and 37, where
+  sleep and wake led straight back to the app). So `sleep_phone` switches it on first, and asks for it:
+  `dumpsys activity activities` has `KeyguardShowing=true` (`mKeyguardShowing=true` on Android 8).
 - No retry anywhere. A check that is run again until it passes proves nothing. Each check looks every second until its time
   is up, and then says what it saw.
 - The random `NullPointerException` in `AlarmFiresTest.alarmFiresAndRingsUntilDismissed` on Android 8 has a likely cause,
@@ -51,7 +51,9 @@ Change:
 
    - **`sleep_phone`** sends `adb shell input keyevent KEYCODE_SLEEP` and looks at `adb shell dumpsys power` each second,
      for at most 10 s, until the word after `mWakefulness=` is something other than `Awake`. No such word counts as
-     "not yet". Time is up: `FAIL the phone did not go to sleep`, return 1.
+     "not yet". Time is up: `FAIL the phone did not go to sleep`, return 1. Before the key it runs
+     `adb shell locksettings set-disabled false`, and it also waits for `KeyguardShowing=true`; without it:
+     `FAIL the phone is dark but not locked`. Android 17 has a second line `mWakefulness=1`, so only words count, not digits.
    - **`wait_for_sound`** succeeds when `count "$PLAYING"` is greater than `$1` and one single line of
      `adb shell dumpsys audio` has `state:started` and fits `$ALARM_PLAYER`. A line with `mutedState:` followed by anything but
      `none` doesn't count. On success it prints `heard: ` and that line. Time is up: `FAIL no sound after <n> s`, both counts,
@@ -91,6 +93,8 @@ Change:
      screen comes after a crash.
    - The comment at the top of the file says what a ring now means: `A ring counts only if a player with alarm usage runs,
      and, where the phone was dark, if the ringing screen is in front.`
+   - The app is started without `-W`, and the script waits for its first log line instead. A run now leaves the phone locked, and
+     behind the lock screen of Android 8 `am start -W` may never return.
    - `scripts/emulator-ci.sh` stays. Its limit of 32 minutes is for a run that hangs. A wait that succeeds ends at once, and
      one that doesn't ends the run, so the new waits don't add up.
 
@@ -172,3 +176,7 @@ Done when:
 - The diff touches the two test files, `scripts/emulator-e2e.sh` and this brief, and no app code.
 
 Found on the way:
+
+- **On Android 8 no check covers Doze.** Step 2 prints `Unable to go deep idle; not enabled` there and `ACTIVE` instead of `IDLE`,
+  on CI too, and still says `PASS doze`. The ring it checks is an ordinary one. Android 12, 14 and 17 do go to `IDLE`. Nothing
+  says that an alarm fails in Doze on Android 8, but no check would notice.
