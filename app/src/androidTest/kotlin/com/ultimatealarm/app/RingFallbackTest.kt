@@ -5,7 +5,9 @@ import android.app.ActivityOptions
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Intent
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.os.Build
 import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -46,7 +48,7 @@ class RingFallbackTest {
         val mirror = DirectBootStore(context)
         mirror.read().filter { it.kind == AlarmEventKind.RESCUE }.forEach { AndroidAlarmScheduler(context).cancel(it.alarmId, it.kind) }
         mirror.mutate { events -> events.filterNot { it.kind == AlarmEventKind.RESCUE } }
-        listOf(-21L, -23L, -24L, -25L).forEach { mirror.claimQueuedRing(it) }
+        listOf(-21L, -23L, -24L, -25L, -28L, -29L).forEach { mirror.claimQueuedRing(it) }
     }
 
     /**
@@ -86,6 +88,39 @@ class RingFallbackTest {
             Thread.sleep(250)
         }
         return condition()
+    }
+
+    private fun alarmIsPlaying(): Boolean =
+        context.getSystemService(AudioManager::class.java).activePlaybackConfigurations.any {
+            it.audioAttributes.usage == AudioAttributes.USAGE_ALARM
+        }
+
+    /** Rings [alarmId] and then destroys the service the way Android does with an app it finds idle: the process lives on. */
+    private fun ringAndStopTheService(alarmId: Long) {
+        RingingService.ring(context, alarmId, AlarmEventKind.TEST)
+        assertThat(waitUntil(20_000) { RingingSession.isRinging && alarmIsPlaying() }).isTrue()
+        assertThat(context.stopService(Intent(context, RingingService::class.java))).isTrue()
+        assertThat(waitUntil(10_000) { !alarmIsPlaying() }).isTrue()
+    }
+
+    @Test
+    fun aRingWhoseServiceWasStoppedIsHeardAgainSoon() {
+        // Regression: the ring still counted as on although nothing played, so its rescue joined it without a sound.
+        ringAndStopTheService(-28)
+        assertThat(waitUntil(30_000) { alarmIsPlaying() }).isTrue()
+        assertThat(RingingSession.state.value?.alarmId).isEqualTo(-28L)
+        assertThat(RingingSession.state.value?.kind).isEqualTo(AlarmEventKind.TEST)
+    }
+
+    @Test
+    fun anotherAlarmIsHeardAfterTheServiceWasStopped() {
+        // Regression: every later alarm waited behind the ring that no longer played, so none of them was heard.
+        ringAndStopTheService(-28)
+        RingingService.ring(context, -29, AlarmEventKind.TEST)
+        assertThat(waitUntil(5_000) { alarmIsPlaying() }).isTrue()
+        assertThat(RingingSession.state.value?.alarmId).isEqualTo(-29L)
+        // The interrupted ring is not lost: it comes back once this one ends.
+        assertThat(DirectBootStore(context).queuedRings().map { it.alarmId }).contains(-28L)
     }
 
     @Test

@@ -1,0 +1,192 @@
+<!doctype html>
+<!-- The mock-up of "Get up". Open this file in a browser; it needs nothing else but the two scripts beside it.
+     The address can set everything too: ?set=graphite&screen=ring&solved=1&3d=0&motion=0
+     &bare leaves out the switches, and &at=3 draws the picture after three seconds, the same one every time. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Ultimate Alarm: Get up</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+body { margin: 0; background: #d5d8da; color: #1b1f22; font: 500 16px/1.4 'M PLUS Rounded 1c', 'Arial Rounded MT Bold', sans-serif; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 28px; max-width: 860px; margin: 0 auto; padding: 20px 16px; }
+.bar fieldset { border: 0; margin: 0; padding: 0; display: flex; gap: 14px; align-items: center; }
+.bar legend { float: left; margin-right: 14px; padding: 0; font-weight: 800; }
+.bar label { display: inline-flex; gap: 6px; align-items: center; min-height: 32px; cursor: pointer; }
+.bare .bar { display: none; }
+.phone { position: relative; width: 390px; height: 844px; margin: 0 auto 32px; overflow: hidden; background: var(--ground); color: var(--ink); user-select: none; transition: background .45s; }
+.bare .phone { margin: 0; }
+.fixed .phone, .fixed .phone * { transition: none; }  /* motion off, or one fixed picture */
+.phone * { box-sizing: border-box; margin: 0; }
+.phone canvas { position: absolute; left: 0; top: 0; width: 390px; height: 352px; }
+.phone section { position: absolute; inset: 0; }
+[hidden] { display: none !important; }
+.phone button { appearance: none; border: 0; padding: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.phone button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.phone svg { display: block; margin: auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Home */
+.top { position: absolute; left: 24px; right: 14px; top: 46px; display: flex; align-items: center; justify-content: space-between; }
+.top h1, .name h1 { font-size: 20px; font-weight: 800; }
+.top div { display: flex; }
+.top button { width: 48px; height: 48px; }
+.count { position: absolute; left: 24px; top: 104px; font-size: 18px; font-weight: 700; color: var(--count); }
+.alarm { position: absolute; left: 24px; right: 16px; height: 64px; display: flex; align-items: center; gap: 12px; }
+.alarm b { width: 98px; font-size: 36px; line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+.alarm p { flex: 1; font-size: 16px; line-height: 1.3; font-weight: 700; letter-spacing: -.025em; white-space: nowrap; }
+.alarm small, .next-info { font-size: 16px; font-weight: 500; color: var(--quiet); }
+.alarm.next { top: 352px; height: 92px; gap: 16px; }
+.alarm.next b { width: auto; font-size: 62px; letter-spacing: -.045em; }
+.alarm.next p { letter-spacing: normal; }
+.next-info { position: absolute; left: 26px; top: 440px; }
+.switch { flex: none; width: 56px; height: 56px; display: grid; place-items: center; }
+.switch i { width: 18px; height: 40px; border-radius: 9px; background: var(--off); transform: translateY(11px) rotate(90deg); transition: transform .45s cubic-bezier(.3, 1.7, .5, 1), background .2s; }
+.switch[aria-checked=true] i { background: var(--on); transform: none; }
+.bottom { position: absolute; left: 16px; right: 16px; bottom: 32px; display: flex; gap: 10px; }
+.bottom button { height: 68px; border-radius: 26px; font-size: 19px; font-weight: 800; }
+.phone .test { flex: 1; background: var(--test); }
+.phone .add { width: 92px; background: var(--add); color: var(--addInk); }
+.add svg { stroke-width: 3.4; }
+
+/* Ringing */
+.name { position: absolute; left: 24px; right: 24px; top: 48px; display: flex; align-items: baseline; justify-content: space-between; }
+.name p { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.03em; }
+.msg { position: absolute; left: 24px; right: 24px; top: 334px; font-size: 18px; line-height: 24px; font-weight: 800; text-align: center; }
+.problem { position: absolute; left: 0; right: 0; top: 360px; font-size: 50px; line-height: 60px; font-weight: 800; letter-spacing: -.035em; text-align: center; white-space: nowrap; }
+.problem output { display: inline-block; min-width: 66px; height: 54px; margin-top: 3px; padding: 0 8px; vertical-align: top; line-height: 58px; border-radius: 16px; background: var(--field); color: var(--fieldInk); }
+.pad { position: absolute; left: 16px; right: 16px; top: 432px; height: 248px; border-radius: 34px; background: var(--pad); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.phone .pad button { position: relative; height: 62px; color: var(--padInk); font-size: 36px; line-height: 1; font-weight: 800; touch-action: manipulation; }
+.pad i { position: absolute; left: 50%; top: 4px; width: 84px; height: 54px; margin-left: -42px; border-radius: 26px; background: var(--hot); opacity: 0; transform: scale(.5); transition: transform .3s cubic-bezier(.3, 1.8, .5, 1), opacity .12s; }
+.pad span { position: relative; }
+.pad .hot i { opacity: 1; transform: none; }
+.pad .hot span { color: var(--hotInk); }
+.phone .submit { position: absolute; left: 16px; right: 16px; top: 690px; height: 64px; border-radius: 26px; background: var(--idle); color: var(--idleInk); font-size: 24px; font-weight: 800; transition: background .2s, color .2s; }
+.phone .submit.lit { background: var(--lit); color: var(--litInk); }
+.ways-out { position: absolute; left: 16px; right: 16px; top: 762px; display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 4px; }
+.phone .ways-out button { height: 62px; font-size: 16px; line-height: 1.3; font-weight: 800; letter-spacing: -.02em; }
+.phone .ways-out .snooze { font-size: 18px; }
+.ways-out small { font-size: 16px; font-weight: 700; }
+
+/* You're up */
+.up h1 { position: absolute; left: 22px; top: 366px; font-size: 78px; line-height: 1; font-weight: 800; letter-spacing: -.05em; }
+.up p { position: absolute; left: 26px; top: 462px; font-size: 21px; line-height: 1.3; font-weight: 700; }
+.up .facts { top: 530px; font-size: 19px; line-height: 38px; }
+.phone .done { position: absolute; left: 16px; right: 16px; bottom: 32px; height: 78px; border-radius: 30px; background: var(--done); color: var(--doneInk); font-size: 26px; font-weight: 800; }
+</style>
+</head>
+<body>
+<form class="bar" id="bar">
+  <fieldset><legend>Colours</legend>
+    <label><input type="radio" name="set" value="daybreak" checked>Daybreak</label>
+    <label><input type="radio" name="set" value="graphite">Graphite</label>
+    <label><input type="radio" name="set" value="cobalt">Cobalt</label>
+  </fieldset>
+  <fieldset><legend>Moment</legend>
+    <label><input type="radio" name="screen" value="home" checked>Home</label>
+    <label><input type="radio" name="screen" value="ring">Ringing</label>
+    <label><input type="radio" name="screen" value="up">You’re up</label>
+  </fieldset>
+  <fieldset>
+    <label><input type="checkbox" name="3d" checked>3D</label>
+    <label><input type="checkbox" name="motion" checked>Motion</label>
+  </fieldset>
+</form>
+
+<main class="phone" id="phone">
+  <canvas id="scene3d" aria-hidden="true"></canvas>
+  <canvas id="sceneFlat" aria-hidden="true" hidden></canvas>
+
+  <section data-screen="home">
+    <div class="top"><h1>Ultimate Alarm</h1><div>
+      <button aria-label="Nap timer"><svg width="24" height="24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/></svg></button>
+      <button aria-label="Statistics"><svg width="24" height="24" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg></button>
+      <button aria-label="Settings"><svg width="24" height="24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
+    </div></div>
+    <p class="count">in 7 h 12 min</p>
+    <div class="alarm next"><b>06:30</b><p>Work<br>Weekdays</p><button class="switch" role="switch" aria-checked="true" aria-label="Alarm at 06:30"><i></i></button></div>
+    <p class="next-info">Math → Color Hunt · normal</p>
+    <div class="alarm" style="top: 496px"><b>07:15</b><p>Class · Tue Thu<br><small>Memory · easy</small></p><button class="switch" role="switch" aria-checked="true" aria-label="Alarm at 07:15"><i></i></button></div>
+    <div class="alarm" style="top: 570px"><b>08:00</b><p>Long run · Weekends<br><small>Activity · hard</small></p><button class="switch" role="switch" aria-checked="true" aria-label="Alarm at 08:00"><i></i></button></div>
+    <div class="alarm" style="top: 644px"><b>04:50</b><p>Airport · Once<br><small>QR / barcode · normal</small></p><button class="switch" role="switch" aria-checked="false" aria-label="Alarm at 04:50"><i></i></button></div>
+    <div class="bottom"><button class="test">Test my alarm</button><button class="add" aria-label="Add alarm"><svg width="30" height="30" aria-hidden="true"><path d="M15 5v20M5 15h20"/></svg></button></div>
+  </section>
+
+  <section data-screen="ring" hidden>
+    <div class="name"><p>06:31</p><h1>Work</h1></div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <p class="problem"><span id="problem"></span> = <output id="input"></output></p>
+    <div class="pad" id="pad"></div>
+    <button class="submit" id="submit">Submit</button>
+    <div class="ways-out"><button class="snooze">Snooze 5 min</button><button>Hold 3 s for emergency stop<br><small>or tap in 4:32</small></button></div>
+  </section>
+
+  <section class="up" data-screen="up" hidden>
+    <h1>You’re up</h1>
+    <p>06:32. The alarm is off.</p>
+    <p class="facts">3 problems in 48 seconds<br>6 mornings in a row<br>Wake-up check at 06:37</p>
+    <button class="done" id="done">Done</button>
+  </section>
+</main>
+
+<script src="colors.js"></script>
+<script src="scene.js"></script>
+<script>
+const $ = (id) => document.getElementById(id), phone = $('phone'), bar = $('bar'), ask = new URLSearchParams(location.search);
+const PROBLEMS = [['24 + 15', '39'], ['50 − 12', '38'], ['36 + 14', '50'], ['41 + 27', '68'], ['63 − 21', '42'], ['18 + 30', '48']], TOTAL = 3;
+const DIGITS = { home: '0630', ring: '0631', up: '0632' };
+const state = { screen: 'home', solved: 0, misses: 0, input: '', msg: '' };
+let timer = 0;
+
+const problem = () => PROBLEMS[(Math.min(state.solved, TOTAL - 1) + state.misses) % PROBLEMS.length];
+const go = (screen, more) => { clearTimeout(timer); Object.assign(state, { screen, solved: 0, misses: 0, input: '', msg: screen === 'ring' ? 'Solve 3 problems' : '' }, more); bar.elements.screen.value = screen; show(); };
+const chosen = () => LOOK[bar.elements.set.value][state.screen];
+
+function show() {
+  document.body.classList.toggle('fixed', ask.has('at') || !bar.elements.motion.checked);
+  for (const [name, value] of Object.entries(chosen())) if (name !== 'scene') phone.style.setProperty('--' + name, value);
+  for (const s of phone.querySelectorAll('section')) s.hidden = s.dataset.screen !== state.screen;
+  $('msg').textContent = state.msg; $('problem').textContent = problem()[0]; $('input').textContent = state.input;
+  $('submit').classList.toggle('lit', state.solved < TOTAL && !!state.input && state.input !== '−');
+}
+function press(k, button) {
+  if (state.solved >= TOTAL) return;
+  const i = state.input;
+  state.input = k === '⌫' ? i.slice(0, -1) : k === '−' ? (i.startsWith('−') ? i.slice(1) : '−' + i) : (i + k).slice(0, 4);
+  button.classList.add('hot'); setTimeout(() => button.classList.remove('hot'), 190);
+  show();
+}
+function submit() {
+  if (!state.input || state.input === '−' || state.solved >= TOTAL) return;
+  if (state.input !== problem()[1]) Object.assign(state, { input: '', misses: state.misses + 1, msg: 'Not quite. Try this one' });
+  else {
+    const left = TOTAL - ++state.solved;
+    if (left) state.input = ''; else timer = setTimeout(() => go('up', { solved: TOTAL }), 1900);
+    state.msg = left ? `Correct! ${left} to go` : 'Correct!';
+  }
+  show();
+}
+
+for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', '−', '0', '⌫']) {
+  const b = document.createElement('button');
+  b.innerHTML = `<i></i><span>${k}</span>`; b.setAttribute('aria-label', { '−': 'Toggle minus', '⌫': 'Delete' }[k] || k);
+  b.onclick = () => press(k, b); $('pad').append(b);
+}
+for (const s of phone.querySelectorAll('.switch')) s.onclick = () => s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true');
+$('submit').onclick = submit; $('done').onclick = () => go('home'); phone.querySelector('.test').onclick = () => go('ring');
+bar.onchange = (e) => (e.target.name === 'screen' ? go(e.target.value, e.target.value === 'up' ? { solved: TOTAL } : {}) : show());
+
+for (const name of ['set', 'screen']) if (ask.has(name)) bar.elements[name].value = ask.get(name);
+for (const name of ['3d', 'motion']) if (ask.has(name)) bar.elements[name].checked = ask.get(name) !== '0';
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) bar.elements.motion.checked = false;
+document.body.classList.toggle('bare', ask.has('bare'));
+const start = bar.elements.screen.value, solved = Number(ask.get('solved') || 0);
+go(start, start === 'up' ? { solved: TOTAL } : start === 'ring' && solved ? { solved, input: PROBLEMS[solved][1][0], msg: `Correct! ${TOTAL - solved} to go` } : {});
+
+startScene($('scene3d'), $('sceneFlat'), () => ({
+  screen: state.screen, solved: state.solved, digits: DIGITS[state.screen], set: chosen(),
+  flat: !bar.elements['3d'].checked, still: !bar.elements.motion.checked,
+}), ask.has('at') ? Number(ask.get('at')) : undefined);
+</script>
+</body>
+</html>

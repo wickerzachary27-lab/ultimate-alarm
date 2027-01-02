@@ -25,9 +25,14 @@ without a camera fall back to the Math challenge.
 Used only during the Activity challenge to read the step detector/counter.
 Requested at alarm setup with an explanation, never at ring time.
 
-## Foreground service (`mediaPlayback`)
+## Foreground service (`mediaPlayback`, `systemExempted`)
 The alarm sound is played by a foreground service so it keeps sounding while the
 user completes a challenge. The service runs only while an alarm rings.
+It runs as `mediaPlayback`. Only if Android refuses that, as Android 15+ does for
+a short time after a restart, it runs as `systemExempted`, which Android allows
+for apps that hold `USE_EXACT_ALARM` and keep an alarm going (ADR-036). Google's
+foreground service policy exempts `systemExempted` from its criteria; it does not
+say whether the Play Console form asks for it, so check the form at submission.
 
 ## Data safety form
 No data collected, no data shared. No network permission (CI verifies the merged

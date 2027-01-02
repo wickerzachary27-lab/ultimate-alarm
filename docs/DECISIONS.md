@@ -34,6 +34,7 @@ broadcast, which grants a temporary allowlist and the "alarm clock" exemption.
 `USE_EXACT_ALARM` holders are additionally exempt from FGS background-start
 restrictions. If the start is still refused, the receiver falls back to posting
 the full-screen notification directly and playing from the activity (R-144).
+Right after a restart `mediaPlayback` is refused even so: see ADR-036.
 
 ## ADR-005 — Wall-clock alarms; DST gap → first valid instant, overlap → earlier offset
 Alarms follow the device's current time zone (users expect "7:00" to stay 7:00
@@ -623,6 +624,27 @@ Step 5 of the plan: optional upgrades, each its own pull request, merged only on
   once in `gradle.properties`, and `RobolectricMirrorTest` checks the wiring. Every other group still
   comes from Maven Central and Google's Maven repository.
 
+## ADR-033 — Camera pictures are clipped to their box
+
+`PreviewView` (`FILL_CENTER`) scales the camera's 4:3 picture to the width of its square box,
+so in portrait the picture is a third taller than the box. ADR-016 builds on that scale. Nothing
+cut the rest off, because Compose's `AndroidView` does not clip the view it holds. The picture hid
+what is drawn before it, above the box: the "Find: …" row while Color Hunt was ringing, and the
+instructions while registering a text or a code. It ran behind what is drawn after it, below the
+box: "Match N %", the status line and the top of the button.
+- **Clip the box, keep the drawing mode.** Both boxes (`ColorHuntUi`, and `ScanPreview` for every
+  OCR and QR screen) are clipped to their rounded corners. That cuts off the picture and the
+  outlines of recognised text, also when CameraX draws on a `SurfaceView`, its default. So
+  `ImplementationMode.COMPATIBLE` (a `TextureView`) is not needed. On an API 37 emulator frames
+  still arrive at about 30 per second, and the aiming mark still outlines exactly the graded
+  pixels (ADR-016).
+- **Tested with a stand-in picture.** CI's emulators have no camera, so `CameraPreviewBoundsTest`
+  puts a view of one colour, as large as the camera's picture, where CameraX puts its own. It
+  looks at a screenshot of the whole device: a `SurfaceView` is not part of the app's window, so
+  neither a screenshot of the Compose tree nor a JVM screenshot test (ADR-031) can see it.
+  It closes system dialogs first. CI's Android 8.0 emulator has no navigation bar, and there System
+  UI crashes when the ringing screen opens in an earlier test; its error dialog hid the picture.
+
 ## ADR-034 — Screenshot tests hold the clock still
 
 The Memory screenshot test (ADR-031) failed now and then on a busy machine. The screen waits
@@ -640,3 +662,74 @@ before the picture the test failed every time.
   machine, the old and the new way give the same six files, byte for byte.
 - **Regression test.** `memory` pauses for a second between showing the screen and taking its
   picture, longer than the 700 ms.
+
+## ADR-035 — The look for 1.0: "Get up", in three colour sets
+
+The app works but has no look of its own: eight theme colours, and Material's defaults for the
+rest. Before 1.0 it is reviewed and redesigned in five sessions (`docs/prompts/`).
+- **"Get up".** Three looks were drawn as playable mock-ups, each with and without 3D. The owner
+  picked this one with 3D: the digits of the time sleep in a heap, tumble while the alarm rings,
+  and stand up as the challenge is solved. So the look shows how far you are, instead of only
+  decorating the screen.
+- **Three colour sets instead of one.** The first colours, pink on red, were turned down: they
+  should be masculine or unisex. Of the three replacements, Daybreak, Graphite and Cobalt, the
+  owner took all. People choose one in the settings, and the app starts with Daybreak. A set is
+  only a list of values for the same named colours, so each further one costs values and
+  contrast checks, but no new screens.
+- **The chosen set is kept in device-protected storage.** An alarm can ring before the phone is
+  first unlocked (R-122), when `SettingsStore` cannot be read. If the choice cannot be read
+  either, the alarm rings in Daybreak.
+- **3D without a library.** One shader for OpenGL ES 3.0 draws the scene, so nothing is added
+  to the app that needs a licence, updates or the network. Every screen has to work without it,
+  because older phones, battery saver and reduced motion leave it out.
+- **Nothing changes in the app yet.** `docs/design/look/` has the values, the scene and a
+  mock-up. `Theme.kt` stays until the new screens replace the old ones.
+
+## ADR-036 — A ring survives a restart and a stopped service, and a step counts once
+
+Three bugs found while reviewing #50 and #60. They are older than both, and all three were reproduced on Android 17.
+- **After a restart the ring asks for a second service type.** For a while after `BOOT_COMPLETED` (20 s in Android 15's
+  code), Android 15+ refuses `mediaPlayback`. A ring that the restart had cut off came back in that time, so it played
+  without a foreground service. Once the home-screen widget or the Quick Settings tile made Android rate the app again,
+  Android 17 muted the alarm (after 27 to 47 s) and stopped the service (after 81 to 99 s). When `mediaPlayback` is
+  refused, the service now asks for `systemExempted` (API 34+). Android has that type for apps that hold an exact-alarm
+  permission and keep an alarm going, and accepts it after a restart too. `mediaPlayback` stays first: it says what the
+  service does, and every other ring keeps it. `specialUse` would be accepted as well, but it is for uses that no other
+  type covers, and Google Play reviews each of them.
+- **A stopped service leaves no dead ring behind.** When Android stops the service but not the process, `onDestroy` ended
+  the sound and left the ring open. Its rescue then counted as already ringing and every later alarm waited behind it,
+  all without a sound. The ring now ends there, as it does when the process is killed, and a rescue 5 s later (the
+  soonest Android delivers one) carries it on with its start time and history event (ADR-020). Its challenges start over.
+- **A step moves the chain on once.** Two fingers lifted together on the last Memory tile reported that step twice, and the
+  next challenge was skipped, or the alarm stopped without it. `ChainProgress.advance(step)` ignores a step that is not
+  up. The check is in the chain, not in Memory, because every challenge reports through it. The ringing screen follows the
+  chain in turn: when the phone is turned, the old screen can still report its step, and a new screen that kept to the
+  finished step would have every later success ignored.
+- **Tests.** The e2e reboot now happens in mid-ring, and the ring must come back as a foreground service.
+  `RingFallbackTest` stops the service and waits for the sound of the same and of another alarm. `ChainStepOnceTest` lifts
+  two fingers and reports a step late. The rules have unit tests (`RingPlansTest`, `RingRecoveryTest`,
+  `ChallengeResolverTest`).
+
+## ADR-037 — Every screen drawn, and the rules the drawings follow
+
+`docs/design/spec.md` describes every screen and state of 1.0 in the look of ADR-035, with pictures, values, motion, sound and
+contrast. The owner approved all of it on 31 December 2026. What applies to more than one screen:
+- **A digit that stands is a step that is done.** The four digits follow the progress of every challenge and of a whole chain. In the
+  list and after a snooze they lie asleep. Switches, permissions and the statistics chart use the same two shapes, standing and
+  lying, so a state never depends on colour alone.
+- **The digits rest.** While ringing they move for 2 s at the start and for about a second after each step, not all the time (Q-19).
+  Endless movement would cost battery and heat for as long as nobody gets up.
+- **Flat first, 3D after.** The time is text in the first picture and the flat digits come with it. 3D starts once the challenge can be
+  used. An error or a wait of more than a second switches it off for that ring, and after a crash the next ring starts without it.
+  A-01 preferred digits rendered in advance; the live shader of ADR-035 stays, with every safeguard that A-01 asks for in that case.
+- **Nothing adds a vibration while the alarm rings.** Android drops a short vibration while the alarm's own one runs, and the alarm's
+  own must not stop. So the review's vibration for each squat or jumping jack (U-15) is left out.
+- **Times follow the phone's 12- or 24-hour setting,** everywhere, also in the widget and in notifications.
+- **A replacement challenge is offered** after 2 minutes without success wherever a camera or movement is needed, after 20 s of darkness
+  in Color Hunt, and from the start with switch access. It is a challenge too, so it never becomes a way out.
+- **The two ways out keep one place** on every ringing screen. When space runs out, digits, name and message give way first.
+- **Screens after a ring close by themselves,** after 5 to 20 s, except the one after a test. With a screen reader on, they wait.
+- **Launcher icon and start screen are the same for all three sets,** because Android shows them before the app can read the choice.
+  The set itself is chosen under Settings, Colors.
+- **Nothing changes in the app yet.** Each screen's part of the spec lists what it changes in `docs/SPEC.md`; those requirements change
+  together with the code.
