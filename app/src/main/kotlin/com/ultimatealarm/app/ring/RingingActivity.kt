@@ -19,7 +19,7 @@ import com.ultimatealarm.app.data.StatsRecorder
 import com.ultimatealarm.app.scheduling.AlarmEventKind
 import com.ultimatealarm.app.ui.challenge.LocalChallengeServices
 import com.ultimatealarm.app.ui.ringing.RingingScreen
-import com.ultimatealarm.app.ui.theme.UltimateAlarmTheme
+import com.ultimatealarm.app.ui.ringing.RingingTheme
 import com.ultimatealarm.domain.challenge.ChallengePlan
 import com.ultimatealarm.domain.challenge.ChallengeResolver
 import com.ultimatealarm.domain.challenge.ChallengeType
@@ -137,7 +137,7 @@ class RingingActivity : ComponentActivity() {
                         }
                 }
             setContent {
-                UltimateAlarmTheme(dark = true) {
+                RingingTheme {
                     CompositionLocalProvider(LocalChallengeServices provides challengeServices) {
                         // A restarted run (a snooze that could not be stored) gives a fresh screen state.
                         val generation by RingingSession.runGeneration.collectAsState()

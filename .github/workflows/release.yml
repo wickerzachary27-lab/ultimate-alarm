@@ -60,7 +60,7 @@ jobs:
           echo "VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
       # Robolectric downloads android-all at test time, outside Gradle and its cache (ADR-031).
       - name: Cache Robolectric runtime jars
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
@@ -86,7 +86,7 @@ jobs:
         run: |
           unzip -l app/build/outputs/bundle/release/app-release.aab | tee "$RUNNER_TEMP/aab.txt" | grep -i "prof" || true
           grep -q "BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof" "$RUNNER_TEMP/aab.txt"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.AAB_ARTIFACT }}
           path: |

@@ -76,6 +76,8 @@ fun RingingScreen(
     LaunchedEffect(Unit) {
         while (true) {
             now = Instant.now()
+            // The screen before this one (the phone was turned) can report its step late: follow the chain (ADR-036).
+            stepIndex = chain.index
             delay(1000)
         }
     }
@@ -103,7 +105,7 @@ fun RingingScreen(
                 color = MaterialTheme.colorScheme.secondary,
             )
         }
-        val current = chain.current
+        val current = chain.steps.getOrNull(stepIndex)
         if (chain.steps.size > 1) {
             Text(
                 "Challenge ${stepIndex + 1} of ${chain.steps.size}",
@@ -121,13 +123,17 @@ fun RingingScreen(
             )
         }
         if (current != null) {
+            // The step on the screen now. Read inside the callback, stepIndex could already be the next one.
+            val step = stepIndex
             Box(Modifier.fillMaxWidth()) {
-                ChallengeHost(current, stepIndex, alarm, onInteract) { f ->
-                    failures += f
-                    run.failures = failures
-                    chain.advance()
+                ChallengeHost(current, step, alarm, onInteract) { f ->
+                    val moved = chain.advance(step)
                     stepIndex = chain.index
-                    if (chain.isComplete) onChainComplete(failures, snoozeMode)
+                    if (moved) {
+                        failures += f
+                        run.failures = failures
+                        if (chain.isComplete) onChainComplete(failures, snoozeMode)
+                    }
                 }
             }
         }
