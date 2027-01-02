@@ -1,0 +1,261 @@
+# Alarm list
+E-01 A snoozed alarm says so, and switching it off, changing or deleting it asks for the challenge first
+E-05 Problem card "You won't hear your alarms"
+E-06 Problem card "Alarms may stay silent"
+E-12 Problem card for a paused app or Focus mode; the last line of Permissions
+E-17 Problem card "Alarm volume is very low"
+E-19 Problem card for the type "Ringing alarm"; "Missing" in Permissions
+E-42 "Won't ring" in the alarm's line, in the widget and in the tile; the question at the first save
+E-58 Card "Work was cut off at 06:34", or the ring comes back
+A-12 Empty ground while loading; "No alarm yet" only when that is known
+U-03 Delete is no longer on the list; "Skip next" and "Don't skip" share one place
+U-04 "Alarm 07:15 deleted" with "Undo", 10 s
+U-16 One button, "Set your first alarm", on the empty list and at the end of setting up
+U-17 The card is checked again each time the app comes to the front
+U-19 The sentence under the time in the editor; the snack after saving
+U-20 Card for a running nap, also counted in "Next"
+U-21 Every time follows the phone's 12- or 24-hour setting (section Time)
+U-22 The line "Next: tomorrow, in 7 h 12 min" or "No alarm is on"
+U-35 The card stays above the list and has a filled button; the question at the first save
+U-36 Each problem has its own heading and sentence
+U-45 "Snoozed until 07:10" under the time, "Work rings again in 4 min" on top
+U-54 The switch says "Alarm at 06:30, Work, on"; "Off" and "Skips tomorrow" can be seen as well
+U-63 Skip and delete name their alarm and are actions of the row
+U-98 "Used Math this morning" in the alarm's line; the note while ringing in plain words
+U-100 "Test my alarm" is there until the first success, then in the settings
+U-110 While the permission is missing the card comes before the test, and the alarm's line says "Won't ring"
+U-120 The whole card is as wide as the page and has a real button
+U-147 Delete and skip are on different screens
+V-03 Off: quiet text and a lying bar; skipped and snoozed: words under the time
+V-25 The + stands in a bar below the list and covers nothing
+# Editor
+E-41 "Saving didn't work. Try again.", and everything stays
+E-54 The permission is asked for when an alarm is saved or switched on
+A-16 The editor closes and the list says "This alarm no longer exists"
+U-01 Back and Save react once; the page that leaves takes no more taps
+U-02 Save is an outline, and the line above it says what is missing
+U-09 Everything entered stays when the phone is turned
+U-14 The whole row is the switch and carries its name
+U-18 A new alarm has no days and says "Rings once, tomorrow at 07:00"
+U-28 "Color Hunt needs the camera." with "Allow camera"; "No camera allowed" in the list
+U-29 The sheet "Choose a challenge": icon, name and one sentence for each
+U-41 No keyboard at the start, own number keys, Save pinned at the bottom
+U-42 A wrong time can't be typed
+U-43 Sheet "Save changes?"
+U-44 The skip stays; if time or days change, a sentence says that it was removed
+U-46 One line for each chosen challenge under Difficulty
+U-51 "Scan text", "My own label", "Find a word", "No label scanned yet"
+U-56 − and + with a name and a value in place of sliders
+U-64 Headings and screen titles for the screen reader, on every screen
+U-65 Segments are one group of single choices; days are ticked
+U-69 "Gets you up" or "Can be done in bed" at each challenge
+U-79 "Reads Latin letters and numbers only." here and while registering
+U-114 "Saved and switched on"
+U-115 The last challenge can't be removed
+U-116 "set by difficulty" or "your own number", with "Use 60"
+U-117 A challenge's own settings stand right below it
+U-136 "Up to 3 times", "Solve a challenge before snoozing", "Steps: 60, set by difficulty", "Full volume after 30 s"
+V-16 Groups 30 dp apart, 12 dp inside; rare settings in rows that open
+V-17 Segments for one of few, seven circles for the week, a list for several challenges
+# Registering
+E-29 Labels are stored line by line; the second scan proves it
+U-05 The buttons are pinned, the picture takes what is left
+U-47 The picture stops at "Use this?"; the code nearest the middle counts
+U-118 The same flashlight button as while ringing
+U-119 "This text is too short"
+Q-36 Pictures of this screen: upright, turned and at 200 %
+# First launch and permissions
+E-21 The two more steps for Xiaomi, Redmi and POCO
+U-13 If a permission for a stored alarm is missing after moving to a new phone, this screen comes once
+U-26 One stop for each permission: name, state, reason; buttons with names
+U-34 "Choose “While using the app”"; checked again when the app opens
+U-37 The button always stands below the text
+U-38 Two groups; the second has no warning in front of the first alarm
+U-39 The steps for the battery setting on the card
+U-40 The app's own page in Android's settings, if a phone lacks the exact one
+U-82 The first screen: what ends the alarm, and the emergency stop
+U-97 "Permissions and battery" and "Unrestricted battery use"
+U-111 The button is pinned and names what is missing
+U-151 Only what this Android version has
+# Nap timer
+U-77 The lengths scroll, the button stays
+U-101 Once the nap has rung, the page offers a new one
+# Statistics
+U-23 Letters, today, one column for each day, and a sentence for the screen reader
+U-50 The tile is called "Time to stop the alarm"
+U-78 The date stands below the colour's name
+U-125 One sentence in place of zeros
+U-126 "Emergency stop" everywhere
+U-127 Plural forms for every count
+U-128 One way to write durations and percentages
+U-129 The rule stands below the streak
+U-130 "Target" and "Yours"; "not found" with a crossed-out outline
+V-08 Columns stand on one line; standing bar, lying bar and ring differ in shape; a key
+V-29 Every sample has an outline
+# Settings
+E-35 "Use the file's version?" for alarms that differ
+E-36 Comes on time; "Asleep by 22:30"
+E-44 Only the first alarm between 3:00 and 12:00 counts
+E-71 The next reminder that is still ahead, and the page shows which
+A-06 Settings, Colors: three cards, changes at once, kept for the time before the first unlock
+Q-06 The sentence about the phone's own backup
+E-66 − and + for the hours of sleep, in place of a slider that saves at every step
+Q-27 "The file includes your registered texts and codes."
+U-49 "Next reminder: tomorrow at 22:15", or why there is none
+U-81 "Lock your phone first", then "Did this screen open by itself?"
+U-103 About: privacy, licences, where to report, version
+U-131 Whole sentences, and "Bedtime reminder updated."
+U-132 "Save to a file", "Load from a file", errors with the next step
+U-133 "Replacement challenge"; "Your alarms as a file"; the notification type "Alarm (emergency sound)"
+U-137 One name each: Gentle wake, Sunrise screen, Wake-up check, Statistics
+U-138 American spelling in all texts of the app
+# Ringing, shared
+E-16 After the last right answer both ways out stop reacting
+E-28 The chosen challenge appears as soon as the alarm has been read; the first picture waits without showing another one
+E-30 Loudspeaker and vibration during a call (Sound and volume)
+E-37 Silence at once, before anything is saved
+E-45 Starts at the lowest step of the rise
+E-46 The vibration goes on after the power button
+E-48 Music pauses
+E-55 The vibration goes on after a call
+E-56 The screen comes back after 20 s, and when the display goes off
+E-67 The first tap never makes it louder
+E-74 Gentle wake has its own sound and starts quietly
+A-01 Text first, then flat digits, then 3D; what switches it off (section 3D)
+A-02 The digits and the segments show the progress of every challenge
+A-04 The rule and the table under Contrast; names for every control
+A-05 `hunt`, `lit`, `edge` and the rest of the roles; only target and seen colour are free
+A-07 Type, Space and shape
+A-15 A snooze that couldn't be saved, and a new name, show at once
+Q-12 Contrast is measured from pictures of the real screen
+Q-19 The digits move for 2 s at the start and about a second after each step, then rest (section Motion)
+U-08 Sums and answers run left to right
+U-11 Count, sum and typed text stay when the phone is turned
+U-12 "Do Math instead" after 2 minutes in every challenge with camera or movement
+U-24 Snooze is held for 1 s while movement counts
+U-27 The note: "The camera gave no picture. Here is your replacement."
+U-32 Both at the bottom in all eight; no reaction for 0.4 s after a change
+U-53 "Switch it off instead" in place of snooze
+U-62 With switch access the replacement is offered from the start
+U-66 The notification turns silent and small while the screen is in front
+U-67 The clock goes on, and its digit turns round
+U-71 Keys stay left to right
+U-72 Counters and steps stay left to right
+U-73 No mirroring until there is a translation
+U-74 English everywhere until there is a translation
+U-87 Moving the reading focus counts as input
+U-88 The progress stays when a phone is unfolded or dark mode comes on
+U-105 One line under the name: why it rings
+U-107 The name is there before the first unlock
+U-113 Clock, name and emergency stop in the first picture
+U-140 "2 left", and "No snoozes left" in its place
+U-146 With voice control, Shake and Activity become Math too
+U-148 The screen is called "Alarm ringing: Work"
+U-150 The last challenge stays "2 of 2"
+U-152 Content starts beside a camera hole
+V-01 Three window shapes (Space and shape); ways out and keys keep their place
+V-02 One segment for each challenge; the digits count the whole chain
+V-04 Status bar icons take the colour `ink`
+V-05 The start screen has a light and a dark ground; all pages share one ground
+V-07 Everything on a camera picture has a white and a black line
+V-10 One message with three looks: hint, wrong, right
+V-11 The bar beside the clock, "Getting louder", a rise over 4 s
+V-13 The bright ground stays for 2 s after a sunrise
+V-14 `edge`, `off`, `pad` and the rest, measured at 3 to 1 or more
+V-18 The table under Motion, as a new requirement
+V-19 No touch vibration while ringing
+V-20 At most 600 dp wide, keys 360 dp; two columns from 840 dp
+V-21 Three sizes: open space, a strip of 62 to 84 dp, and none beside the keyboard with the phone turned
+V-22 A line height for each text size; a long sum goes on two lines
+V-27 Everything about the task is centred and balanced, on two lines as well
+V-28 No greeting; the task is the largest text
+V-32 Screens use names of roles only
+# Color Hunt
+E-09 Locks in by itself only after the phone was touched or picked up
+E-24 Measures again when it gets lighter
+E-25 "Get up first, then look for the color."
+E-38 A try is a tap or a new steady aim
+E-50 Measures again each time the camera comes back
+E-51 "Find a real object, or go closer."
+U-06 The replacement after 20 s of darkness, also with a brighter moment in between
+U-10 The ways out are pinned, the picture takes what is left
+U-33 Target and seen colour touch each other, above the picture
+U-52 Turned: picture left, the rest right
+U-55 "Too dark" and the offer are spoken
+U-59 "looks like wood brown"
+U-68 The limit for darkness lies below a dark target
+U-75 The picture is at most 400 dp high
+U-96 "Flashlight", on or off
+U-139 The flashlight is on the picture, 56 dp
+U-149 Shows what the light really does; not there without a flash
+V-15 One number, one scale, one message
+# Activity
+E-07 Squats and jumping jacks count only as such
+U-15 Touches are ignored in a pocket. The vibration for each move is dropped: nothing vibrates on its own while ringing.
+U-109 The warning goes after 3 s
+# Math
+U-60 The answer is spoken after each key
+U-83 Turned: sum left, keys right
+U-84 The ways out keep their place, the digits give way
+U-95 No minus key
+V-12 The answer stays for 0.5 or 0.7 s with ✓ or ✕; a right one stands a digit up, a wrong one tilts the box
+# Type a phrase
+U-61 A keyboard that hides nothing
+U-80 Latin letters asked for; full-width letters count
+U-99 The first wrong letter is marked and its word is named
+U-108 At least 20 sentences for each difficulty
+U-143 The keyboard is open, Enter checks, the ways out stand above it
+U-145 "Please type it, pasting isn't allowed"; dictation with switch access
+# Memory
+U-07 Tiles of at most 113 dp; beside the digits with the phone turned
+U-25 "Watch": outlines. "Your turn": dark tiles. A tapped one lights up.
+V-30 The digits lie down in the moment of the wrong tile
+V-33 Tiles at 3 to 1 or more against the ground and the lit one
+# Shake
+U-70 "How hard" with its mark, and "Harder!"
+# Scan text and QR / barcode
+E-10 A word counts only after the phone was touched or picked up
+E-53 Any fitting word that is in all three pictures
+U-153 Accents don't matter when looking for a letter
+# Emergency stop
+U-57 After 15 minutes a normal button, also for keyboards and switches
+U-76 The question is on the ringing screen, with the app's own keys
+U-104 "Not right, try again", and an empty box
+U-112 The hold and each key count as input
+U-141 "or just tap, in 15 min"
+U-142 The app's own number keys
+U-144 One stop, one sentence
+V-09 The button itself fills
+V-26 A button with an outline, and "Keep holding"
+V-31 Reacts at once; the words change in place
+# When it's over
+U-30 "You're up", with the time of the check
+U-31 "Snoozed. Rings again at 06:41", and the notification
+U-106 "Next alarm: Class rings in 2 seconds"
+# Sunrise and "Are you up?"
+E-31 Closes two minutes after the planned time
+E-32 One answer counts for every open check; the text names the alarm
+E-34 Its own short sound
+E-39 Asked after the restart, up to 30 minutes late
+E-40 Waits until the other alarm has ended
+A-17 In the look's own type; the same light in all sets
+U-58 3 minutes with a screen reader or switch access
+U-85 Time, "Work rings at 06:30", "I'm up"
+U-86 A full screen that counts down
+V-23 Follows the planned time
+V-24 Text and status bar icons change from light to black at 51 %
+V-34 The light fills the screen
+# Outside the app
+E-22 One soft sound at a time, and a button that ends it
+E-27 "Missed alarm 07:15 · Class", with the reason
+E-43 The widget shows the last change
+A-13 The widget has the set's colours and changes with it
+U-48 "No alarm" fits in one line
+U-102 An example in the phone's widget list
+U-121 One notification with name, time and "Stop the soft sound"
+U-122 Alarm icon with the name "Next alarm"
+U-123 "Today", "Tomorrow", the weekday or the date, and "Snoozed"
+U-124 "Time to wind down. Asleep by 22:30 gives you 8 h before your 06:30 alarm."
+U-134 One sentence for each type; gentle wake has its own
+U-135 "Alarm 06:30 · Work"
+V-06 The new launcher icon in three layers, checked as circle, square, one colour and start screen
