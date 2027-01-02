@@ -97,6 +97,10 @@ Change:
      behind the lock screen of Android 8 `am start -W` may never return.
    - `scripts/emulator-ci.sh` stays. Its limit of 32 minutes is for a run that hangs. A wait that succeeds ends at once, and
      one that doesn't ends the run, so the new waits don't add up.
+   - `.github/workflows/emulator.yml`: the emulator for API 26 starts with `-prop qemu.hw.mainkeys=0`, which gives it a navigation
+     bar. Without one, SystemUI of Android 8.0 crashes as soon as a screen shows over the lock screen (`NavigationBarFragment` is
+     null). It then hangs behind its error dialog, and the phone never locks again. The device tests before the script were enough
+     for that. A device made with `-d pixel` has the bar, so it can't be seen there.
 
 4. New: `app/src/androidTest/kotlin/com/ultimatealarm/app/SoundFallbackTest.kt`, see "Tests first".
 
@@ -173,10 +177,14 @@ Done when:
 - The emulator workflow was green three times on API 26, 31, 34 and 37 for the same commit, or the pull request says which run
   failed, where, and why that isn't this task's fault.
 - Each of these runs shows seven `heard:` lines and four `screen:` lines for each version, or three where the next alarm of step 4 had been waiting.
-- The diff touches the two test files, `scripts/emulator-e2e.sh` and this brief, and no app code.
+- The diff touches the two test files, `scripts/emulator-e2e.sh`, one option in
+  `.github/workflows/emulator.yml` and this brief, and no app code.
 
 Found on the way:
 
 - **On Android 8 no check covers Doze.** Step 2 prints `Unable to go deep idle; not enabled` there and `ACTIVE` instead of `IDLE`,
   on CI too, and still says `PASS doze`. The ring it checks is an ordinary one. Android 12, 14 and 17 do go to `IDLE`. Nothing
-  says that an alarm fails in Doze on Android 8, but no check would notice.
+  says that an alarm fails in Doze on Android 8, but no check would notice. `adb shell dumpsys deviceidle enable` before
+  `force-idle` is enough to get to `IDLE` there. Prompt for the fix: "In step 2 of `scripts/emulator-e2e.sh`, run
+  `adb shell dumpsys deviceidle enable` before `force-idle`, and fail the step unless `dumpsys deviceidle get deep` then says
+  `IDLE`. Show that line for API 26, 31, 34 and 37 in the pull request."
