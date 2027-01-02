@@ -2,6 +2,7 @@ package com.ultimatealarm.app
 
 import android.Manifest
 import android.app.AlarmManager
+import android.app.UiAutomation
 import android.os.Build
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -38,9 +39,10 @@ class AlarmFiresTest {
     private val context = instrumentation.targetContext
     private val scheduler = AndroidAlarmScheduler(context)
     private lateinit var db: AppDatabase
+    private lateinit var ui: UiAutomation
 
     private fun shell(cmd: String): String =
-        instrumentation.uiAutomation.executeShellCommand(cmd).use { pfd ->
+        ui.executeShellCommand(cmd).use { pfd ->
             android.os.ParcelFileDescriptor
                 .AutoCloseInputStream(pfd)
                 .bufferedReader()
@@ -49,8 +51,10 @@ class AlarmFiresTest {
 
     @Before
     fun setUp() {
+        // Connect before the first ring: below Android 12 this was the first call in tearDown, and it failed at random there.
+        ui = instrumentation.uiAutomation
         val pkg = context.packageName
-        if (Build.VERSION.SDK_INT >= 33) instrumentation.uiAutomation.grantRuntimePermission(pkg, Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT >= 33) ui.grantRuntimePermission(pkg, Manifest.permission.POST_NOTIFICATIONS)
         if (Build.VERSION.SDK_INT >= 31) shell("appops set $pkg SCHEDULE_EXACT_ALARM allow")
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
     }
