@@ -86,7 +86,7 @@ jobs:
         run: |
           unzip -l app/build/outputs/bundle/release/app-release.aab | tee "$RUNNER_TEMP/aab.txt" | grep -i "prof" || true
           grep -q "BUNDLE-METADATA/com.android.tools.build.profiles/baseline.prof" "$RUNNER_TEMP/aab.txt"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ${{ env.AAB_ARTIFACT }}
           path: |
