@@ -120,7 +120,7 @@ have one version, whatever the phone is set to.
 - **[settings-light-end](screens/settings-light-end.png)**: Scrolled to the end
 - **[settings-colors-light](screens/settings-colors-light.png)**: Choosing a colour set, with a preview
 - **[settings-colors-dark](screens/settings-colors-dark.png)**: The same in the dark
-- **[settings-bedtime-light](screens/settings-bedtime-light.png)**: Bedtime reminder on
+- **[settings-bedtime-light](screens/settings-bedtime-light.png)**: Bedtime reminder on, usual bedtime set
 - **[settings-saved-file-light](screens/settings-saved-file-light.png)**: Alarms saved to a file
 - **[settings-loaded-partly-light](screens/settings-loaded-partly-light.png)**: A file loaded, one alarm skipped
 - **[settings-file-error-light](screens/settings-file-error-light.png)**: The wrong file
@@ -327,7 +327,7 @@ have one version, whatever the phone is set to.
 
 | Where | What the digits show |
 |---|---|
-| List | The next alarm, asleep in a heap. With no alarm on there is nobody to wake. |
+| List | The next alarm, asleep in a heap. With no alarm on, the current time, as in the pictures. |
 | Editor | The time being set, standing. |
 | Math, Type a phrase, Memory | Each right answer stands up its share of the four. |
 | 15 squats, 70 shakes, 500 steps | Count ÷ total × 4 stand. The next one gets up slowly as the count grows, so the picture changes even within 125 steps. Every rep makes all of them hop. |
@@ -621,7 +621,7 @@ on it. `scene` colours the digits, `awake` colours them where they stand on an o
 ### Type
 
 M PLUS Rounded 1c, 500, 700 and 800, in the app as [three files](assets/fonts/) of about 160 KB each (SIL Open Font
-License 1.1, cut down with `hb-subset`; they keep all Latin letters with accents and − × ÷ → Δ ⌫ · … “ ”). Status bar and
+License 1.1, cut down with `hb-subset`; they keep all Latin letters with accents and − × ÷ → Δ · … “ ”). Status bar and
 keyboard belong to Android.
 
 | sp | Weight | For |
@@ -632,7 +632,7 @@ keyboard belong to Android.
 | 50 | 800 | sums; 36 for a long one and at 200 % text |
 | 36 | 800 | other alarms, the clock while ringing, number keys |
 | 24 | 800 | headings, what to do, big buttons |
-| 20 | 700, 800 | screen titles, second buttons, messages |
+| 20 | 700, 800 | screen titles, second buttons, messages, the headings of problem cards |
 | 16 | 500, 700, 800 | everything else. Nothing is smaller. |
 
 Line heights: 1.35 at 16 sp, 1.25 at 20, 1.2 at 24, 1.1 at 36 and 50, 1 above that, so two lines never touch. Letters stand 1 %
@@ -674,7 +674,7 @@ screen behind it: `#e3e8e9` in light mode, `#14181b` in dark (V-05, V-06).
 | Small button | at least 48 dp, corner 18, 16 sp | pressed: 97 % size; "Delete" has text and outline in `error` |
 | Allowed or missing | the switch's bar, 16 × 36 dp, only to look at | standing, `on`: allowed; lying, `error`: missing, with the word beside it |
 | Steps (− and +) | two icon buttons around the value | at the end of the range the button is off |
-| Problem card | margins 16 dp, corner 26, padding 16; heading 24 sp with an icon, one sentence, one main button | needs action: outline 3 dp `error`, warning icon; only to know: outline 2 dp `edge`, information icon |
+| Problem card | margins 16 dp, corner 26, padding 16; heading 20 sp with an icon, one sentence, one main button | needs action: outline 3 dp `error`, warning icon; only to know: outline 2 dp `edge`, information icon |
 | Sheet (every dialog) | from the bottom edge, top corners 34, at most 560 dp wide, buttons one below the other, 55 % black behind it | Back, or a tap beside it, means the harmless answer: "Keep editing", "Leave it on" |
 | Snack (one short message) | margins 16 dp, corner 20, at least 56 dp, above the lowest button, `ink` with text in `ground` | stays 6 s, 10 s with "Undo", twice as long with a screen reader |
 | Chain | a segment of 10 dp for each challenge, under the clock, and "1 of 2: Math, then Color Hunt" | as Progress |
@@ -771,7 +771,8 @@ springs. Nothing else on the screen changes with it.
 
 **While ringing it can do no harm (A-01).** The time stands there as text from the first picture, and the flat digits come with it. 3D
 starts once the challenge can be used, and replaces the flat digits after its first good picture. If that takes longer than a second,
-or reports any error, it stays off for this ring. After a crash during a ring, the next ring starts without 3D. The pictures
+or reports any error, it stays off for this ring. After a crash while a 3D scene was open, on any screen, the phone stays flat until
+the next update of the app. The pictures
 [before it starts](screens/ringing-math-3d-not-yet.png) and [after it dropped out](screens/ringing-math-3d-dropped-out.png) show that
 nothing else moves.
 
@@ -795,12 +796,15 @@ that isn't next as well.
 
 **States**
 - *Loading:* top bar and empty ground until the list has really been read, so "No alarm yet" never flashes up. *Empty* and *all
-  off:* no heap, because there is nobody to wake.
+  off:* the heap shows the current time. A line in `quiet` under the top bar, or under "No alarm is on", says it in words too: "It's 23:18.
+  Bedtime in 27 min". The bedtime is the usual one from the settings; without one, or while a nap runs, that half or the whole line is left
+  out. For four hours after it: "It's 23:18, past your bedtime".
 - *Off:* text in `quiet`, the bar lies. *Skipped:* "Skips tomorrow" and "Don't skip". *Snoozed:* "Snoozed until 07:10".
 - *Switching off, changing or deleting a snoozed alarm* asks first: "Solve the challenge" or "Leave it on". Only the solved challenge
   or the emergency stop ends it. For changing and deleting, the sentence says that word.
 - *A nap is running:* a card on top with "Cancel"; it also counts as "Next".
 - *One alarm has a problem:* a line below it, "No camera allowed: rings with Math", or afterwards "Used Math this morning".
+  If part of a stored alarm couldn't be read: "Part of this alarm couldn't be read. Check it." This one comes first.
 - *Messages:* "Saved and switched on. Rings tomorrow at 06:30, in 7 h 12 min"; "Alarm 07:15 deleted" with "Undo", which brings back
   everything.
 - *Something is wrong:* one problem card, fixed above the list; at 200 % text it scrolls with the list. The worst comes first. As long as
@@ -817,6 +821,7 @@ that isn't next as well.
 | Do Not Disturb blocks alarms | You won't hear your alarms | Do Not Disturb is set to block them. | Change it |
 | App paused, or in Focus mode | Alarms won't ring while the app is paused | Take Ultimate Alarm out of Focus mode. | Open settings |
 | Alarm volume very low | Alarm volume is very low | You may not hear your next alarm. | Turn it up |
+| The alarm file was damaged | Your alarms were restored | The file they were in was damaged. They ring with Math until you choose again, and your statistics start over. | OK |
 | A ring was cut off | Work was cut off at 06:34 | The phone stopped the app before you solved the challenge. | See what helps |
 
 **TalkBack.** The heap is one picture, "Next alarm 06:30, asleep". A problem card is read first. Each row reads as one, "06:30, Work,
@@ -891,6 +896,10 @@ from the start. It is a challenge too, so nobody gets out without one.
   the rest appears and nothing of this moves.
 - *Solving for a snooze:* "Solve this to snooze for 10 min", and "Switch it off instead" in place of snooze. *No snoozes left* is said where
   the button was. *The snooze couldn't be saved:* it says so, and the alarm keeps ringing.
+- *After a restart, before the phone is unlocked:* "Unlock to snooze" in place of snooze, if the alarm has a snooze left. A tap opens the
+  phone's own page for the PIN while the alarm goes on sounding; going back changes nothing. Once the phone is unlocked, the alarm's
+  own snooze is there, and its own challenge takes the place of Math as long as nothing was solved. Math and the emergency stop never
+  need the phone unlocked. (Decided on 1 January 2027; the two sheets in Graphite and Cobalt still show the old button.)
 - *Solved:* both ways out stop reacting, so a late tap on Snooze can't bring the alarm back.
 - *Turned, unfolded, or dark mode switched on:* count, sum and typed text stay.
 - *Left, or the display went off:* the screen opens again after 20 s, or at once. While it is in front, its notification is silent and
@@ -1082,6 +1091,7 @@ one stop for each day. 200 %: the 14 columns stay side by side, everything else 
 **Settings.** Colors, Bedtime reminder, Permissions and battery, Test my alarm, "Your alarms as a file", About. Dark or light follows the phone.
 - *Bedtime reminder:* "Next reminder: tomorrow at 22:15, for your alarm at 06:30". Only the first alarm between 3:00 and 12:00 counts. If there
   is none, or something is missing, it says so and offers to fix it.
+- *Usual bedtime:* "Your list counts down to it while no alarm is on". A switch; on, − and + move the time by 15 minutes, starting at 22:30.
 - *File:* "4 alarms saved to …. The file includes your registered texts and codes."; "2 alarms added. 3 were already here. 1 couldn't be read.
   Bedtime reminder updated."; "This file isn't an Ultimate Alarm backup. Choose the file you saved from this app." If an alarm in the file
   has other settings, a sheet asks "Use the file's version?".

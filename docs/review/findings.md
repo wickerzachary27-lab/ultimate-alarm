@@ -36,7 +36,8 @@ the next alarm rings or that a challenge was passed. The look is held together b
 its own, so the redesign meets little resistance; but the ringing screen has almost no spare height, and hardly any test
 looks at a real screen. Both need work before the new digits go in.
 
-There are 395 findings: 15 critical, 34 high, 167 medium, 179 low. Decided: 312 do, 81 later, 2 no.
+There are 395 findings: 15 critical, 34 high, 167 medium, 179 low. Decided: 312 do, 81 later, 2 no. When the
+work was planned on 1 January 2027, Q-22 moved from do to later and E-15 from later to do. `docs/plan/plan.md` says which task answers each `do`.
 
 ## 2. Findings
 
@@ -175,7 +176,7 @@ Evidence: ring/RingingService.kt:117 and 365-373: the rescue is armed only insid
 Suggestion: While an alarm rings, handle the app's own uncaught exceptions: write the local log and end the process without reporting a crash, so Android does not block it and the rescue gets through. Arm the rescue already when the alarm is scheduled (see E-03). Before 3D arrives, consider running sound and service in a separate process from the screen. Touches ADR-020 and R-144.
 
 ### E-15 If the alarm database is damaged, all alarms vanish without a word
-Severity: critical · Size: medium · Checked: unit test with a real database file damaged in four ways (simulated Android 15), and the picture of the empty list · Decision: later
+Severity: critical · Size: medium · Checked: unit test with a real database file damaged in four ways (simulated Android 15), and the picture of the empty list · Decision: do
 
 If the file that holds the alarms is damaged, for example after a sudden power loss, Android deletes it and the app starts with an empty one. The list then says "No alarms yet. Tap + to add one.", as if there had never been any. Each old alarm still rings once, although it is not in the list, and then never again. This is unlikely, but it takes everything at once.
 
@@ -1335,7 +1336,7 @@ Evidence: In app/src/androidTest, snooze appears only in a database count (Datab
 Suggestion: Add short e2e steps driven by the debug receiver: snooze for 1 minute and ring again, miss the wake-up check and ring again, pre-alarm followed by the main alarm, kill twice, reboot while ringing (R-400, R-401, R-403, ADR-020).
 
 ### Q-22 Three steps to version 1.0 have never been done
-Severity: medium · Size: medium · Checked: compared SPEC section 10 with the ROADMAP and release.yml · Decision: do
+Severity: medium · Size: medium · Checked: compared SPEC section 10 with the ROADMAP and release.yml · Decision: later, after the redesign, because it needs a person, the signing key and a real phone; docs/plan/plan.md (T09 and T58) prepares it
 
 The spec asks for a try-out of every challenge on a real phone, a signed release and a timed fresh setup. None has happened, so the first real release would also be the first test of signing and publishing.
 

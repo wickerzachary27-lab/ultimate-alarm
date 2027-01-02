@@ -1,6 +1,7 @@
 # Architecture Decision Records
 
-Short ADRs. Newest at the bottom. Status is Accepted unless noted.
+Short ADRs. Newest at the bottom. Status is Accepted unless noted. Where the status names a task, the decision
+stands and the code follows with that task (`docs/plan/`).
 
 ## ADR-001 — Two Gradle modules: `:domain` (pure Kotlin) and `:app` (Android)
 Everything that decides *whether* or *when* something happens (scheduling, snooze
@@ -53,6 +54,8 @@ Robolectric's native-runtime artifact can't be fetched in our sandboxed build
 environment and the project keeps logic in `:domain` anyway. Android-specific
 behaviour is covered by instrumented tests on emulators in CI.
 
+Changed by ADR-044 (T07).
+
 ## ADR-008 — Local logs only
 A tiny rotating file logger (`files/logs/ultimate-alarm.log`, 2 × 256 KiB) records
 the ringing path for debugging. No PII, no frames, never uploaded. Excluded from
@@ -89,6 +92,8 @@ shell as root where the image allows it (on API 31 a `run-as` kill of the app
 failed every time while it worked on API 37), then checks that every old pid
 is gone.
 
+Changed by ADR-046 (T09).
+
 ## ADR-013 — The receiver does no I/O before starting the ringing service
 `AlarmReceiver` is not Hilt-injected and does not touch Room: it acquires the wake
 lock and starts `RingingService`, which starts the default sound *before* loading
@@ -116,11 +121,15 @@ A rejection only shows a message; the alarm keeps ringing and the user retries
 (R-204). Thresholds are conservative and documented in `AntiCheat`; real-device
 tuning is part of the device demo.
 
+Changed by ADR-048 (T10) and ADR-058 (T26).
+
 ## ADR-016 — Reticle geometry
 The analysis stream is 320×240 in sensor orientation. In portrait the square
 preview (`FILL_CENTER`) shows the 240 px side across its width, so the 24 px
 sampled patch is drawn as exactly 10 % of the preview width, centred. What the
 user aims at is what gets graded (R-301).
+
+Changed by ADR-064 (T39).
 
 ## ADR-017 — Synthetic sensor traces, real ones welcome
 The motion detectors are tested on accelerometer traces (CSV `t_ms,x,y,z`, m/s²,
@@ -155,6 +164,8 @@ Design choices the traces enforce:
 - The widget and Quick Settings tile read the mirror, not Room, so they work before
   first unlock; the coordinator refreshes them after every change.
 
+Changed by ADR-070 (T48).
+
 ## ADR-019 — Backup format
 JSON backups (`format: "ultimate-alarm-backup"`, `version: 1`) hold alarms without
 database ids or transient state (snooze, skip) plus settings as string pairs.
@@ -163,6 +174,8 @@ alarm is skipped and counted rather than failing the whole import, and alarms th
 already exist (same time, days, label, challenges, difficulty) are not duplicated.
 Registered OCR text and QR payloads are included because the user chose to export
 them; the file only goes where the user saves it (no network, R-004).
+
+Changed by ADR-042 (T06) and ADR-071 (T49).
 
 ## ADR-020 — Release confidence: R8 e2e and a ringing watchdog
 - **R8.** Shrinking and obfuscation can break kotlinx.serialization, Hilt or
@@ -176,6 +189,8 @@ them; the file only goes where the user saves it (no network, R-004).
   cancels it. If the process dies, the rescue fires and the alarm rings again with
   its challenge. The event is mirrored, so it also survives a reboot mid-ring. The e2e
   suite kills the process with SIGKILL while ringing and requires a second ring.
+
+Changed by ADR-038 (T02) and ADR-046 (T09).
 
 ## ADR-021 — Review pass: restart, stalls and neutral days
 - **Ringing record.** The service writes the ringing event to device-protected
@@ -216,6 +231,8 @@ only on a Maven Central HTTP 429. The emulator step then runs Gradle
 `--offline`: an API 37 run had failed when `connectedDebugAndroidTest`
 resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 
+Changed by ADR-047 (T09).
+
 ## ADR-023 — Ring bookkeeping before unlock, overlapping rings, failed snoozes
 - **Deferred dismissal.** A ring that ends without its alarm loaded (before first
   unlock, or the 2 s load timed out and a 10 s retry at dismiss also failed) stores a
@@ -250,6 +267,8 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
   alarm cannot be saved, the snooze is refused and the alarm keeps ringing. If it was
   saved but the reschedule failed, the SNOOZE event is armed directly; if that also
   fails, it keeps ringing.
+
+Changed by ADR-054 (T19), ADR-062 (T36) and ADR-072 (T36, T51).
 
 ## ADR-024 — Never silent when the ringing path breaks
 - **Service start fails** (e.g. `ForegroundServiceStartNotAllowedException`). The
@@ -293,6 +312,8 @@ resolved JUnit Platform from Maven Central mid-run and got 429 three times.
 - **Tests.** JVM tests cover the decisions (`AlarmOutputChainTest`,
   `RingRecoveryTest`, `PreAlarmPolicyTest`, `ChallengeRunTest`); the Android side is
   in the instrumented `RingFallbackTest`.
+
+Changed by ADR-038 (T02), ADR-056 (T22) and ADR-066 (T43).
 
 ## ADR-025 — Platform and accessibility review fixes
 - **Permanently denied permissions.** A runtime permission asked before that has
@@ -392,6 +413,8 @@ small PR each, each with a regression test.
   preset's `tier` was never read, so the accessible preset (tier 1) still drew Normal or
   Hard targets. `ColorParams.paletteDifficulty` now chooses the palette.
 
+Changed by ADR-067 (T44).
+
 ## ADR-028 — Working the deferred list
 
 Every item under "Deferred" in ROADMAP was either fixed (test first, one small PR each)
@@ -481,6 +504,8 @@ or kept as a known limitation with the reason written here.
   test (below 0.25), so a retune cannot make it worse. docs/TRACES.md says which real
   traces to record first.
 
+Changed by ADR-054 (T19).
+
 ## ADR-029 — Final review of #17–#38
 
 One independent review, limited to code changed since the last one (#17–#38 and the
@@ -559,6 +584,8 @@ Platform and build (#42):
   improvement for a one-person repository. The owner can switch later; Dependabot keeps
   SHA pins current too.
 
+Changed by ADR-059 (T28).
+
 ## ADR-030 — iOS stays out of v1.0.0
 
 iOS (Phase 8, R-007) is the one item left under ROADMAP "Deferred". SPEC makes it
@@ -623,6 +650,8 @@ Step 5 of the plan: optional upgrades, each its own pull request, merged only on
   (`robolectric.dependency.repo.url`, which checks the downloaded jar's checksum). The URL lives
   once in `gradle.properties`, and `RobolectricMirrorTest` checks the wiring. Every other group still
   comes from Maven Central and Google's Maven repository.
+
+Changed by ADR-044 (T07) and ADR-053 (T18).
 
 ## ADR-033 — Camera pictures are clipped to their box
 
@@ -720,7 +749,8 @@ contrast. The owner approved all of it on 31 December 2026. What applies to more
 - **The digits rest.** While ringing they move for 2 s at the start and for about a second after each step, not all the time (Q-19).
   Endless movement would cost battery and heat for as long as nobody gets up.
 - **Flat first, 3D after.** The time is text in the first picture and the flat digits come with it. 3D starts once the challenge can be
-  used. An error or a wait of more than a second switches it off for that ring, and after a crash the next ring starts without it.
+  used. An error or a wait of more than a second switches it off for that ring. After a crash while a 3D scene was open, on any
+  screen, the phone stays flat until the next update of the app (ADR-051, T17).
   A-01 preferred digits rendered in advance; the live shader of ADR-035 stays, with every safeguard that A-01 asks for in that case.
 - **Nothing adds a vibration while the alarm rings.** Android drops a short vibration while the alarm's own one runs, and the alarm's
   own must not stop. So the review's vibration for each squat or jumping jack (U-15) is left out.
@@ -733,3 +763,657 @@ contrast. The owner approved all of it on 31 December 2026. What applies to more
   The set itself is chosen under Settings, Colors.
 - **Nothing changes in the app yet.** Each screen's part of the spec lists what it changes in `docs/SPEC.md`; those requirements change
   together with the code.
+
+## ADR-038 — An alarm outlives crashes: our own handler, a rescue in a process of its own, a plain screen
+
+Status: accepted, built by T02.
+
+ADR-020 relies on a RESCUE event up to 90 s ahead. After a second crash within two minutes Android marks the app as bad and sends it
+nothing in the background, so that event was lost.
+- **Android doesn't hear of a crash while an alarm rings.** An uncaught error is written to the log, the rescue is set 5 s ahead, and
+  the process ends itself. So no "keeps stopping" window covers the alarm, and nothing is held against the app. Outside a ring
+  Android's own handler stays. The price: crashes while ringing don't appear in Google Play's reports. They are in the local log.
+- **The rescue goes to a receiver in a process of its own, `:rescue`.** A crash in native code can't be caught. Android marks the
+  process that crashed, not the app, so another one still gets the event and can start the service. It only holds a wake lock, sets
+  its own clock again, starts the service and, if that fails, posts the fallback notification. It never opens the mirror, because two
+  processes can't share those preferences safely. T02 measures it on API 26, 31, 34 and the latest before it builds on it; T58 adds
+  the results here.
+- **20 s ahead, moved every 10 s** (ADR-020: 90 and 60), and a failed start is tried again after 15 s (ADR-024: 30). Each move is one
+  call to AlarmManager and no write to storage.
+- **A ring that crashed goes on with the plain screen.** Whatever broke the normal one would break it again. The plain one uses nothing
+  of it: no Compose, no camera, no 3D. It asks for a challenge, so a crash is no way out. A screen that was open when the process
+  died counts as the cause, unless Android's record (Android 11 and later) says that the system or a person ended the app.
+- **Turned down:** the sound in a process of its own (two processes would have to agree on every ring, and the one with the sound can
+  die too); `START_STICKY` alone (after two crashes Android waited half an hour); a fixed number of tries (an alarm that gives up is
+  silent).
+
+## ADR-039 — Storing and arming are one piece that nobody can interrupt
+
+Status: accepted, built by T03.
+
+Storing an alarm and setting it at Android were two steps of a coroutine that ended with the page. Leaving at the wrong moment left an
+alarm in the list, switched on, that never rang (E-04). If storing failed, the app crashed and the editor was already closed (E-41).
+- **The coordinator closes the gap, for every caller.** `AlarmCoordinator.save` and `delete` can't be cancelled between their first and
+  last step. A rule for callers alone was turned down: the next caller would forget it.
+- **Changes start in a scope that lives as long as the app** (`@AppScope`, `keepGoing`). The page waits for the Result; if it is gone,
+  only the answer is lost. WorkManager was turned down: it may run minutes later, and an alarm has to be set now.
+- **The Result says whether it worked,** and the page acts on it: leave after success, otherwise stay and say so. If the alarm was
+  stored but not set, the next try uses the same id, so it isn't there twice. Taking the stored row back was turned down, because that
+  can fail as well.
+- **The coordinator itself tries again to set the alarms:** at once, after 10 s and after 60 s, for every caller, also when the person
+  has left. A message alone was turned down: whoever leaves after it would have an alarm in the list that isn't set.
+- **Deleting removes the row first and then what is armed.** If something fails in between, a deleted alarm rings once more. The other
+  way round, as before, an alarm could stay in the list without being set.
+- **A missing permission for exact alarms is not a failed save.** The alarm is stored, and the list says that it won't ring (R-123).
+- `ScheduleMirror` is an interface in front of `DirectBootStore`, so all this is tested in seconds with fakes. Its members have no
+  default, so a new value can't be forgotten in the test double. What Android does with the alarms is still tested on emulators.
+
+## ADR-040 — The theme keeps the phone still while an alarm rings
+
+Status: accepted, built by T04.
+
+ADR-037 says that nothing adds a vibration while the alarm rings. The same switches, buttons and fields stand on pages and on the
+ringing screen, and ten tasks build with them at the same time.
+- **The rule sits in the theme.** `LookTheme` is told which ground it is on. On the ringing grounds it hands out a haptic feedback that
+  does nothing; everywhere else one that plays Android's own patterns, with the nearest older one where a phone doesn't know the new
+  ones. A part vibrates without asking, and a new part can't forget to ask.
+- **Motion comes from the same place.** One value says whether things may move. It follows "Remove animations", also while a screen is
+  open.
+- **Turned down:** a parameter on every part, because one forgotten call is enough; a check for "is an alarm ringing?", because a page
+  under the ringing screen would fall silent too and pictures would need a service; no vibration at all, because outside a ring it
+  helps (V-19).
+- A `Dialog` has a window of its own and brings Android's feedback back. So `LookSheet` puts the theme around its content once more.
+
+## ADR-041 — The digits are numbers, and only numbers
+
+Status: accepted, built by T05.
+
+The design page moves the digits in the browser's drawing code. The app draws them in two ways, flat with Compose and perhaps in 3D on
+another thread, and both must show the same pose in the same moment.
+- **Shapes, poses and springs stand once in `:domain`,** as plain numbers in the units of the design page. Whoever draws asks for the
+  list of six bodies at a moment. So 3D can take over in the middle of a movement, and a test without a screen can say that no digit
+  leaves its place.
+- **Every movement has an end.** The page lets the digits sway for ever. Here each one fades out and lands exactly on its resting pose,
+  and then says that it rests, so that nothing is drawn (ADR-037).
+- **The same calls give the same numbers.** No clock, no random numbers, and springs in fixed steps of 1/240 s, so that pictures in
+  tests are equal to the pixel and a phone with 120 pictures a second shows the same movement as one with 60.
+- **Turned down:** Compose's own `Animatable` for each digit, because a second thread can't read it safely and it would exist twice with
+  3D; ready-made films of each movement, because four digits, ten shapes and any share of progress give too many.
+
+## ADR-042 — Stored names are fixed, and one unreadable alarm costs only itself
+
+Status: accepted, built by T06.
+
+Each alarm stores its challenge under the full name of a Kotlin class. Moving that class would have turned every stored challenge into
+Math, and every alarm in an older backup file into an invalid one, without a word (E-33). One number out of range stopped all alarms
+(E-69).
+- **The names as 1.0.0 writes them are pinned with `@SerialName`,** class names included. They look odd. Shorter ones would need a
+  migration of database and backup files and bring nothing anyone sees. ADR-019 fixed the field names of the file, but not these.
+- **Samples written by 1.0.0 are test data** and are never changed. A later form gets a sample of its own.
+- **Rows are read one by one, and none is left out.** Numbers out of range are brought back into it, because an alarm at a slightly wrong
+  time is better than none. If a row still can't be read, its time, days, name and switch make an alarm with Math. Leaving it out would
+  have been simpler, but someone would go to bed believing in an alarm that is gone. The log has it, and the list says below the alarm
+  that part of it couldn't be read.
+- **A ring stores only what it changes:** on or off, the skip, the snooze. So the unreadable part stays in the database for a later version
+  that may read it, and the line in the list stays until someone has looked at the alarm and saved or switched it.
+- **A chain keeps the challenges it knows.** Only if none is left, it is Math.
+
+## ADR-043 — One draft for an alarm being edited
+
+Status: accepted, built by T06.
+
+The editor copied about twenty settings into the screen and back. A forgotten one would have been lost in silence (Q-05), turning the
+phone lost them all, and the rules about skips and empty choices stood between drawing code (A-03).
+- **`AlarmDraft` in `:domain` holds everything,** knows what is missing, and turns into an alarm. The screen shows a draft and returns a
+  changed one.
+- **It is serializable and kept in the saved state,** so it survives turning and a closed app. Storing half-finished alarms in the
+  database was turned down: they could ring.
+- **It remembers the time and days a skip was made for.** So the skip stays when only the name changes, goes when the day changes, and
+  comes back when the change is undone.
+- **One test holds it together:** an alarm in which no setting has its default has to come back unchanged. Who adds a setting extends
+  that test.
+
+## ADR-044 — Robolectric also for how the app behaves, not only for pictures
+
+Status: accepted, built by T07.
+
+ADR-007 ruled Robolectric out, ADR-031 let it in for pictures of screens only. So nothing held what a screen does: no test pressed a
+button, and a ringing screen that ended the alarm after a wrong answer would have passed every check.
+- **Allowed in `:app` for three things:** pictures of screens; the behaviour of a screen (press, type, hold, turn the phone); and the
+  rules of storing and arming, with stand-ins for Android's services or a database in memory. They run with every pull request in
+  seconds, on every developer's computer.
+- **Not for what Android itself does.** Whether an alarm fires, sounds, comes over the lock screen, survives a restart or a killed
+  process, and everything with camera and sensors is tested on emulators and on phones. Robolectric only imitates those parts, and an
+  imitation that says "rings" proves nothing.
+- **Decisions stay in `:domain`** with plain JVM tests. A test with Robolectric is no reason to move a rule into `:app`.
+- **One rig, `ScreenRig`.** It sets size, text size, 12 or 24 hours and time zone, and holds the clock still (ADR-034). The same test
+  class takes a screen's pictures and presses its buttons, so both always look at the same screen.
+- **Turned down:** all screen tests on emulators (some minutes for each run on four Android versions, a second clock to hold still, and
+  failures that come from the emulator); pictures alone, because a picture doesn't show what a button does.
+
+## ADR-045 — A second alarm clock stands behind every ring
+
+Status: accepted, built by T08.
+
+Android drops an alarm that comes due while it backs the app up, and says nothing. The RESCUE event of ADR-020 exists only once the ring
+has begun, so nothing stood behind the alarm itself.
+- **Each MAIN and each SNOOZE gets a second clock 90 s later,** through `:rescue` (ADR-038), so that it also gets through when the app was
+  blocked before the ring. 90 s is longer than a normal start, also on a slow phone, and short enough to be worth something in the
+  morning.
+- **It asks before it rings.** The mirror says which event it stands for and whether that one has been claimed. If the mirror can't be
+  read, it rings as an ordinary alarm: once too often is better than never. An alarm that never rang is tried for up to 6 h, the same limit
+  as for a missed ring (ADR-067).
+- **A reschedule leaves it alone while it is open,** for at most 10 minutes. Starting the app's process is itself a reason to reschedule,
+  and that would have moved the second clock to tomorrow in the very case it is there for. A later reschedule drops it and takes the ring up
+  as missed in the same step (ADR-067).
+- **Turned down:** switching the backup off (people would lose their alarms with a new phone, and other reasons to drop an alarm would
+  remain); setting RESCUE in advance (each ring clears all rescues, so one alarm's end would have removed the other's second chance); a
+  second clock for naps, tests and the wake-up check (they come while someone is awake, or have a rule of their own).
+
+## ADR-046 — Test builds stand beside the real app, and the checks run the code that ships
+
+Status: accepted, built by T09.
+
+A test build had the id of the released app. It took its place on a phone, with its alarms, and the device tests work on the app's own
+database. The build made to test R8 was debuggable, and for such a build the tools switch R8's work off, so the code that ships never
+ran in a check.
+- **Own id and name for debug and r8Test:** `com.ultimatealarm.app.debug`, "Ultimate Alarm (test)". The classes keep their package. The
+  release keeps its id for good, since a new one would be another app for every phone.
+- **r8Test is no longer debuggable.** It is the release code with two differences: the debug key and the debug control receiver. `run-as`
+  no longer reaches its files, so the scripts read the log from logcat, where `LocalLog` writes the same lines. They kill the app as root
+  where the image allows it, and make it crash where it doesn't. This corrects ADR-012 and ADR-020, which rely on `run-as`.
+- **A release build signed with the debug key** (`-PsignForTesting=true`) for trying the real code on a phone. Without the property and
+  without the key from the secrets, a release stays unsigned. A tag build never uses it.
+- **Turned down:** a test id for the release build as well, to have both on one phone (then the code that was tried wouldn't be the one
+  that ships); keeping r8Test debuggable and trusting the tools' warning (that is how it went unnoticed).
+
+## ADR-047 — A release waits for the checks, takes its number from the tag, and may grow by 5 MB
+
+Status: accepted, built by T09.
+
+- **The release workflow calls the two others** (`ci.yml`, `emulator.yml`) for its tag, and attaches the AAB only when both are green.
+  They no longer start by themselves on a tag, so each runs once (ADR-022). Turned down: asking GitHub whether the commit was green on
+  `main`, because a run there may have been replaced or never have started.
+- **Only runs of pull requests are cancelled by a newer one.** On `main` each merge is checked to the end, in a group of its own, because
+  GitHub keeps only one waiting run per group. Before, two quick merges left the first one unchecked. This amends ADR-022.
+- **`versionCode` from the tag:** major × 10000 + minor × 100 + patch. The old number, 1000 plus the run counter, would have started again
+  at 1 with a renamed workflow, and Google Play refuses a smaller number. Minor and patch stay under 100; any other form of tag fails. A
+  version that was uploaded once can't be sent again under the same tag: a mistake means a new patch version.
+- **The APK may be at most 5 MB over the size in `app/apk-size.txt`,** measured before the redesign (67,638,195 bytes). Fonts, pictures
+  and 3D come in many small steps, and no single one would be noticed. The number is raised only on purpose, in a pull request that says
+  why.
+- **Start time and smoothness aren't checked in CI.** An emulator there draws in software, so its numbers say nothing about a phone. They
+  are measured by hand (`docs/TRIAL-3D.md`).
+
+## ADR-048 — No challenge solves itself
+
+Status: accepted, built by T10.
+
+On an emulator with Android 17 an alarm stopped by itself 4 s after it began: a pale wall stood in front of the camera, and the colour to
+find was light grey. A word hunt needed no touch either, so a phone in a dock could end its alarm at the sight of a bookshelf.
+- **What succeeds by itself needs a sign of a person first.** The steady aim, a word, registered text and a code count only after a touch
+  or after the phone was picked up since the ring began. One sign holds for the whole ring, because a chain that began with sums has
+  already shown that somebody is there. A tap on "Lock in" is such a sign itself.
+- **A touch is always enough.** Asking for movement alone was turned down: some phones have no accelerometer, and a phone on a stand is a
+  good way to solve Color Hunt with one hand. Asking for a touch alone was turned down too: someone who holds the phone at a wall
+  shouldn't have to learn why nothing happens. Picked up means turned by 30° for half a second. The alarm's vibration, a knock and a
+  slide on the table stay below that. A phone that falls over can count; that is accepted, because it still has to see the right colour
+  or word.
+- **Two signs of a screen, not one (changes ADR-015).** Brightness alone refused 21 of 31 colours in a test with the right object on dark
+  wood. Now two of brightness, pixel pattern and flicker are needed. So a picture on a second phone that shows neither pixels nor flicker
+  can pass on Hard if it is taken somewhere else than where the alarm rang. That is the smaller harm: a refused real object keeps someone
+  who is already up at a ringing alarm.
+- **A try is counted only for a tap or for a new aim after the picture has moved.** Before, a picture that didn't change gave 375 tries in
+  ten minutes in a test.
+
+## ADR-049 — What counts as a problem, and which one the list shows
+
+Status: accepted, built by T11.
+
+The list warned about three permissions with one text. It said nothing when Do Not Disturb, a paused app, restricted battery use or the
+volume would keep an alarm silent (E-05, E-06, E-12, E-17).
+- **One list for everybody.** `Health.problems` decides, without an Android call, from one value that holds the phone's answers. List, nap
+  page, settings, widget and tile all ask there, so they can't disagree.
+- **The worst first, and only one card.** First what makes an alarm silent, then what only hides its screen, last the volume. Showing all
+  of them was turned down: a wall of warnings gets dismissed unread, and after one is fixed the next one comes up by itself.
+- **"Won't ring" only when it is certain.** That is so without exact alarms and while the app is paused. Do Not Disturb and battery use may
+  have changed by the time the alarm is due, so they warn and take no time off the list.
+- **No answer means no problem.** A phone that can't answer, or throws, shows nothing. A false warning every day would teach people to
+  ignore the card. What we lose is a warning on phones we can't read.
+- **Restricted battery use warns from Android 9 on, on newer versions as well.** From Android 13 on, such an app doesn't get the broadcast
+  after a restart until it is opened again, so its alarms aren't set again.
+- **Nothing is blocked.** An alarm can be saved and switched on with any of these problems; refusing would only leave people without an
+  alarm.
+
+## ADR-050 — Own parts on Android's behaviour, not Material's parts in new colours
+
+Status: accepted, built by T13.
+
+- **Drawn by us:** buttons, switch, segments, days, field, rows, sheet and short messages. The switch is a bar that stands or lies, a
+  button shrinks by 3 % in place of a ripple, and a field carries its name inside the outline. Material's parts can't take these forms,
+  and each update of Material may move a picture of every screen.
+- **Not done by us:** what a finger, a keyboard, a screen reader and a switch do with them. The parts stand on `toggleable`, `selectable`,
+  `BasicTextField` and `Dialog`, so Android says "on", "selected" and "expanded" in the phone's own language.
+- **Material stays underneath.** `LookTheme` fills every one of its colour roles, so the marking of selected text and a part that is used
+  after all never show Material's purple.
+- **Turned down:** Material's parts in our colours (least work, but not the approved look); a library of parts (one more thing to keep
+  current).
+- The price: a visible outline for keyboards, the size to tap and the disabled state are ours to draw. `PartsBehaviourTest` holds them.
+
+## ADR-051 — 3D digits: a marker on disk, and limits set before the trial
+
+Status: accepted, built by T17.
+
+ADR-035 chose a live shader for the digits, ADR-037 when it may run. It runs in the process that also makes the sound, and nobody knows
+yet how fast or how warm it is on an ordinary phone.
+- **Tried first, with limits set beforehand.** The digits are built in 3D early, switched off in every build, and measured on a borrowed
+  phone of the last three or four years with a release build signed for testing. What counts as a yes stands in `docs/TRIAL-3D.md` and was
+  set before anyone measured, so that the numbers decide and not the look. On a no all digits stay flat and the code goes. Every screen is
+  built flat anyway.
+- **Flat and 3D are compared in the same ring.** Both are measured with the same movements, because digits that rest cost next to nothing
+  in either version. Battery and warmth are the difference between the two, not the whole.
+- **The hard case first, a real ring second.** In the trial the digits move every 4 s, far more than in a real ring. If all limits hold
+  there, the answer is yes. If only battery or warmth fails, flat and 3D are measured once more with a step every 20 s, and that result
+  decides these two. The limits are meant for a real ring, where the digits rest. Frame time, key response, size and the crash limits get
+  no second try.
+- **A marker on disk before the first picture.** A crash in a graphics driver can't be caught, and nothing in the app runs after it. So an
+  empty file is written before the first OpenGL call and removed after the last one. If it is still there when the app starts again, the
+  phone stays flat.
+- **Until the next update, not only for the next ring.** ADR-037 first said the latter. A driver that crashed once may crash again, and
+  with the looser rule it would silence the alarm for some seconds at every second ring. A new version may bring a fix, so it gets a new
+  try. A phone that is switched off or runs empty while 3D is open stays flat as well; that can't be told apart from a crash for certain,
+  and flat harms nobody.
+- **Behind one element.** Screens only say that their digits may be 3D. Whether they are is decided in one place, and no screen can depend
+  on it.
+- **Turned down:** Android's own record of why an app ended (`ApplicationExitInfo`), which exists only from Android 11 on and doesn't say
+  that 3D was open; a process of its own for the 3D, which means another window above the ringing screen and a second thing that can fail
+  while the alarm rings; a trial on the emulator alone, which draws with the computer's graphics chip and knows neither warmth nor battery.
+- **Not tested.** A crash inside a real phone's graphics driver can't be provoked. On the emulator the process is killed from outside in
+  the same moment.
+
+## ADR-052 — One route for each page, and a page leaves once
+
+Status: accepted, built by T18.
+
+`MainActivity` held all pages, one view model for list and editor, and a bare `popBackStack()` for every way out. During the fade both
+pages took taps, so a second tap on Save stored the alarm twice and emptied the app (U-01).
+- **Each page has a route file** that owns its view model, its theme and its way out. Pages can change their look one by one, and no later
+  page touches `MainActivity`, which keeps only the jump to a ringing alarm.
+- **`leave(result)` is the only way out.** It asks whether the page is still the current one in the back stack. Asking for the lifecycle
+  state "resumed" was turned down: it also swallows an early tap that is meant, while the page is still fading in.
+- **A result goes to the list through the saved state of its back stack entry,** as plain values: saved, deleted or gone, with the alarm's
+  id. It survives a killed process and is read once. A view model shared by list and editor was turned down, because then each page depends
+  on what the other one needs.
+
+## ADR-053 — Left to right until there is a translation
+
+Status: accepted, built by T18.
+
+`supportsRtl` was left on as preparation for a translation (`docs/STRINGS.md`, ADR-031). With English texts only, it mirrored sums, keys and
+counters for people whose phone is set to Arabic, Hebrew or Persian, and swapped Snooze and the emergency stop (U-73). It is off now.
+- **Turned down:** fixing the direction in each theme, because notifications, widget and tile would still turn round.
+- Whoever adds such a translation switches it on again, together with the exceptions for sums, keys and counters that
+  `docs/design/spec.md` lists.
+
+## ADR-054 — Silence first, then saving
+
+Status: accepted, built by T19.
+
+ADR-028 let the alarm sound until its dismissal was stored, and counted on a limit of 10 s that covered only one of four steps. Someone who
+had solved the challenge went on hearing the alarm, without an end if a save hung.
+- **One small write, then silence, then everything else.** The write holds four things together: the dismissal still to be carried out,
+  the end of the ringing record, the mark `ended`, and that the event that rang is no longer planned. It goes to device-protected storage and is waited for half a second at most. Saving
+  the alarm, history and rescheduling come afterwards and have 5 s before the service leaves; they go on without it.
+- **A killed process doesn't bring the alarm back.** A service that Android restarts finds `ended`, finishes the saving and stops. The last rescue
+  stays set until everything is stored, for 5 s at most, or longer while an alarm that waits behind this one has no clock yet; if it fires, it finds nothing to ring and finishes the saving.
+- **A dismissal is carried out in one place,** from the stored row as it is then. The ring no longer stores the copy it loaded at its start,
+  which could overwrite a change made meanwhile.
+- **A snooze goes the other way round:** first its ring is set, then it is quiet. After a dismissal a lost write costs an extra ring; after
+  a snooze it would cost the alarm. A snooze that took longer than 5 s stores nothing any more; the alarm rings on.
+- **The next ring doesn't depend on the database.** If it can't be read, the next ring is set from the alarm in memory (after a
+  snooze from the row stored with it, or the snooze would be lost), and a full reschedule is asked for a minute later through AlarmManager, so that it survives the process.
+- **The service stops only for its latest start** (`stopSelfResult`). Stopping without the number swallowed an alarm that came due in that
+  instant.
+
+## ADR-055 — A skipped day is a date
+
+Status: accepted, built by T20.
+
+- **A date, not a moment.** `skipUntil` held the instant of the skipped ring, and every ring up to that instant was skipped. After a flight
+  to the west the same wall-clock time lies later than that instant, so the alarm rang on the day someone had skipped.
+  `AlarmSchedule.skipDate` holds the local date. ADR-005 already says that an alarm means the local time of wherever the phone is; now a
+  skip does too.
+- **Equal, not "up to".** A day is skipped only if it is that date. If the phone crosses the date line, no second ring is lost. A date that
+  is over does nothing, so nothing has to clear it and no ring end can clear it too early: an alarm solved before its time keeps today's
+  date and doesn't ring again at its time.
+- **Database version 3, written by hand.** A new column `skip_date` is filled from the old moment in the phone's zone, which an automatic
+  migration can't do. The old column stays, empty: Room refuses a table with a column the entity doesn't name, and dropping it would mean
+  copying the table that holds every alarm.
+- **Bringing back a deleted alarm is an insert of its own.** We turned down letting `save` insert a row that isn't there. The ring saves the
+  alarm when it ends, so an alarm deleted during its own ring would have come back by itself. `AlarmRepository.restore` is the only call
+  that inserts an old id, and only the last deleted alarm, which is kept in memory.
+
+## ADR-056 — The ring keeps the running challenge, the screen only shows it
+
+Status: accepted, built by T22.
+
+Android builds the ringing screen anew when the phone is turned or unfolded, when the window changes and when dark mode begins. What was
+solved in the current challenge lived in the screen and was lost each time. ADR-024 and ADR-029 already keep the chain and the drawn colour
+in the ring; now the challenge itself stays there too.
+- **One interface in `:domain`.** A challenge has a state that can be followed, with its progress. The digits, the chain's bar, the offer of
+  a replacement and the tests read the same value.
+- **`ChallengeRun` holds the running challenge of each step,** and what is typed but not sent. Kept objects hold no camera, sensor or
+  screen: a rebuilt screen hands them a new one.
+- **Reported by the challenge, not by a redraw.** The end is read from the state directly, so it also comes through while the display is
+  off, for example with the phone in a pocket. A step that is reported twice counts once (ADR-036).
+- **Turned down:** locking the screen upright (large screens ignore it, and dark mode would still restart the challenge); handling the
+  changes without a rebuild (`configChanges`), because every later change Android adds would bring the bug back; Android's saved state,
+  which has room for texts, not for a sequence that is being played or a detector in the middle of a step. It would survive the end of the
+  process, but then the ring starts its challenges over anyway (ADR-036).
+
+## ADR-057 — The ways out belong to the ringing screen, not to the challenge
+
+Status: accepted, built by T25.
+
+Each of the eight challenges was drawn in the middle of one scrolling column, with snooze and the emergency stop after it. With large text
+or an open keyboard they could be pushed off the screen, and they moved with every challenge.
+- **RingingScreen draws clock, digits and both ways out itself,** around the challenge. A challenge hands over what it has: a message, a
+  title, its keys or camera picture, and whether the ground is grey. It can't move, cover or remove a way out.
+- **One exception:** while the phone's proximity sensor is covered during a movement challenge, no touch reaches anything (ADR-063).
+- **The frame decides the layout** for upright, turned and low windows, so a challenge has no case of its own for them.
+- **Turned down:** each challenge draws its own ways out from shared parts. That needs eight copies that must agree, and a challenge that
+  fails while it is drawn takes the only other ways to stop the alarm with it. A scrolling page with the buttons at its end was turned down,
+  because then they can be out of sight when someone needs them.
+- **The price:** what a challenge wants to show outside its own place goes through one shared object, which is harder to follow than a call.
+
+## ADR-058 — Color Hunt measures the light when someone is there
+
+Status: accepted, built by T26.
+
+The camera measured for one second when the alarm began to ring and then locked exposure and white balance for the whole hunt. At that
+moment the phone mostly lies face down or in the dark, so the lock held a wrong brightness, and the picture after it was the starting scene
+that Hard compares with (ADR-015). Every later picture differed from a black one.
+- **Measure when it makes sense.** Measuring starts when someone has touched the screen or picked the phone up (ADR-048), and the picture
+  isn't too dark. Until then the camera adjusts itself. A touch is always enough, so a phone without an accelerometer loses nothing.
+- **Measure again** when dark turns to light, when the flashlight is switched and when the camera comes back after the screen was off or the
+  phone was turned. Each new reason starts the second afresh. The lock is removed when the camera stops.
+- **The starting scene is the first picture with light in it,** taken once more after the first measuring, because locking changes the
+  brightness of the same scene. Turning the phone doesn't set a new one: it would be a way to start over at a better place.
+- **Turned down:** no lock at all (with automatic exposure the same object gets lighter or darker with what is around it, and the match
+  jumps by more than the step between Normal and Hard); measuring again every few seconds (the match would change while someone holds still,
+  and the steady aim of 1.5 s (R-305) would break off).
+
+## ADR-059 — A snoozed alarm changes only through its challenge
+
+Status: accepted, built by T28.
+
+- **The gap.** Snoozing and then switching the alarm off, or deleting it, ended it without the challenge. ADR-029 kept that on purpose
+  ("switching an alarm off still clears its snooze"). That sentence no longer holds.
+- **The way out is the ring itself.** The app asks, and "Solve the challenge" starts the alarm's real ring early, through the same service
+  and screen. We turned down a challenge inside the list: it would be a second place that can end an alarm, without the watchdog, the
+  fallback and the emergency stop of a ring. We also turned down simply refusing: nobody may be locked out of their own list.
+- **First the sound, then the change.** The planned ring is taken back only after the early one has reported that it sounds. Each step can
+  fail alone: if the start fails, the planned ring stays; if taking it back fails, the alarm rings once more. Neither is silent.
+- **The wish belongs to the ring.** What was asked for (off, edit, delete) stands in the ring's own record on disk, and at its end in the
+  pending dismissal, which carries it out together with the dismissal. Snoozing writes no dismissal, and every other ring has a record of its
+  own, so a wish can't be left behind and carried out on the wrong morning.
+- **One gate.** `AlarmCoordinator.save` and `delete` refuse the change with `SnoozedAlarmException`, so editor, list and a loaded file can't
+  get round it. The ring writes past the gate, because it is what opens it. The gate is also shut while an alarm rings, waits behind another
+  ring, or was cut off and is about to be brought back; a record that no planned event belongs to shuts nobody out.
+- **An early ring starts at 30 %.** Whoever asked for it is awake and holds the phone. Without input it is at full volume after 30 s, like
+  any ring.
+
+## ADR-060 — "Are you up?": one answer, and a question that waits
+
+Status: accepted, built by T29.
+
+Each alarm had its own check with its own 60 seconds. With two alarms close together, answering one let the other ring again. A check that
+fell due during another ring was asked beside it, unheard, and then rang. One that fell due while the phone was off was lost.
+- **One answer counts for every open check.** Open is every check whose time is running, and every one due within the next minute. The
+  question is whether the person is up, not which alarm woke them.
+- **The question waits while anything rings,** and is put back by one minute each time. It is armed with `setAlarmClock` and mirrored like
+  before, so there is never a moment in which nothing is armed. If a check's time runs out while another alarm rings, the question is asked
+  anew. Ringing at once was turned down: the person is solving a challenge at that moment and could not have answered.
+- **A check up to 30 minutes late is asked five seconds after a restart, an update or a changed clock.** Later than that the morning has gone
+  on, and the question only startles. Nobody has confirmed anything in that case, so this is a check less than promised; it is accepted,
+  because the alarm itself was solved. A check whose time had already begun to run is a ring, and keeps the six hours of ADR-027.
+- **60 seconds, or 3 minutes with a screen reader or switch access.** The length is read from the phone when the question is asked, not
+  stored with the alarm.
+- **A new type of notification, "wake_check_2".** A type's sound can't be changed once it exists, and the old one was silent on a silent
+  phone. What someone had set for the old type is lost once.
+- **Turned down:** keeping the process alive to count the seconds in the notification. Android counts down in its header by itself; the
+  sentence below is renewed only while the full screen is open.
+
+## ADR-061 — The 15 minutes of the emergency stop run on a clock that can't be set
+
+Status: accepted, built by T32.
+
+After 15 minutes of ringing the emergency stop needs only a tap. This was the difference between the phone's clock and the start of the
+ring. Setting the clock 15 minutes ahead opened it at once, and setting it back kept it shut.
+- **What has passed is read from the phone's clock once,** when the screen first sees this ring. From then on only `elapsedRealtime` counts.
+  The value is kept for the process, so turning the phone doesn't read it again.
+- **Turned down:** storing the start as `elapsedRealtime` with the ring. It would also cover a changed clock before the screen opens, but it
+  starts again at zero with every restart of the phone, and the ring is stored across restarts.
+- **What stays open:** if the app's process ends and comes back during a ring, the phone's clock is read once more. This is accepted: at worst
+  someone who sets the clock gets a way out early that they would get anyway by holding for 3 s and solving one sum.
+- The plain ringing screen that opens after a crash (ADR-038) keeps the old calculation, because it has to work with as little as possible.
+
+## ADR-062 — A locked phone computes the next ring itself
+
+Status: accepted, built by T36.
+
+- **A copy of the schedule, not only of the next event.** Before the first unlock the database is closed. The mirror held one event for each
+  alarm, so after the first solved ring nothing was set any more. It now also holds a small copy of each alarm, and `NextFireCalculator` works
+  on it exactly as on the real one.
+- **One direction only.** Every reschedule writes the copies from the database, and nothing is read back, except when the database itself is lost
+  (ADR-079). What happens while the phone is
+  locked is kept as a pending dismissal (ADR-023), which the first reschedule after the unlock carries out. Two sources could otherwise
+  differ for good. A test compares both for 1,000 random schedules.
+- **No snooze is made from the copy.** Snoozing needs the unlock first; ADR-072 has the reasons and what the screen offers. A snooze from
+  before the restart is in the copy and rings at its time. The copy also says how many snoozes are left, so that the button appears where
+  there is one.
+- **Names are readable before the unlock.** They were before, in the mirrored events; the screen now shows them. The copy holds no challenge,
+  no registered text and no code. PRIVACY.md says so.
+
+## ADR-063 — A covered phone ignores touches, but not for long
+
+Status: accepted, built by T38.
+
+Jumping jacks are done with the phone in a pocket, and there the cloth can press Snooze or hold the emergency stop.
+- **While the proximity sensor is covered, no touch does anything,** the emergency stop included. Nobody taps a covered phone on purpose, and
+  uncovered it works at once.
+- **For at most 30 s after the last counted movement,** or after it was covered if nothing was counted since. A sensor can be dirty or broken,
+  or a case can cover it. The screen must never stay locked while the alarm rings, so the limit runs on its own timer and not on the sensor's
+  events.
+- **Turned down:** a hold for every button (the emergency stop has one, and cloth can hold too); switching the display off (Android may then
+  slow the sensors down); a vibration for each counted movement (ADR-037).
+
+## ADR-064 — The square on the picture follows the picture's scale
+
+Status: accepted, built by T39.
+
+ADR-016 draws the square as 10 % of the preview's width. That is right only for a square box upright. The picture now takes the room that is
+left, so it can be wide, low or tall. `FILL_CENTER` scales the analysis picture by the larger of the two ratios, width to width and height to
+height, and the square is 24 picture pixels times that scale: 10 % of the width or 7.5 % of the height upright, whichever is more.
+- What is graded stays 24 × 24 pixels in the middle, so results can be compared with earlier ones.
+- `HuntPreviewBoundsTest` measures the square on a real preview, upright and turned.
+- **Turned down:** a square box at every size. It would leave a third of a turned phone empty, or push the buttons off the screen (U-52, U-75).
+
+## ADR-065 — The note about the setup stays on this phone
+
+Status: accepted, built by T42.
+
+Android's backup brought the note "setup was done" to a new phone together with the alarms. So the app opened on the list there, although the
+permissions don't move along (U-13).
+- **The note lies in device-protected storage,** with what else belongs to this phone alone, and is in no backup.
+- **The old note is read once, and only on a phone where the app was updated.** After a fresh install it can only have come from a backup. We
+  tell the two apart by the times of installation and last update. If the app is updated between the restore and the first start, the old note
+  counts once more; then the list's own warning has to do.
+- **With stored alarms, only the permissions page comes, without the welcome, and only if something is missing.** Its button always leads on,
+  so nobody is kept out of their alarms (ADR-025 stays: setup is no hard gate).
+- **Turned down:** leaving the note in the backup and comparing the permissions at every start, because then someone who chose to go without
+  one would be asked every day.
+
+## ADR-066 — The challenge may change once, as long as nothing is solved
+
+Status: accepted, built by T43.
+
+ADR-024 resolves the challenges once for each ring, so that turning the phone brings no easier one. If the database was slow, that one time
+came before the alarm had been read, and the ring stayed with Math.
+- **The ringing screen waits up to 2.5 s** and shows time, name and emergency stop meanwhile. Then Math comes, because a screen that only
+  waits has no way out but the emergency stop.
+- **If the alarm is read later, its own challenge replaces Math** while every challenge of the ring stands at zero. One solved sum is enough
+  to keep what is there. The same holds after the first unlock (ADR-072).
+- **Turned down:** waiting without an end (a broken database would leave nothing to solve); always replacing (it would throw away what someone
+  has solved).
+
+## ADR-067 — Missed is what never began, with or without a restart
+
+Status: accepted, built by T44.
+
+- **Without a restart too.** ADR-027 looks for missed rings once for each start of the phone. An update of the app, or a profile that was
+  paused, drops alarms without one. Every reschedule now compares the mirror with the clock. A ring that is past and never began rings a few
+  seconds later, with the same limit of 6 h.
+- **What began is never missed.** An alarm that rings or has ended, waits in the queue, has a dismissal that still has to be stored, or still
+  has an open second call (ADR-045) counts as begun. That its event has left the mirror isn't enough: the mirror may be older than the ring.
+  Tests drive "rang, solved, app updated" and "rang, snoozed, app updated".
+- **Too late to ring, but not silent about it.** An older one is reported with the likely reason, and a one-shot alarm is switched off, because
+  it would otherwise ring a day later than anyone meant.
+- **Stopping the app is an emergency stop.** A force stop is the one way to end a ring that the app can't prevent. It shows afterwards: a ring
+  was left open, nothing rings, and the phone's next alarm clock isn't the rescue, which is never more than 20 s ahead. That a rescue seems to
+  be set says nothing: on older versions its PendingIntent can outlive the clock. It counts as `STOPPED_OUTSIDE`, unless Android's record of
+  ended processes (Android 11 and later) names the system. We turned down counting it always, because some phones stop apps by themselves, and nobody should lose a streak for
+  that.
+
+## ADR-068 — The alarm takes the audio focus and never obeys it
+
+Status: accepted, built by T45.
+
+- **It asks for temporary audio focus when it starts to sound** and gives it back at the end, so a podcast pauses and then goes on.
+  `USAGE_ALARM` alone doesn't do that.
+- **The listener only writes to the log.** An app that loses focus is expected to pause or get quieter. An alarm must not: any app could
+  silence it that way. A refused request changes nothing either.
+- **During a call it doesn't ask.** Android refuses the request then, and an internet call could be put on hold. It asks once the call is over.
+- **The gentle wake asks for no focus.** It is meant to be slept through by others, and music that plays at that moment means that someone is
+  awake.
+
+## ADR-069 — A label or code is scanned twice before it is stored
+
+Status: accepted, built by T47.
+
+A label with several lines was kept as the six words nearest the middle, taken from different lines. The alarm compares only words that follow
+each other, so such a label reached about 47 % where 80 to 90 % is needed, and nobody noticed before the first morning.
+- **Whole printed lines.** Kept are the line nearest the middle and its neighbours in the same block, until there are 12 letters or digits, at
+  most three lines, in the order in which the reader gives them. The matching reads them in the same order.
+- **A second scan proves it,** with the limit of Hard (0.90), because the difficulty can be changed later without scanning again.
+- **Nothing is stored before.** Whoever leaves halfway keeps the old label.
+- **Same column, same backup field:** lines are joined by a line break, which the comparison already treats as a space. Labels from before stay
+  valid, and an older version can read new ones.
+- **Turned down:** changing the comparison so that it also finds words in another order (it would accept labels that only share common words,
+  and old labels would match differently from one version to the next); keeping a photo of the label to compare with (camera pictures are never
+  stored, R-005).
+
+## ADR-070 — The bedtime reminder comes to the minute, and only mornings count
+
+Status: accepted, built by T48.
+
+Amends ADR-018, which set the reminder with `setAndAllowWhileIdle`, so that it needs no permission and isn't shown as the next alarm. Android
+gives that call a window of one hour, so "15 minutes before it's time to sleep" could be 45 minutes after it.
+- **`setExactAndAllowWhileIdle` where exact alarms are allowed,** the old call otherwise. It still shows no alarm clock. R-003 isn't touched: it
+  is about what rings, and everything that rings still uses `setAlarmClock` only. The reminder has a function of its own in AlarmScheduler, so
+  that nobody takes its call for an alarm.
+- **Only the first alarm of a day between 3:00 and 12:00 counts.** Before, the very next alarm counted, whatever it was for. One for a medicine
+  at 23:30 brought "Time to wind down" in the afternoon, and took the reminder away from the next morning.
+- **The earliest reminder that is still ahead is set,** not the one of the next alarm, whose reminder may already be over.
+- It still isn't mirrored and isn't made up for after a restart.
+- **Turned down:** letting people choose for each alarm whether it counts. It is one more setting in an editor that is already long. Someone who
+  works at night and sleeps by day gets no reminder; the settings say so.
+
+## ADR-071 — Loading a file asks before it changes an alarm
+
+Status: accepted, built by T49.
+
+Amends ADR-019, which skipped every alarm with the same time, days, label, challenges and difficulty. So an alarm that was on in the file and
+off on the phone stayed off and was called "already present", and of two alarms that differed only in their code one was lost (E-35).
+- **Equal means everything but the id, a snooze and a skip.** Only then an alarm is "already here".
+- **Same time, days and label, but other settings, means: ask.** One question for all of them, "Use the file's version?", and it names the alarms
+  that would be switched off. Until the answer nothing of them changes; leaving the page means no.
+- **Everything else is added.** Two alarms too many can be seen and deleted; one too few is noticed in the morning.
+- **A snoozed alarm is left as it is,** because loading a file must not be a way out of the challenge (ADR-059).
+- **The form of the file stays version 1.** It still holds registered texts and codes in readable form, and the page now says so.
+- **Turned down:** always taking the file's version, because an old file could switch off tomorrow's alarm without a word; adding changed alarms
+  as second ones, because then both ring.
+
+## ADR-072 — Snooze before the first unlock needs the unlock
+
+Status: accepted, built by T36 and T51.
+
+After a restart the stored alarms can't be read until the phone is unlocked once. The owner decided on 1 January 2027 what the ringing screen
+offers until then (R-170).
+- **"Unlock to snooze" stands in place of Snooze.** After the unlock the snooze goes into the database like every other, with the alarm's own
+  rules, and the alarm's own challenge comes back.
+- **Math and the emergency stop work without unlocking.** Somebody else in the house, or a person whose PIN is blocked, must be able to end the
+  noise. Unlocking alone ends nothing.
+- **Turned down:** keeping the snooze in device-protected storage and carrying it over after the unlock (if that fails once, the reschedule
+  removes the snoozed ring and the alarm stays silent); no way to snooze at all, as before.
+
+## ADR-073 — "You're up" comes after the ring and keeps nothing running
+
+Status: accepted, built by T52.
+
+After an alarm the screen closed without a word, and nobody could tell a solved alarm from one that had crashed, or see when a snooze rings.
+- **First silence, then the screen.** The service ends the sound and itself as before. Only then a separate state is shown by the activity that
+  is open anyway. `RingingSession` already says that nothing rings.
+- **It is never waited for.** Streak and next alarm come later, and a line that can't be read is left out. If the activity is gone, no such
+  screen appears, and nothing is made up for later.
+- **It is not stored.** After a restart or an ended process there is no "You're up" from earlier.
+- **Turned down:** a state "over" inside the ringing session (everything that asks whether an alarm rings would have to know it, and one
+  forgotten place would let the next alarm wait behind a screen); a notification instead, which nobody reads at that moment.
+
+## ADR-074 — The ringing screen comes back through a second notification number
+
+Status: accepted, built by T56.
+
+Only Back was blocked. After Home the alarm went on sounding, but the challenge was gone from view, and the screen isn't among the recent apps
+(E-56).
+- **The app can't simply open its screen from the background.** Android lets it through only by the full-screen intent of a notification, and as
+  far as known when this was written only for a notification that is new, not for one that is updated under the same number. This is measured
+  first.
+- **So the ring's service changes between two numbers,** 1001 and 1006, each time the screen has to come back. `startForeground` with the other
+  number makes Android show a new notification and remove the old one, and the service never leaves the foreground. That matters: without the
+  foreground, Android 17 mutes the alarm and every version may stop it (ADR-036).
+- **20 seconds after leaving, at once when the display goes off,** and every 20 seconds until the screen is in front. Someone who looks at the
+  time in another app isn't thrown out at once; someone who presses the power key half asleep is back at the challenge. While the phone's unlock
+  page is open for a snooze (ADR-072), it waits.
+- **While the screen is in front, the notification is on a type of its own without sound or banner,** because a type's importance can't be raised
+  again by the app. If that type is switched off, nothing is lost.
+- **Turned down:** leaving the foreground for a moment and posting again; a second notification beside the service's own, which shows the ring
+  twice; the permission to draw over other apps, which is far more than an alarm needs.
+
+## ADR-079 — A damaged alarm file is made good from the small copy
+
+Status: accepted, built by T53 and T59.
+
+If the database is damaged, for example after a sudden power loss, Android deletes the file and the app starts with an empty one. All alarms
+were gone without a word (E-15). It is unlikely, but it takes everything at once. The owner first put it off until after 1.0 and moved it into
+1.0 on 1 January 2027, because the copy that T36 writes for a locked phone already holds most of what is needed.
+- **The alarms come back with time, days, name, sound, gentle wake, skip and snoozes, and ring with Math.** What matters is that they ring.
+  The list says what happened and asks the person to choose the challenges again.
+- **Inside the creation of the new file, in the same transaction.** Nobody ever sees the empty database, no new alarm can take an old id, and
+  a killed process starts over. A mark on disk that a later step acts on would have needed an answer for each of these.
+- **Only when the file is new, never because the list is empty.** An empty list is also what someone leaves who deleted every alarm.
+- **Turned down:** a second copy with everything, challenges and all. The copy can be read before the phone is unlocked, and registered texts
+  and codes don't belong there. Statistics and colour history aren't worth a copy either; they start over.
+
+## ADR-080 — A usual bedtime for the evenings without an alarm
+
+Status: accepted, built by T33, T48, T49 and T53.
+
+With no alarm on, the approved pictures of the list show the current time in big digits, while the text beside them said that nothing stands
+there. The owner decided on 1 January 2027: the current time, and how long it is until the next bedtime. The app knew a bedtime only as "sleep
+before the next morning alarm" (ADR-070), and without an alarm there is none.
+- **A time of its own in the settings,** off until someone sets it. It has nothing to do with the reminder: nothing rings, nothing is sent.
+- **The current time stands there in words too.** Everywhere else the big digits are the time of an alarm, and a heap is hard to read.
+- **For four hours after it the list says "past your bedtime".** "Bedtime in 23 h 12 min" at 23:18 would be right and of no use.
+- **Turned down:** working it out from alarms that are off, because it would follow an alarm that someone switched off on purpose, and with no
+  alarm at all there would still be nothing to show.

@@ -6,6 +6,7 @@
   const OUT = {
     snooze: (v) => { const n = v.s.snooze ?? { min: 10, left: 2 }; if (n.solve) { v.s.solving = true; v.s.note = ['snooze', `Solve this to snooze for ${n.min} min`]; } else v.go('up', { kind: 'snoozed' }); },
     solving: (v) => { v.s.solving = false; v.s.note = null; },
+    unlock: (v) => { v.s.snooze = null; v.s.note = null; }, /* the phone's own PIN page comes in between */
     stop: (v) => v.go(v.s.free === 'now' ? 'up' : 'math', v.s.free === 'now' ? { kind: 'emergency' } : { ask: true }),
     instead: (v) => v.go('math', { note: ['swap', 'Your replacement challenge'] }),
   };
