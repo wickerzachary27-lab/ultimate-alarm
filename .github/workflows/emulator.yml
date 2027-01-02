@@ -27,6 +27,9 @@ jobs:
           - api: 26
             image: "26"
             target: default
+            # A navigation bar. Without one, SystemUI of Android 8.0 crashes as soon as a screen shows over the lock
+            # screen. It then hangs behind its error dialog, and the phone never locks again.
+            options: -prop qemu.hw.mainkeys=0
           - api: 31
             image: "31"
             target: google_apis
@@ -66,7 +69,7 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           force-avd-creation: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none ${{ matrix.options }}
           disable-animations: true
           script: R8_E2E=${{ matrix.r8 || '0' }} ./scripts/emulator-ci.sh
       - name: Upload reports
